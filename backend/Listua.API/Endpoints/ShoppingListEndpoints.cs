@@ -8,6 +8,7 @@ using Listua.Application.ShoppingLists.UseCases.GetAll;
 using Listua.Application.ShoppingLists.UseCases.GetByShareCode;
 using Listua.Application.ShoppingLists.UseCases.RemoveItem;
 using Listua.Application.ShoppingLists.UseCases.ToggleItem;
+using Listua.Application.ShoppingLists.UseCases.UpdateItem;
 
 namespace Listua.API.Endpoints;
 
@@ -21,6 +22,7 @@ public static class ShoppingListEndpoints
         group.MapGet("/invite/{shareCode}", GetByShareCodeAsync);
         group.MapPost("/", CreateAsync);
         group.MapPost("/{listId:guid}/items", AddItemAsync);
+        group.MapPut("/{listId:guid}/items/{itemId:guid}", UpdateItemAsync);
         group.MapPatch("/{listId:guid}/items/{itemId:guid}/toggle", ToggleItemAsync);
         group.MapDelete("/{listId:guid}/items/{itemId:guid}", RemoveItemAsync);
         group.MapPost("/{listId:guid}/duplicate", DuplicateAsync);
@@ -84,6 +86,32 @@ public static class ShoppingListEndpoints
         return response.Found
             ? Results.Created($"/api/v1/lists/{listId}/items/{response.ItemId}", response)
             : Results.NotFound();
+    }
+
+    private static async Task<IResult> UpdateItemAsync(
+        Guid listId,
+        Guid itemId,
+        UpdateItemRequest request,
+        IValidator<UpdateShoppingItemCommand> validator,
+        IHandler<UpdateShoppingItemCommand, UpdateShoppingItemResponse> handler,
+        CancellationToken ct)
+    {
+        var command = new UpdateShoppingItemCommand(
+            listId,
+            itemId,
+            request.Name,
+            request.Quantity,
+            request.Unit,
+            request.Notes,
+            request.EstimatedPrice,
+            request.PhotoUrl);
+
+        var validation = await validator.ValidateAsync(command, ct);
+        if (!validation.IsValid)
+            return Results.ValidationProblem(validation.ToDictionary());
+
+        var response = await handler.HandleAsync(command, ct);
+        return response.Found ? Results.Ok(response) : Results.NotFound();
     }
 
     private static async Task<IResult> ToggleItemAsync(

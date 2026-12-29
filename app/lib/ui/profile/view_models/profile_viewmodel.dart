@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/preferences/preferences_repository.dart';
 import '../../../domain/models/shopping_models.dart';
@@ -7,11 +8,7 @@ import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 
 class UpdateProfilePayload {
-  const UpdateProfilePayload({
-    required this.displayName,
-    this.avatarUrl,
-    this.clearAvatar = false,
-  });
+  const UpdateProfilePayload({required this.displayName, this.avatarUrl, this.clearAvatar = false});
 
   final String displayName;
   final String? avatarUrl;
@@ -22,8 +19,8 @@ class ProfileViewModel extends ChangeNotifier {
   ProfileViewModel({
     required AuthRepository authRepository,
     required PreferencesRepository preferencesRepository,
-  })  : _authRepository = authRepository,
-        _preferencesRepository = preferencesRepository {
+  }) : _authRepository = authRepository,
+       _preferencesRepository = preferencesRepository {
     updateProfile = Command1<AuthUser, UpdateProfilePayload>(_updateProfile);
     signOut = Command0<void>(_authRepository.signOut);
     deleteAccount = Command0<void>(_authRepository.deleteAccount);
@@ -45,11 +42,9 @@ class ProfileViewModel extends ChangeNotifier {
   void toggleDarkTheme(bool enabled) =>
       _preferencesRepository.setThemeMode(enabled ? ThemeMode.dark : ThemeMode.light);
 
-  void toggleReducedMotion(bool enabled) =>
-      _preferencesRepository.setReducedMotion(enabled);
+  void toggleReducedMotion(bool enabled) => _preferencesRepository.setReducedMotion(enabled);
 
-  void toggleNotifications(bool enabled) =>
-      _preferencesRepository.setNotificationsEnabled(enabled);
+  void toggleNotifications(bool enabled) => _preferencesRepository.setNotificationsEnabled(enabled);
 
   Future<Result<AuthUser>> _updateProfile(UpdateProfilePayload payload) {
     return _authRepository.updateProfile(

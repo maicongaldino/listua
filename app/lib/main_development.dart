@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'config/dependencies.dart';
 import 'main.dart';
 

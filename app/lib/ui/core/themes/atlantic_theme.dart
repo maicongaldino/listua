@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'atlantic_colors.dart';
 
 class AtlanticTheme {
@@ -110,11 +111,7 @@ class AtlanticTheme {
           letterSpacing: -0.3,
           color: p.textPrimary,
         ),
-        titleMedium: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          color: p.textPrimary,
-        ),
+        titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: p.textPrimary),
         bodyLarge: TextStyle(fontSize: 16, color: p.textPrimary),
         bodyMedium: TextStyle(fontSize: 14, color: p.textSecondary),
         labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: p.textPrimary),

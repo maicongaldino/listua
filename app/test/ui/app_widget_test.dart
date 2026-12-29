@@ -6,8 +6,9 @@ import 'package:listua_app/main.dart';
 import 'package:listua_app/ui/core/ui/atlantic_glass_bars.dart';
 
 void main() {
-  testWidgets('Fluxo completo Mobile: Login com Google → Listas → Modo Mercado → Perfil & LGPD',
-      (tester) async {
+  testWidgets('Fluxo completo Mobile: Login com Google → Listas → Modo Mercado → Perfil & LGPD', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -46,32 +47,32 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Layout Desktop Web (1280x800) exibe barra lateral translúcida em vez do dock mobile',
-      (tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'Layout Desktop Web (1280x800) exibe barra lateral translúcida em vez do dock mobile',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-    const user = AuthUser(
-      id: 'usr-desktop',
-      displayName: 'Maicon',
-      provider: AuthProviderType.google,
-      email: 'maicon@listua.app',
-    );
+      const user = AuthUser(
+        id: 'usr-desktop',
+        displayName: 'Maicon',
+        provider: AuthProviderType.google,
+        email: 'maicon@listua.app',
+      );
 
-    await tester.pumpWidget(
-      ListuaApp(dependencies: AppDependencies.local(initialUser: user)),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(ListuaApp(dependencies: AppDependencies.local(initialUser: user)));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(AtlanticCompactHeader), findsOneWidget);
-    expect(find.byType(AtlanticGlassSideRail), findsOneWidget);
-    expect(find.byType(AtlanticAppleNavBar), findsNothing);
-    expect(find.text('NAVEGAÇÃO'), findsOneWidget);
+      expect(find.byType(AtlanticCompactHeader), findsOneWidget);
+      expect(find.byType(AtlanticGlassSideRail), findsOneWidget);
+      expect(find.byType(AtlanticAppleNavBar), findsNothing);
+      expect(find.text('NAVEGAÇÃO'), findsOneWidget);
 
-    // Navega para Histórico pela barra lateral
-    await tester.tap(find.text('Histórico'));
-    await tester.pumpAndSettle();
-    expect(find.text('Duplicar lista'), findsWidgets);
-  });
+      // Navega para Histórico pela barra lateral
+      await tester.tap(find.text('Histórico'));
+      await tester.pumpAndSettle();
+      expect(find.text('Duplicar lista'), findsWidgets);
+    },
+  );
 }

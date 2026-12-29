@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/TestResults/
+Listua.Tests/
+.env
+.env.*
+*.user
+*.suo
+.vs/

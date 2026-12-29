@@ -39,21 +39,34 @@ public sealed class ProductionEndpointsTests(WebApplicationFactory<Program> fact
         using var addDoc = JsonDocument.Parse(await addRes.Content.ReadAsStringAsync());
         var itemId = addDoc.RootElement.GetProperty("itemId").GetGuid();
 
-        // 3. Convidado consulta lista pelo código do WhatsApp
+        // 3. Edita o item adicionado (PUT)
+        var updateRes = await client.PutAsJsonAsync($"/api/v1/lists/{listId}/items/{itemId}", new
+        {
+            Name = "Carvão ecológico 5kg",
+            Quantity = 2m,
+            Unit = "sc",
+            Notes = "Saco grande",
+            EstimatedPrice = 32m,
+            PhotoUrl = (string?)null
+        });
+        updateRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await updateRes.Content.ReadAsStringAsync()).Should().Contain("5kg");
+
+        // 4. Convidado consulta lista pelo código do WhatsApp
         var inviteRes = await client.GetAsync($"/api/v1/lists/invite/{shareCode}");
         inviteRes.StatusCode.Should().Be(HttpStatusCode.OK);
         var inviteBody = await inviteRes.Content.ReadAsStringAsync();
         inviteBody.Should().Contain("Churrasco Fam");
-        inviteBody.Should().Contain("Carv");
+        inviteBody.Should().Contain("5kg");
 
-        // 4. Remove item
+        // 5. Remove item
         var deleteRes = await client.DeleteAsync($"/api/v1/lists/{listId}/items/{itemId}");
         deleteRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-        // 5. Confirma remoção na consulta por convite
+        // 6. Confirma remoção na consulta por convite
         var afterDeleteRes = await client.GetAsync($"/api/v1/lists/invite/{shareCode}");
         afterDeleteRes.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await afterDeleteRes.Content.ReadAsStringAsync()).Should().NotContain("Carv");
+        (await afterDeleteRes.Content.ReadAsStringAsync()).Should().NotContain("5kg");
     }
 
     [Fact]

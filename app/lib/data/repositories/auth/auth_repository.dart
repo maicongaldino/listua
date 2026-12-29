@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../domain/models/user_profile.dart';
 import '../../../utils/result.dart';
 
@@ -11,7 +12,10 @@ abstract class AuthRepository extends ChangeNotifier {
   Future<Result<AuthUser>> signInWithApple();
   Future<Result<void>> requestEmailOtp(String email);
   Future<Result<bool>> verifyEmailOtp({required String email, required String code});
-  Future<Result<AuthUser>> completeEmailProfile({required String email, required String displayName});
+  Future<Result<AuthUser>> completeEmailProfile({
+    required String email,
+    required String displayName,
+  });
   Future<Result<AuthUser>> continueAsGuest(String displayName);
   Future<Result<AuthUser>> updateProfile({
     required String displayName,

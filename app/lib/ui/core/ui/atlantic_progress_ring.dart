@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../themes/atlantic_colors.dart';
 import '../themes/atlantic_motion.dart';
 
@@ -23,11 +25,7 @@ class AtlanticProgressRing extends StatelessWidget {
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: clamped),
-      duration: AtlanticMotion.duration(
-        context,
-        normalMs: 420,
-        userPrefersReduced: reducedMotion,
-      ),
+      duration: AtlanticMotion.duration(context, normalMs: 420, userPrefersReduced: reducedMotion),
       curve: AtlanticMotion.easeOut,
       builder: (context, value, _) {
         final pct = (value * 100).round();

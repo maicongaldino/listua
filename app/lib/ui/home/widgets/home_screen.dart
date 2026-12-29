@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../domain/models/shopping_models.dart';
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/themes/atlantic_motion.dart';
@@ -34,7 +35,10 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Olá, ${viewModel.userDisplayName}', style: Theme.of(context).textTheme.headlineMedium),
+                    Text(
+                      'Olá, ${viewModel.userDisplayName}',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       'Planeje em casa ou siga direto para o Modo Mercado.',
@@ -209,7 +213,9 @@ class HomeScreen extends StatelessWidget {
                             viewModel.addSuggestion.execute(suggestion);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('${suggestion.name} adicionado a ${viewModel.activeList.title}'),
+                                content: Text(
+                                  '${suggestion.name} adicionado a ${viewModel.activeList.title}',
+                                ),
                                 behavior: SnackBarBehavior.floating,
                               ),
                             );
@@ -291,7 +297,11 @@ class _ActiveListCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           '$activeShoppers ao vivo',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.progress),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: p.progress,
+                          ),
                         ),
                       ],
                     ),
@@ -320,7 +330,11 @@ class _ActiveListCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: list.progress),
-                duration: AtlanticMotion.duration(context, normalMs: 320, userPrefersReduced: reducedMotion),
+                duration: AtlanticMotion.duration(
+                  context,
+                  normalMs: 320,
+                  userPrefersReduced: reducedMotion,
+                ),
                 curve: AtlanticMotion.easeOut,
                 builder: (context, value, _) => LinearProgressIndicator(
                   value: value,

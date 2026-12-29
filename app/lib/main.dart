@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'config/dependencies.dart';
 import 'ui/auth/view_models/login_viewmodel.dart';
 import 'ui/auth/widgets/login_screen.dart';
@@ -75,9 +76,7 @@ class _ListuaAppState extends State<ListuaApp> {
       shoppingListRepository: deps.shoppingListRepository,
       preferencesRepository: deps.preferencesRepository,
     );
-    _historyVm = HistoryViewModel(
-      shoppingListRepository: deps.shoppingListRepository,
-    );
+    _historyVm = HistoryViewModel(shoppingListRepository: deps.shoppingListRepository);
     _profileVm = ProfileViewModel(
       authRepository: deps.authRepository,
       preferencesRepository: deps.preferencesRepository,
@@ -198,7 +197,8 @@ class _ListuaAppState extends State<ListuaApp> {
                                                 selectedIndex: _tabIndex,
                                                 items: _navItems,
                                                 reducedMotion: prefs.reducedMotion,
-                                                onSelected: (idx) => setState(() => _tabIndex = idx),
+                                                onSelected: (idx) =>
+                                                    setState(() => _tabIndex = idx),
                                               ),
                                               Expanded(child: activeContent),
                                             ],

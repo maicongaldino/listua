@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../data/repositories/preferences/preferences_repository.dart';
 import '../../../data/repositories/shopping_list/shopping_list_repository.dart';
 import '../../../domain/models/shopping_models.dart';
@@ -9,8 +10,8 @@ class MarketViewModel extends ChangeNotifier {
   MarketViewModel({
     required ShoppingListRepository shoppingListRepository,
     required PreferencesRepository preferencesRepository,
-  })  : _shoppingListRepository = shoppingListRepository,
-        _preferencesRepository = preferencesRepository {
+  }) : _shoppingListRepository = shoppingListRepository,
+       _preferencesRepository = preferencesRepository {
     toggleItem = Command1<void, String>(_toggleItem);
     _shoppingListRepository.addListener(notifyListeners);
     _preferencesRepository.addListener(notifyListeners);
@@ -24,11 +25,9 @@ class MarketViewModel extends ChangeNotifier {
   ShoppingList get activeList => _shoppingListRepository.activeList;
   bool get reducedMotion => _preferencesRepository.preferences.reducedMotion;
 
-  List<ShoppingItem> get pendingItems =>
-      activeList.items.where((i) => !i.isPurchased).toList();
+  List<ShoppingItem> get pendingItems => activeList.items.where((i) => !i.isPurchased).toList();
 
-  List<ShoppingItem> get purchasedItems =>
-      activeList.items.where((i) => i.isPurchased).toList();
+  List<ShoppingItem> get purchasedItems => activeList.items.where((i) => i.isPurchased).toList();
 
   List<ShoppingItem> get orderedItems => [...pendingItems, ...purchasedItems];
 

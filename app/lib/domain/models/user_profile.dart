@@ -23,22 +23,19 @@ class AuthUser {
   String get initials {
     final parts = displayName.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return 'LT';
-    if (parts.length == 1) return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    if (parts.length == 1)
+      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
     return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
   String get providerLabel => switch (provider) {
-        AuthProviderType.google => 'Google',
-        AuthProviderType.apple => 'Apple',
-        AuthProviderType.emailOtp => 'E-mail (código)',
-        AuthProviderType.guest => 'Convidado',
-      };
+    AuthProviderType.google => 'Google',
+    AuthProviderType.apple => 'Apple',
+    AuthProviderType.emailOtp => 'E-mail (código)',
+    AuthProviderType.guest => 'Convidado',
+  };
 
-  AuthUser copyWith({
-    String? displayName,
-    String? avatarUrl,
-    bool clearAvatar = false,
-  }) {
+  AuthUser copyWith({String? displayName, String? avatarUrl, bool clearAvatar = false}) {
     return AuthUser(
       id: id,
       displayName: displayName ?? this.displayName,

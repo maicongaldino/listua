@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../data/repositories/auth/auth_repository.dart';
 import '../data/repositories/auth/auth_repository_local.dart';
 import '../data/repositories/auth/auth_repository_remote.dart';
@@ -23,10 +24,7 @@ class AppDependencies {
 
   /// Decide automaticamente entre modo remoto (quando `--dart-define=LISTUA_API_URL` está definido)
   /// e modo local/offline para desenvolvimento e testes rápidos.
-  factory AppDependencies.fromEnvironment({
-    AppEnvironment? environment,
-    AuthUser? initialUser,
-  }) {
+  factory AppDependencies.fromEnvironment({AppEnvironment? environment, AuthUser? initialUser}) {
     final env = environment ?? AppEnvironment.fromDartDefine();
     if (!env.isRemoteEnabled) {
       return AppDependencies.local(
@@ -41,10 +39,7 @@ class AppDependencies {
     );
   }
 
-  factory AppDependencies.local({
-    AuthUser? initialUser,
-    LocalStorageService? storage,
-  }) {
+  factory AppDependencies.local({AuthUser? initialUser, LocalStorageService? storage}) {
     const dataService = LocalShoppingDataService();
     return AppDependencies(
       authRepository: AuthRepositoryLocal(initialUser: initialUser),

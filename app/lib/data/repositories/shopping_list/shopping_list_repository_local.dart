@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../domain/models/shopping_models.dart';
 import '../../../utils/result.dart';
 import '../../services/local_shopping_data_service.dart';
@@ -7,9 +8,9 @@ import 'shopping_list_repository.dart';
 /// Implementação local do ShoppingListRepository (Single Source of Truth para dev/offline).
 class ShoppingListRepositoryLocal extends ShoppingListRepository {
   ShoppingListRepositoryLocal({required LocalShoppingDataService service})
-      : _lists = List.of(service.getInitialLists()),
-        _suggestions = List.of(service.getSuggestions()),
-        _history = List.of(service.getHistory());
+    : _lists = List.of(service.getInitialLists()),
+      _suggestions = List.of(service.getSuggestions()),
+      _history = List.of(service.getHistory());
 
   final List<ShoppingList> _lists;
   final List<ProductSuggestion> _suggestions;
@@ -46,10 +47,7 @@ class ShoppingListRepositoryLocal extends ShoppingListRepository {
   }
 
   @override
-  Future<Result<void>> toggleItem({
-    required String listId,
-    required String itemId,
-  }) async {
+  Future<Result<void>> toggleItem({required String listId, required String itemId}) async {
     final idx = _lists.indexWhere((l) => l.id == listId);
     if (idx == -1) return Result.error(Exception('Lista não encontrada'));
 
@@ -61,10 +59,7 @@ class ShoppingListRepositoryLocal extends ShoppingListRepository {
       if (item.id != itemId) return item;
       toggledName = item.name;
       nowPurchased = !item.isPurchased;
-      return item.copyWith(
-        isPurchased: nowPurchased,
-        purchasedBy: nowPurchased ? 'Você' : null,
-      );
+      return item.copyWith(isPurchased: nowPurchased, purchasedBy: nowPurchased ? 'Você' : null);
     }).toList();
 
     _lists[idx] = list.copyWith(
@@ -73,8 +68,8 @@ class ShoppingListRepositoryLocal extends ShoppingListRepository {
       recentActivity: toggledName == null
           ? list.recentActivity
           : nowPurchased
-              ? 'Você marcou $toggledName agora'
-              : 'Você desmarcou $toggledName agora',
+          ? 'Você marcou $toggledName agora'
+          : 'Você desmarcou $toggledName agora',
     );
     notifyListeners();
     return const Result.ok(null);
@@ -118,10 +113,7 @@ class ShoppingListRepositoryLocal extends ShoppingListRepository {
   }
 
   @override
-  Future<Result<void>> removeItem({
-    required String listId,
-    required String itemId,
-  }) async {
+  Future<Result<void>> removeItem({required String listId, required String itemId}) async {
     final idx = _lists.indexWhere((l) => l.id == listId);
     if (idx == -1) return Result.error(Exception('Lista não encontrada'));
 
@@ -146,9 +138,7 @@ class ShoppingListRepositoryLocal extends ShoppingListRepository {
       shareCode: 'LST-${newId.substring(newId.length - 6).toUpperCase()}',
       budget: entry.totalSpent,
       recentActivity: 'Duplicada do histórico agora',
-      collaborators: const [
-        Collaborator(name: 'Maicon', initials: 'MG', isShoppingNow: false),
-      ],
+      collaborators: const [Collaborator(name: 'Maicon', initials: 'MG', isShoppingNow: false)],
       items: entry.items
           .map(
             (i) => ShoppingItem(
