@@ -92,6 +92,38 @@ class ListuaApiClient {
     );
   }
 
+  Future<Result<Map<String, dynamic>>> deleteList(String listId) async {
+    return _send(
+      () => _http.delete(Uri.parse('$_baseUrl/api/v1/lists/$listId'), headers: _headers()),
+    );
+  }
+
+  Future<Result<Map<String, dynamic>>> updateItem({
+    required String listId,
+    required String itemId,
+    required String name,
+    double quantity = 1,
+    String unit = 'un',
+    String? notes,
+    double? estimatedPrice,
+    String? photoUrl,
+  }) async {
+    return _send(
+      () => _http.put(
+        Uri.parse('$_baseUrl/api/v1/lists/$listId/items/$itemId'),
+        headers: _headers(),
+        body: jsonEncode({
+          'name': name,
+          'quantity': quantity,
+          'unit': unit,
+          if (notes != null) 'notes': notes,
+          if (estimatedPrice != null) 'estimatedPrice': estimatedPrice,
+          if (photoUrl != null) 'photoUrl': photoUrl,
+        }),
+      ),
+    );
+  }
+
   Future<Result<Map<String, dynamic>>> toggleItem({
     required String listId,
     required String itemId,

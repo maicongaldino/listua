@@ -254,7 +254,167 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     return const Result.ok(null);
   }
 
+  @override
+  Future<Result<ShoppingList>> createList({
+    required String title,
+    String category = 'Mercado',
+    double? budget,
+    bool isPlanned = false,
+  }) async {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) return Result.error(Exception('Informe o nome da lista.'));
+
+    final res = await _api.createList(
+      title: trimmed,
+      category: category,
+      budgetAmount: budget,
+      ownerName: actorNameProvider?.call(),
+    );
+
+    return switch (res) {
+      Ok(:final value) => () {
+        final created = ShoppingList(
+          id: (value['id'] ?? DateTime.now().microsecondsSinceEpoch).toString(),
+          title: (value['title'] as String?) ?? trimmed,
+          category: category,
+          icon: _iconForCategory(category),
+          shareCode: (value['shareCode'] as String?) ?? 'LST-000000',
+          budget: budget,
+          isPlanned: isPlanned,
+          recentActivity: 'Criada agora',
+          collaborators: const [Collaborator(name: 'Você', initials: 'VC', isShoppingNow: true)],
+          items: const [],
+        );
+        _lists = [created, ..._lists];
+        _activeListId = created.id;
+        notifyListeners();
+        return Result.ok(created);
+      }(),
+      Error(:final error) => Result.error(error),
+    };
+  }
+
+  @override
+  Future<Result<void>> deleteList(String listId) async {
+    final previous = _lists;
+    _lists = _lists.where((l) => l.id != listId).toList();
+    if (_lists.isNotEmpty && !_lists.any((l) => l.id == _activeListId)) {
+      _activeListId = _lists.first.id;
+    }
+    notifyListeners();
+
+    final res = await _api.deleteList(listId);
+    if (res case Error(:final error)) {
+      _lists = previous;
+      notifyListeners();
+      return Result.error(error);
+    }
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<ShoppingItem>> updateItem({
+    required String listId,
+    required String itemId,
+    required String name,
+    double quantity = 1,
+    String unit = 'un',
+    String? notes,
+    double? estimatedPrice,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return Result.error(Exception('Informe o nome do produto.'));
+
+    final res = await _api.updateItem(
+      listId: listId,
+      itemId: itemId,
+      name: trimmed,
+      quantity: quantity,
+      unit: unit,
+      notes: notes,
+      estimatedPrice: estimatedPrice,
+    );
+
+    return switch (res) {
+      Ok() => () {
+        ShoppingItem? updated;
+        _lists = _lists.map((list) {
+          if (list.id != listId) return list;
+          final items = list.items.map((item) {
+            if (item.id != itemId) return item;
+            updated = item.copyWith(
+              name: trimmed,
+              quantity: quantity,
+              unit: unit,
+              notes: notes,
+              estimatedPrice: estimatedPrice,
+            );
+            return updated!;
+          }).toList();
+          return list.copyWith(items: items, recentActivity: 'Você editou $trimmed');
+        }).toList();
+        notifyListeners();
+        return Result.ok(
+          updated ??
+              ShoppingItem(
+                id: itemId,
+                name: trimmed,
+                quantity: quantity,
+                unit: unit,
+                notes: notes,
+                estimatedPrice: estimatedPrice,
+              ),
+        );
+      }(),
+      Error(:final error) => Result.error(error),
+    };
+  }
+
+  @override
+  Future<Result<HistoryEntry>> completeList(String listId) async {
+    final idx = _lists.indexWhere((l) => l.id == listId);
+    if (idx == -1) return Result.error(Exception('Lista não encontrada'));
+
+    final list = _lists[idx];
+    final now = DateTime.now();
+    const months = [
+      'jan',
+      'fev',
+      'mar',
+      'abr',
+      'mai',
+      'jun',
+      'jul',
+      'ago',
+      'set',
+      'out',
+      'nov',
+      'dez',
+    ];
+    final dateLabel = '${now.day} ${months[now.month - 1]} ${now.year}';
+    final entry = HistoryEntry(
+      id: 'hist-${now.microsecondsSinceEpoch}',
+      title: list.title,
+      dateLabel: dateLabel,
+      totalSpent: list.purchasedTotal,
+      itemsCount: list.purchasedItems,
+      items: list.items,
+    );
+    _history.insert(0, entry);
+    _lists = _lists.map((l) {
+      if (l.id != listId) return l;
+      return l.copyWith(
+        items: l.items.map((i) => i.copyWith(isPurchased: false)).toList(),
+        isPlanned: true,
+        recentActivity: 'Finalizada em $dateLabel',
+      );
+    }).toList();
+    notifyListeners();
+    return Result.ok(entry);
+  }
+
   /// Carrega uma lista compartilhada pelo código de convite do WhatsApp (`GET /api/v1/lists/invite/{code}`).
+  @override
   Future<Result<ShoppingList>> joinByShareCode(String shareCode) async {
     final res = await _api.getListByShareCode(shareCode);
     return switch (res) {
