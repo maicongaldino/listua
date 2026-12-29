@@ -19,8 +19,11 @@ class ListDetailScreen extends StatefulWidget {
   State<ListDetailScreen> createState() => _ListDetailScreenState();
 }
 
+enum _ItemFilter { all, pending, purchased }
+
 class _ListDetailScreenState extends State<ListDetailScreen> {
   final _quickAddCtrl = TextEditingController();
+  _ItemFilter _filter = _ItemFilter.all;
 
   @override
   void dispose() {
@@ -45,6 +48,42 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => AddItemSheet(onSubmit: widget.viewModel.addItem.execute),
+    );
+  }
+
+  void _openEditSheet(ShoppingItem item) {
+    final p = context.atlantic;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => AddItemSheet(
+        initialItem: item,
+        onSubmit: (payload) {
+          HapticFeedback.lightImpact();
+          widget.viewModel.updateItem.execute(
+            UpdateItemPayload(
+              itemId: item.id,
+              name: payload.name,
+              quantity: payload.quantity,
+              unit: payload.unit,
+              notes: payload.notes,
+              estimatedPrice: payload.estimatedPrice,
+            ),
+          );
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('"${payload.name.trim()}" atualizado!'),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+        },
+      ),
     );
   }
 
@@ -83,6 +122,13 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
       builder: (context, _) {
         final list = widget.viewModel.list;
         final pct = (list.progress * 100).round();
+        final pendingCount = list.items.where((i) => !i.isPurchased).length;
+        final purchasedCount = list.items.where((i) => i.isPurchased).length;
+        final filteredItems = switch (_filter) {
+          _ItemFilter.all => list.items,
+          _ItemFilter.pending => list.items.where((i) => !i.isPurchased).toList(),
+          _ItemFilter.purchased => list.items.where((i) => i.isPurchased).toList(),
+        };
 
         return Scaffold(
           appBar: AppBar(
@@ -193,7 +239,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                 child: Row(
                   children: [
                     Expanded(
@@ -228,6 +274,34 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                   ],
                 ),
               ),
+              if (list.items.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        ChoiceChip(
+                          label: Text('Todos (${list.totalItems})'),
+                          selected: _filter == _ItemFilter.all,
+                          onSelected: (_) => setState(() => _filter = _ItemFilter.all),
+                        ),
+                        const SizedBox(width: 8),
+                        ChoiceChip(
+                          label: Text('Pendentes ($pendingCount)'),
+                          selected: _filter == _ItemFilter.pending,
+                          onSelected: (_) => setState(() => _filter = _ItemFilter.pending),
+                        ),
+                        const SizedBox(width: 8),
+                        ChoiceChip(
+                          label: Text('Comprados ($purchasedCount)'),
+                          selected: _filter == _ItemFilter.purchased,
+                          onSelected: (_) => setState(() => _filter = _ItemFilter.purchased),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               Expanded(
                 child: AnimatedSwitcher(
                   duration: AtlanticMotion.duration(
@@ -278,13 +352,33 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                             ),
                           ),
                         )
+                      : filteredItems.isEmpty
+                      ? Center(
+                          key: ValueKey('empty-filter-${_filter.name}'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(28),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.filter_list_off_rounded, size: 36, color: p.textMuted),
+                                const SizedBox(height: 12),
+                                Text(
+                                  _filter == _ItemFilter.pending
+                                      ? 'Nenhum item pendente'
+                                      : 'Nenhum item comprado ainda',
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
                       : ListView.separated(
-                          key: const ValueKey('filled-list'),
+                          key: ValueKey('filled-list-${_filter.name}'),
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                          itemCount: list.items.length,
+                          itemCount: filteredItems.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 10),
                           itemBuilder: (context, index) {
-                            final item = list.items[index];
+                            final item = filteredItems[index];
                             return AtlanticEntrance(
                               index: index,
                               reducedMotion: widget.viewModel.reducedMotion,
@@ -295,6 +389,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                                   HapticFeedback.lightImpact();
                                   widget.viewModel.toggleItem.execute(item.id);
                                 },
+                                onEdit: () => _openEditSheet(item),
                                 onRemove: () => _removeWithUndo(item),
                               ),
                             );
@@ -315,12 +410,14 @@ class _PlanningItemRow extends StatelessWidget {
     required this.item,
     required this.reducedMotion,
     required this.onToggle,
+    required this.onEdit,
     required this.onRemove,
   });
 
   final ShoppingItem item;
   final bool reducedMotion;
   final VoidCallback onToggle;
+  final VoidCallback onEdit;
   final VoidCallback onRemove;
 
   @override
@@ -392,6 +489,11 @@ class _PlanningItemRow extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
+                IconButton(
+                  tooltip: 'Editar ${item.name}',
+                  onPressed: onEdit,
+                  icon: Icon(Icons.edit_outlined, size: 19, color: p.textSecondary),
+                ),
                 IconButton(
                   tooltip: 'Remover ${item.name}',
                   onPressed: onRemove,

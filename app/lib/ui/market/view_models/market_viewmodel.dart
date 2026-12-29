@@ -13,6 +13,7 @@ class MarketViewModel extends ChangeNotifier {
   }) : _shoppingListRepository = shoppingListRepository,
        _preferencesRepository = preferencesRepository {
     toggleItem = Command1<void, String>(_toggleItem);
+    completeList = Command0<HistoryEntry>(_completeList);
     _shoppingListRepository.addListener(notifyListeners);
     _preferencesRepository.addListener(notifyListeners);
   }
@@ -21,6 +22,7 @@ class MarketViewModel extends ChangeNotifier {
   final PreferencesRepository _preferencesRepository;
 
   late final Command1<void, String> toggleItem;
+  late final Command0<HistoryEntry> completeList;
 
   ShoppingList get activeList => _shoppingListRepository.activeList;
   bool get reducedMotion => _preferencesRepository.preferences.reducedMotion;
@@ -37,11 +39,16 @@ class MarketViewModel extends ChangeNotifier {
     return _shoppingListRepository.toggleItem(listId: activeList.id, itemId: itemId);
   }
 
+  Future<Result<HistoryEntry>> _completeList() {
+    return _shoppingListRepository.completeList(activeList.id);
+  }
+
   @override
   void dispose() {
     _shoppingListRepository.removeListener(notifyListeners);
     _preferencesRepository.removeListener(notifyListeners);
     toggleItem.dispose();
+    completeList.dispose();
     super.dispose();
   }
 }

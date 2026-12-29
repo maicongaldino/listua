@@ -2,6 +2,7 @@ using FluentValidation;
 using Listua.Application.Shared.UseCases.Abstractions;
 using Listua.Application.ShoppingLists.UseCases.AddItem;
 using Listua.Application.ShoppingLists.UseCases.Create;
+using Listua.Application.ShoppingLists.UseCases.Delete;
 using Listua.Application.ShoppingLists.UseCases.Duplicate;
 using Listua.Application.ShoppingLists.UseCases.GetAll;
 using Listua.Application.ShoppingLists.UseCases.GetByShareCode;
@@ -23,6 +24,7 @@ public static class UseCasesConfiguration
         builder.Services.AddSingleton<ShoppingProgressService>();
 
         builder.Services.AddScoped<IHandler<CreateShoppingListCommand, CreateShoppingListResponse>, CreateShoppingListHandler>();
+        builder.Services.AddScoped<IHandler<DeleteShoppingListCommand, DeleteShoppingListResponse>, DeleteShoppingListHandler>();
         builder.Services.AddScoped<IHandler<GetAllShoppingListsCommand, GetAllShoppingListsResponse>, GetAllShoppingListsHandler>();
         builder.Services.AddScoped<IHandler<GetShoppingListByShareCodeCommand, GetShoppingListByShareCodeResponse>, GetShoppingListByShareCodeHandler>();
         builder.Services.AddScoped<IHandler<AddShoppingItemCommand, AddShoppingItemResponse>, AddShoppingItemHandler>();

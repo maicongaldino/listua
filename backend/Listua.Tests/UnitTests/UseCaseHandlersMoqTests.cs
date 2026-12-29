@@ -154,4 +154,21 @@ public sealed class UseCaseHandlersMoqTests
         response.EstimatedPrice.Should().Be(6.50m);
         repoMock.Verify(r => r.UpdateAsync(list, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public async Task DeleteShoppingListHandler_WhenListExists_ShouldDeletePermanently()
+    {
+        var list = new ShoppingList("Temp", "Mercado");
+        var repoMock = new Mock<IShoppingListRepository>();
+        repoMock.Setup(r => r.GetByIdAsync(list.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(list);
+
+        var handler = new Listua.Application.ShoppingLists.UseCases.Delete.DeleteShoppingListHandler(repoMock.Object);
+
+        var response = await handler.HandleAsync(
+            new Listua.Application.ShoppingLists.UseCases.Delete.DeleteShoppingListCommand(list.Id));
+
+        response.Deleted.Should().BeTrue();
+        repoMock.Verify(r => r.DeleteAsync(list, It.IsAny<CancellationToken>()), Times.Once);
+    }
 }

@@ -9,4 +9,5 @@ public interface IShoppingListRepository
     Task<ShoppingList?> GetByShareCodeAsync(string shareCode, CancellationToken cancellationToken = default);
     Task AddAsync(ShoppingList list, CancellationToken cancellationToken = default);
     Task UpdateAsync(ShoppingList list, CancellationToken cancellationToken = default);
+    Task DeleteAsync(ShoppingList list, CancellationToken cancellationToken = default);
 }
