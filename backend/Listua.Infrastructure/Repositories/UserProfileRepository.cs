@@ -20,4 +20,10 @@ public sealed class UserProfileRepository(ListuaDbContext context) : IUserProfil
     {
         await context.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task DeleteAsync(UserProfile profile, CancellationToken cancellationToken = default)
+    {
+        context.UserProfiles.Remove(profile);
+        await context.SaveChangesAsync(cancellationToken);
+    }
 }

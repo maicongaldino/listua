@@ -61,6 +61,17 @@ public sealed class ShoppingList
         return item;
     }
 
+    public bool RemoveItem(Guid itemId)
+    {
+        var item = _items.FirstOrDefault(i => i.Id == itemId);
+        if (item is null) return false;
+
+        _items.Remove(item);
+        IsCompleted = _items.Count > 0 && _items.All(i => i.IsPurchased);
+        UpdatedAtUtc = DateTimeOffset.UtcNow;
+        return true;
+    }
+
     public ShoppingList Duplicate(string? newTitle = null)
     {
         var budget = BudgetAmount.HasValue ? Money.Create(BudgetAmount.Value) : (Money?)null;

@@ -6,7 +6,10 @@ using Listua.Application.ShoppingLists.UseCases.AddItem;
 using Listua.Application.ShoppingLists.UseCases.Create;
 using Listua.Application.ShoppingLists.UseCases.Duplicate;
 using Listua.Application.ShoppingLists.UseCases.GetAll;
+using Listua.Application.ShoppingLists.UseCases.GetByShareCode;
+using Listua.Application.ShoppingLists.UseCases.RemoveItem;
 using Listua.Application.ShoppingLists.UseCases.ToggleItem;
+using Listua.Application.Users.UseCases.DeleteProfile;
 using Listua.Application.Users.UseCases.GetProfile;
 using Listua.Application.Users.UseCases.UpsertProfile;
 using Listua.Domain.Services;
@@ -79,9 +82,12 @@ builder.Services.AddScoped<IHandler<CreateShoppingListCommand, CreateShoppingLis
 builder.Services.AddScoped<IHandler<GetAllShoppingListsCommand, GetAllShoppingListsResponse>, GetAllShoppingListsHandler>();
 builder.Services.AddScoped<IHandler<AddShoppingItemCommand, AddShoppingItemResponse>, AddShoppingItemHandler>();
 builder.Services.AddScoped<IHandler<ToggleShoppingItemCommand, ToggleShoppingItemResponse>, ToggleShoppingItemHandler>();
+builder.Services.AddScoped<IHandler<RemoveShoppingItemCommand, RemoveShoppingItemResponse>, RemoveShoppingItemHandler>();
+builder.Services.AddScoped<IHandler<GetShoppingListByShareCodeCommand, GetShoppingListByShareCodeResponse>, GetShoppingListByShareCodeHandler>();
 builder.Services.AddScoped<IHandler<DuplicateShoppingListCommand, DuplicateShoppingListResponse>, DuplicateShoppingListHandler>();
 builder.Services.AddScoped<IHandler<GetUserProfileCommand, GetUserProfileResponse>, GetUserProfileHandler>();
 builder.Services.AddScoped<IHandler<UpsertUserProfileCommand, UpsertUserProfileResponse>, UpsertUserProfileHandler>();
+builder.Services.AddScoped<IHandler<DeleteUserProfileCommand, DeleteUserProfileResponse>, DeleteUserProfileHandler>();
 
 var app = builder.Build();
 
@@ -171,6 +177,19 @@ usersGroup.MapPut("/me", async (
     return Results.Ok(response);
 });
 
+usersGroup.MapDelete("/me", async (
+    HttpContext http,
+    IHandler<DeleteUserProfileCommand, DeleteUserProfileResponse> handler,
+    CancellationToken ct) =>
+{
+    var authUserId = ResolveAuthUserId(http);
+    if (string.IsNullOrWhiteSpace(authUserId))
+        return Results.Unauthorized();
+
+    var response = await handler.HandleAsync(new DeleteUserProfileCommand(authUserId), ct);
+    return response.Deleted ? Results.NoContent() : Results.NotFound();
+});
+
 var listsGroup = app.MapGroup("/api/v1/lists").WithTags("Listas");
 
 listsGroup.MapGet("/", async (
@@ -179,6 +198,15 @@ listsGroup.MapGet("/", async (
 {
     var response = await handler.HandleAsync(new GetAllShoppingListsCommand(), ct);
     return Results.Ok(response);
+});
+
+listsGroup.MapGet("/invite/{shareCode}", async (
+    string shareCode,
+    IHandler<GetShoppingListByShareCodeCommand, GetShoppingListByShareCodeResponse> handler,
+    CancellationToken ct) =>
+{
+    var response = await handler.HandleAsync(new GetShoppingListByShareCodeCommand(shareCode), ct);
+    return response.Found ? Results.Ok(response.List) : Results.NotFound();
 });
 
 listsGroup.MapPost("/", async (
@@ -229,6 +257,16 @@ listsGroup.MapPatch("/{listId:guid}/items/{itemId:guid}/toggle", async (
 {
     var response = await handler.HandleAsync(new ToggleShoppingItemCommand(listId, itemId, request?.ActorName), ct);
     return response.Found ? Results.Ok(response) : Results.NotFound();
+});
+
+listsGroup.MapDelete("/{listId:guid}/items/{itemId:guid}", async (
+    Guid listId,
+    Guid itemId,
+    IHandler<RemoveShoppingItemCommand, RemoveShoppingItemResponse> handler,
+    CancellationToken ct) =>
+{
+    var response = await handler.HandleAsync(new RemoveShoppingItemCommand(listId, itemId), ct);
+    return response.Found ? Results.NoContent() : Results.NotFound();
 });
 
 listsGroup.MapPost("/{listId:guid}/duplicate", async (
