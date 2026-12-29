@@ -36,16 +36,17 @@ Este guia reúne, em ordem, os passos finais para colocar o **Listua** no ar em 
 ---
 
 ## 3. Cloudflare Pages (Site `listua-web` + App PWA `listua-app`)
-1. No painel do **Cloudflare Pages**, crie dois projetos: `listua-web` e `listua-app` (ou conecte via GitHub Actions).
-2. No GitHub (`Settings → Secrets and variables → Actions`), cadastre:
-   - **Variable:** `CLOUDFLARE_DEPLOY_ENABLED` = `true`
+1. No painel do **Cloudflare Pages**, crie dois projetos: `listua-web` e `listua-app`.
+2. No GitHub (`Settings → Environments`), crie os ambientes **`homologacao`** (branch `develop`) e **`producao`** (branch `master`) e cadastre:
+   - **Variable:** `LISTUA_DEPLOY_HOMOLOGACAO` = `true` (em `homologacao`) e `LISTUA_DEPLOY_PRODUCAO` = `true` (em `producao`)
    - **Secrets:**
      - `CLOUDFLARE_API_TOKEN` (permissão *Cloudflare Pages: Edit*)
      - `CLOUDFLARE_ACCOUNT_ID`
      - `LISTUA_API_URL` (URL do Northflank, ex.: `https://api.listua.app`)
      - `SUPABASE_URL`
      - `SUPABASE_ANON_KEY`
-3. Rode o workflow **Deploy — Cloudflare Pages** no GitHub Actions (ou faça um push na `master`).
+     - `SUPABASE_MIGRATOR_DB` *(opcional — aplica migrations idempotentes automaticamente antes do deploy)*
+3. Os workflows **CD — Homologação** (`develop`) e **CD — Produção** (`master`) passam a publicar automaticamente com recibo SHA-256!
 
 ---
 

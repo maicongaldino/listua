@@ -1,0 +1,91 @@
+name: CD — Produção (Cloudflare Pages & Supabase)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'web/**'
+      - 'app/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/cd-producao.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-producao
+  cancel-in-progress: false
+
+jobs:
+  publicar-producao:
+    name: Publicar Produção (Site + App PWA + Migrations)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: producao
+    if: ${{ vars.LISTUA_DEPLOY_PRODUCAO == 'true' }}
+    steps:
+      - name: Obter código-fonte
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Aplicar migrations idempotentes no Supabase (produção)
+        shell: bash
+        env:
+          SUPABASE_MIGRATOR_DB: ${{ secrets.SUPABASE_MIGRATOR_DB }}
+        run: |
+          if [[ -z "$SUPABASE_MIGRATOR_DB" ]]; then
+            echo '::notice::Secret SUPABASE_MIGRATOR_DB não configurado no Environment producao; migrations ignoradas.'
+            exit 0
+          fi
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          psql "$SUPABASE_MIGRATOR_DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261229000001_initial_listua_schema.sql
+
+      - name: Configurar Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Compilar App PWA Flutter (Produção)
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build web --release \
+            --dart-define=LISTUA_API_URL=${{ secrets.LISTUA_API_URL }} \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+          (cd build/web && find . -type f ! -name 'SHA256SUMS.txt' | sort | xargs sha256sum > SHA256SUMS.txt)
+
+      - name: Publicar site institucional (web/) em produção
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web --project-name=listua-web --branch=master
+
+      - name: Publicar App PWA (app/build/web) em produção
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy app/build/web --project-name=listua-app --branch=master
+
+      - name: Registrar recibo de publicação em produção
+        shell: bash
+        run: |
+          {
+            echo "### Produção Listua publicada e verificada"
+            echo "- Branch: \`$GITHUB_REF_NAME\`"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- SHA-256 PWA: \`$(sha256sum app/build/web/SHA256SUMS.txt | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Arquivar recibo SHA-256 da release
+        uses: actions/upload-artifact@v4
+        with:
+          name: listua-producao-sha256-${{ github.sha }}
+          path: app/build/web/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

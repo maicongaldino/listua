@@ -6,38 +6,170 @@ on:
   pull_request:
     branches: [master, develop]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  brain:
+  validar-brain:
+    name: Governança Brain & Site Web
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Obter código-fonte
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node tools/brain/validate.mjs
-      - run: node --test tests/brain.test.mjs
 
-  backend:
+      - name: Validar Brain e sintaxe do site estático
+        run: |
+          node tools/brain/validate.mjs
+          node --test tests/brain.test.mjs
+          node --check web/assets/atlantic.js
+
+  validar-backend:
+    name: Backend .NET 10, Formatação, Testes e Docker
     runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: listua_test
+          POSTGRES_PASSWORD: fixture_ci
+        ports:
+          - 5432/tcp
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Obter código-fonte
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet restore backend/Listua.sln
-      - run: dotnet build backend/Listua.sln --no-restore --configuration Release
-      - run: dotnet test backend/Listua.sln --no-build --configuration Release
 
-  app:
+      - name: Restaurar, validar formatação e compilar Release
+        run: |
+          dotnet restore Listua.sln
+          dotnet format Listua.sln --verify-no-changes --no-restore
+          dotnet build Listua.sln -c Release --no-restore
+
+      - name: Executar testes xUnit/Moq/Integração e conferir descoberta
+        run: |
+          dotnet test Listua.sln -c Release --no-build --logger "trx;LogFileName=Listua.Tests.trx" --results-directory TestResults
+          grep -Eq '<Counters total="[1-9][0-9]*" executed="[1-9][0-9]*"' TestResults/Listua.Tests.trx
+
+      - name: Validar regra de 1 tipo por arquivo nas camadas de produção
+        working-directory: .
+        run: |
+          python3 - <<'PY'
+          import glob, re, sys
+          bad = []
+          for p in sorted(glob.glob("backend/Listua.*/**/*.cs", recursive=True)):
+              if "/obj/" in p or "/bin/" in p or "Listua.Tests/" in p:
+                  continue
+              text = open(p).read()
+              types = re.findall(r'^\s*(?:public|internal)\s+(?:sealed\s+|static\s+|abstract\s+|partial\s+)*(?:class|record|struct|interface|enum)\s+(\w+)', text, re.M)
+              if len(types) > 1:
+                  bad.append((p, types))
+          if bad:
+              print("Violação de 1 tipo por arquivo:", bad)
+              sys.exit(1)
+          print("OK: 1 tipo por arquivo validado em todas as camadas.")
+          PY
+
+      - name: Validar imagem Docker (usuário não-root e sem DLLs de teste)
+        run: |
+          docker build -t listua-api:ci .
+          test "$(docker run --rm --entrypoint id listua-api:ci -u)" -gt 0
+          docker run --rm --entrypoint sh listua-api:ci -c 'ls /app/*Tests.dll 2>/dev/null && exit 1 || exit 0'
+
+  validar-app:
+    name: Flutter Analyze, Testes e Build PWA Web
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Obter código-fonte
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configurar Flutter (stable)
+        uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - working-directory: app
+          cache: true
+
+      - name: Dependências, análise estática, testes e build Web Release
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
           flutter build web --release
+
+      - name: Gerar manifesto SHA-256 e resumo do artefato PWA
+        shell: bash
+        run: |
+          (cd build/web && find . -type f ! -name 'SHA256SUMS.txt' | sort | xargs sha256sum > SHA256SUMS.txt)
+          {
+            echo "### Candidato PWA (Flutter Web)"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Tamanho: $(du -sh build/web | cut -f1)"
+            echo "- SHA-256 do manifesto: \`$(sha256sum build/web/SHA256SUMS.txt | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Arquivar candidato PWA Web
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: listua-pwa-${{ github.sha }}
+          path: app/build/web/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  validar-aplicacao:
+    name: Validação da aplicação (Gate Obrigatório)
+    needs: [validar-brain, validar-backend, validar-app]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consolidar checks obrigatórios
+        env:
+          BRAIN: ${{ needs.validar-brain.result }}
+          BACKEND: ${{ needs.validar-backend.result }}
+          APP: ${{ needs.validar-app.result }}
+        shell: bash
+        run: |
+          {
+            echo "### Resultado das validações — Listua"
+            echo "| Check obrigatório | Resultado |"
+            echo "| --- | --- |"
+            echo "| Brain & Site Web | $BRAIN |"
+            echo "| Backend .NET 10 + Docker | $BACKEND |"
+            echo "| Flutter Tests + Build PWA | $APP |"
+            echo
+            echo "- Commit avaliado: \`$GITHUB_SHA\`"
+            echo "- Evento: \`$GITHUB_EVENT_NAME\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$BRAIN" = success
+          test "$BACKEND" = success
+          test "$APP" = success
