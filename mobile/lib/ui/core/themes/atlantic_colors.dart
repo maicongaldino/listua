@@ -56,21 +56,21 @@ class AtlanticPalette extends ThemeExtension<AtlanticPalette> {
   );
 
   static const light = AtlanticPalette(
-    canvas: Color(0xFFEDF3F7),
-    surface: Color(0xFFF6F9FC),
-    surfaceElevated: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFE3ECF3),
-    borderSubtle: Color(0xFFD3E0EA),
-    textPrimary: Color(0xFF12202D),
-    textSecondary: Color(0xFF4A6073),
-    textMuted: Color(0xFF667D91),
-    primary: Color(0xFF1E68B3),
-    primarySoft: Color(0xFFD7EAFC),
-    onPrimary: Color(0xFFF6F9FC),
-    progress: Color(0xFF168F73),
-    progressSoft: Color(0xFFD9F3EC),
-    warning: Color(0xFFB86B11),
-    danger: Color(0xFFC73845),
+    canvas: Color(0xFFDCE4EC),
+    surface: Color(0xFFE5ECF2),
+    surfaceElevated: Color(0xFFEDF2F6),
+    surfaceSubtle: Color(0xFFD1DCE6),
+    borderSubtle: Color(0xFFBCCAD8),
+    textPrimary: Color(0xFF11202E),
+    textSecondary: Color(0xFF3E5366),
+    textMuted: Color(0xFF576C80),
+    primary: Color(0xFF1A5FA6),
+    primarySoft: Color(0xFFCDE0F2),
+    onPrimary: Color(0xFFEDF2F6),
+    progress: Color(0xFF138268),
+    progressSoft: Color(0xFFCBE6DF),
+    warning: Color(0xFFA85F0C),
+    danger: Color(0xFFB8323F),
   );
 
   @override

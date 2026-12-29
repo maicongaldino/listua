@@ -26,21 +26,21 @@ O símbolo do **Listua** combina três elementos em traço contínuo e geométri
 
 | Token Semântico | Dark Theme (Padrão) | Light Theme | Uso |
 |---|---|---|---|
-| `bg.canvas` | `#0B1B2B` | `#EDF3F7` | Fundo principal das telas (evita branco puro no Light) |
-| `bg.surface` | `#13273A` | `#F6F9FC` | Cards primários e folhas |
-| `bg.surfaceElevated` | `#19334A` | `#FFFFFF` | Cards em destaque, bottom sheets e navegação |
-| `bg.surfaceSubtle` | `#1E3C56` | `#E3ECF3` | Chips, campos de busca e estados hover/pressed |
-| `border.subtle` | `#24445F` | `#D3E0EA` | Divisores e contornos suaves |
-| `text.primary` | `#EDF3F7` | `#12202D` | Títulos, nomes de produtos e valores principais (contraste > 12:1) |
-| `text.secondary` | `#A9BAC9` | `#4A6073` | Metadados, unidades, subtítulos (contraste > 6.5:1) |
-| `text.muted` | `#7A92A6` | `#667D91` | Placeholders e labels auxiliares |
-| `brand.primary` | `#78B8F5` | `#1E68B3` | Ações principais, botões primários, foco e links |
-| `brand.primarySoft` | `#A8D4F8` | `#D7EAFC` | Highlights, ícones de destaque e badges primários |
-| `brand.onPrimary` | `#081624` | `#F6F9FC` | Texto/ícone sobre botão primário (contraste > 8:1) |
-| `accent.progress` | `#62D6B8` | `#168F73` | Progresso de compras, check comprado e presença ao vivo |
-| `accent.progressSoft` | `#163B3D` | `#D9F3EC` | Fundo de badges de progresso e atividade colaborativa |
-| `semantic.warning` | `#F5B971` | `#B86B11` | Orçamento próximo do limite (> 85%) |
-| `semantic.danger` | `#F27B82` | `#C73845` | Exclusão, orçamento excedido e erros de validação |
+| `bg.canvas` | `#0B1B2B` | `#DCE4EC` | Fundo principal das telas (cinza azulado fosco no Light — zero branco puro) |
+| `bg.surface` | `#13273A` | `#E5ECF2` | Cards primários e folhas em cinza suave para conforto ocular |
+| `bg.surfaceElevated` | `#19334A` | `#EDF2F6` | Cards em destaque, bottom sheets e navegação (sem estourar brilho) |
+| `bg.surfaceSubtle` | `#1E3C56` | `#D1DCE6` | Chips, campos de busca e estados hover/pressed |
+| `border.subtle` | `#24445F` | `#BCCAD8` | Divisores e contornos suaves |
+| `text.primary` | `#EDF3F7` | `#11202E` | Títulos, nomes de produtos e valores principais (contraste > 12:1) |
+| `text.secondary` | `#A9BAC9` | `#3E5366` | Metadados, unidades, subtítulos (contraste > 6.5:1) |
+| `text.muted` | `#7A92A6` | `#576C80` | Placeholders e labels auxiliares |
+| `brand.primary` | `#78B8F5` | `#1A5FA6` | Ações principais, botões primários, foco e links |
+| `brand.primarySoft` | `#A8D4F8` | `#CDE0F2` | Highlights, ícones de destaque e badges primários |
+| `brand.onPrimary` | `#081624` | `#EDF2F6` | Texto/ícone sobre botão primário (contraste > 7:1) |
+| `accent.progress` | `#62D6B8` | `#138268` | Progresso de compras, check comprado e presença ao vivo |
+| `accent.progressSoft` | `#163B3D` | `#CBE6DF` | Fundo de badges de progresso e atividade colaborativa |
+| `semantic.warning` | `#F5B971` | `#A85F0C` | Orçamento próximo do limite (> 85%) |
+| `semantic.danger` | `#F27B82` | `#B8323F` | Exclusão, orçamento excedido e erros de validação |
 
 > **Regra de acessibilidade**: Nenhum estado depende exclusivamente de cor. Itens comprados combinam check preenchido + risco sutil + opacidade controlada + rótulo semântico (`"Comprado"`).
 
