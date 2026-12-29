@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/preferences/preferences_repository.dart';
 import '../../../data/repositories/shopping_list/shopping_list_repository.dart';
@@ -11,9 +12,9 @@ class HomeViewModel extends ChangeNotifier {
     required AuthRepository authRepository,
     required ShoppingListRepository shoppingListRepository,
     required PreferencesRepository preferencesRepository,
-  })  : _authRepository = authRepository,
-        _shoppingListRepository = shoppingListRepository,
-        _preferencesRepository = preferencesRepository {
+  }) : _authRepository = authRepository,
+       _shoppingListRepository = shoppingListRepository,
+       _preferencesRepository = preferencesRepository {
     addSuggestion = Command1<ShoppingItem, ProductSuggestion>(_addSuggestion);
     _authRepository.addListener(notifyListeners);
     _shoppingListRepository.addListener(notifyListeners);

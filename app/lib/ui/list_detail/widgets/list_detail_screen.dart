@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../domain/models/shopping_models.dart';
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/themes/atlantic_motion.dart';
@@ -7,11 +8,7 @@ import 'add_item_sheet.dart';
 import 'share_list_sheet.dart';
 
 class ListDetailScreen extends StatefulWidget {
-  const ListDetailScreen({
-    super.key,
-    required this.viewModel,
-    required this.onEnterMarketMode,
-  });
+  const ListDetailScreen({super.key, required this.viewModel, required this.onEnterMarketMode});
 
   final ListDetailViewModel viewModel;
   final VoidCallback onEnterMarketMode;
@@ -181,9 +178,8 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                             shape: const RoundedRectangleBorder(
                               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                             ),
-                            builder: (_) => AddItemSheet(
-                              onSubmit: widget.viewModel.addItem.execute,
-                            ),
+                            builder: (_) =>
+                                AddItemSheet(onSubmit: widget.viewModel.addItem.execute),
                           );
                         }
                       },
@@ -258,10 +254,7 @@ class _PlanningItemRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: item.isPurchased ? p.progress : Colors.transparent,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: item.isPurchased ? p.progress : p.primary,
-                      width: 2,
-                    ),
+                    border: Border.all(color: item.isPurchased ? p.progress : p.primary, width: 2),
                   ),
                   child: item.isPurchased
                       ? Icon(Icons.check_rounded, size: 18, color: p.onPrimary)

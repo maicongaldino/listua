@@ -123,4 +123,35 @@ public sealed class UseCaseHandlersMoqTests
         response.Deleted.Should().BeFalse();
         repoMock.Verify(r => r.DeleteAsync(It.IsAny<UserProfile>(), It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    [Fact]
+    public async Task UpdateShoppingItemHandler_WhenItemExists_ShouldUpdateDetailsAndPersist()
+    {
+        var list = new ShoppingList("Mercado", "Mercado");
+        var item = list.AddItem("Leite", Quantity.Create(1, "un"));
+
+        var repoMock = new Mock<IShoppingListRepository>();
+        repoMock.Setup(r => r.GetByIdAsync(list.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(list);
+
+        var handler = new Listua.Application.ShoppingLists.UseCases.UpdateItem.UpdateShoppingItemHandler(repoMock.Object);
+
+        var response = await handler.HandleAsync(
+            new Listua.Application.ShoppingLists.UseCases.UpdateItem.UpdateShoppingItemCommand(
+                list.Id,
+                item.Id,
+                "Leite Desnatado",
+                3m,
+                "L",
+                "Sem lactose",
+                6.50m,
+                null));
+
+        response.Found.Should().BeTrue();
+        response.Name.Should().Be("Leite Desnatado");
+        response.Quantity.Should().Be(3m);
+        response.Unit.Should().Be("L");
+        response.EstimatedPrice.Should().Be(6.50m);
+        repoMock.Verify(r => r.UpdateAsync(list, It.IsAny<CancellationToken>()), Times.Once);
+    }
 }

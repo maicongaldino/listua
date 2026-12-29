@@ -7,6 +7,7 @@ using Listua.Application.ShoppingLists.UseCases.GetAll;
 using Listua.Application.ShoppingLists.UseCases.GetByShareCode;
 using Listua.Application.ShoppingLists.UseCases.RemoveItem;
 using Listua.Application.ShoppingLists.UseCases.ToggleItem;
+using Listua.Application.ShoppingLists.UseCases.UpdateItem;
 using Listua.Application.Users.UseCases.DeleteProfile;
 using Listua.Application.Users.UseCases.GetProfile;
 using Listua.Application.Users.UseCases.UpsertProfile;
@@ -25,6 +26,7 @@ public static class UseCasesConfiguration
         builder.Services.AddScoped<IHandler<GetAllShoppingListsCommand, GetAllShoppingListsResponse>, GetAllShoppingListsHandler>();
         builder.Services.AddScoped<IHandler<GetShoppingListByShareCodeCommand, GetShoppingListByShareCodeResponse>, GetShoppingListByShareCodeHandler>();
         builder.Services.AddScoped<IHandler<AddShoppingItemCommand, AddShoppingItemResponse>, AddShoppingItemHandler>();
+        builder.Services.AddScoped<IHandler<UpdateShoppingItemCommand, UpdateShoppingItemResponse>, UpdateShoppingItemHandler>();
         builder.Services.AddScoped<IHandler<ToggleShoppingItemCommand, ToggleShoppingItemResponse>, ToggleShoppingItemHandler>();
         builder.Services.AddScoped<IHandler<RemoveShoppingItemCommand, RemoveShoppingItemResponse>, RemoveShoppingItemHandler>();
         builder.Services.AddScoped<IHandler<DuplicateShoppingListCommand, DuplicateShoppingListResponse>, DuplicateShoppingListHandler>();

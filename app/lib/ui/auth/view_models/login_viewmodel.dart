@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../domain/models/user_profile.dart';
 import '../../../utils/command.dart';
@@ -7,8 +8,7 @@ import '../../../utils/result.dart';
 enum LoginStep { chooseMethod, enterEmail, verifyOtp, completeNickname }
 
 class LoginViewModel extends ChangeNotifier {
-  LoginViewModel({required AuthRepository authRepository})
-      : _authRepository = authRepository {
+  LoginViewModel({required AuthRepository authRepository}) : _authRepository = authRepository {
     signInGoogle = Command0<AuthUser>(_authRepository.signInWithGoogle);
     signInApple = Command0<AuthUser>(_authRepository.signInWithApple);
     requestOtp = Command1<void, String>(_requestOtp);

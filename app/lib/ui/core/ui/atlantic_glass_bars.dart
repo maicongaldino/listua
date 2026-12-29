@@ -1,5 +1,7 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+
 import '../themes/atlantic_colors.dart';
 import '../themes/atlantic_motion.dart';
 import 'listua_logo.dart';
@@ -115,11 +117,7 @@ class AtlanticCompactHeader extends StatelessWidget {
 }
 
 class AtlanticNavItem {
-  const AtlanticNavItem({
-    required this.label,
-    required this.icon,
-    required this.selectedIcon,
-  });
+  const AtlanticNavItem({required this.label, required this.icon, required this.selectedIcon});
 
   final String label;
   final IconData icon;
@@ -197,8 +195,8 @@ class AtlanticAppleNavBar extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: selected
                               ? (isDark
-                                  ? p.primary.withValues(alpha: 0.18)
-                                  : p.primary.withValues(alpha: 0.14))
+                                    ? p.primary.withValues(alpha: 0.18)
+                                    : p.primary.withValues(alpha: 0.14))
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(20),
                         ),
@@ -312,8 +310,8 @@ class AtlanticGlassSideRail extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: selected
                                 ? (isDark
-                                    ? p.primary.withValues(alpha: 0.18)
-                                    : p.primary.withValues(alpha: 0.14))
+                                      ? p.primary.withValues(alpha: 0.18)
+                                      : p.primary.withValues(alpha: 0.14))
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
@@ -350,10 +348,7 @@ class AtlanticGlassSideRail extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
                   child: Text(
                     'Listua Multiplataforma',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: p.textSecondary.withValues(alpha: 0.8),
-                    ),
+                    style: TextStyle(fontSize: 11, color: p.textSecondary.withValues(alpha: 0.8)),
                   ),
                 ),
               ],

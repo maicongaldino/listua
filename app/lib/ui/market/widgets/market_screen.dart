@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/themes/atlantic_motion.dart';
 import '../../core/ui/atlantic_progress_ring.dart';
@@ -117,12 +118,15 @@ class MarketScreen extends StatelessWidget {
                   return Semantics(
                     button: true,
                     checked: item.isPurchased,
-                    label: '${item.name}, ${item.quantityLabel}, ${item.isPurchased ? "Comprado" : "Toque para marcar"}',
+                    label:
+                        '${item.name}, ${item.quantityLabel}, ${item.isPurchased ? "Comprado" : "Toque para marcar"}',
                     child: AnimatedContainer(
                       duration: dur,
                       constraints: const BoxConstraints(minHeight: 70),
                       decoration: BoxDecoration(
-                        color: item.isPurchased ? p.surface.withValues(alpha: 0.65) : p.surfaceElevated,
+                        color: item.isPurchased
+                            ? p.surface.withValues(alpha: 0.65)
+                            : p.surfaceElevated,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: item.isPurchased ? p.progress : p.borderSubtle,
@@ -182,11 +186,15 @@ class MarketScreen extends StatelessWidget {
                                         fontSize: 17,
                                         fontWeight: FontWeight.w700,
                                         color: item.isPurchased ? p.textSecondary : p.textPrimary,
-                                        decoration: item.isPurchased ? TextDecoration.lineThrough : null,
+                                        decoration: item.isPurchased
+                                            ? TextDecoration.lineThrough
+                                            : null,
                                       ),
                                     ),
                                     Text(
-                                      item.isPurchased ? '${item.quantityLabel} • Na cesta' : item.quantityLabel,
+                                      item.isPurchased
+                                          ? '${item.quantityLabel} • Na cesta'
+                                          : item.quantityLabel,
                                       style: Theme.of(context).textTheme.bodySmall,
                                     ),
                                   ],

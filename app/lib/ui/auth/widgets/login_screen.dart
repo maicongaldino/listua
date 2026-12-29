@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/ui/listua_logo.dart';
 import '../view_models/login_viewmodel.dart';
@@ -33,10 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
         title: Text(title),
         content: SingleChildScrollView(child: Text(content)),
         actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(),
-            child: const Text('Fechar'),
-          ),
+          FilledButton(onPressed: () => Navigator.of(dialogCtx).pop(), child: const Text('Fechar')),
         ],
       ),
     );
@@ -46,7 +44,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final p = context.atlantic;
     final isApplePlatform =
-        defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS;
+        defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS;
 
     return Scaffold(
       body: SafeArea(
@@ -79,7 +78,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           border: Border.all(color: p.borderSubtle),
                         ),
                         child: switch (vm.step) {
-                          LoginStep.chooseMethod => _buildChooseMethod(context, vm, isApplePlatform),
+                          LoginStep.chooseMethod => _buildChooseMethod(
+                            context,
+                            vm,
+                            isApplePlatform,
+                          ),
                           LoginStep.enterEmail => _buildEnterEmail(context, vm),
                           LoginStep.verifyOtp => _buildVerifyOtp(context, vm),
                           LoginStep.completeNickname => _buildCompleteNickname(context, vm),
@@ -92,7 +95,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Text(
                             vm.errorMessage!,
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: p.danger, fontSize: 13, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              color: p.danger,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
@@ -101,7 +108,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         alignment: WrapAlignment.center,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text('Ao continuar, você concorda com os ', style: Theme.of(context).textTheme.bodySmall),
+                          Text(
+                            'Ao continuar, você concorda com os ',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                           InkWell(
                             onTap: () => _showLegalModal(
                               context,
@@ -110,7 +120,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             child: Text(
                               'Termos',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.primary),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: p.primary,
+                              ),
                             ),
                           ),
                           Text(' e a ', style: Theme.of(context).textTheme.bodySmall),
@@ -122,7 +136,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             child: Text(
                               'Privacidade',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.primary),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: p.primary,
+                              ),
                             ),
                           ),
                           Text('.', style: Theme.of(context).textTheme.bodySmall),
@@ -201,10 +219,7 @@ class _LoginScreenState extends State<LoginScreen> {
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => vm.requestOtp.execute(_emailCtrl.text),
-          decoration: const InputDecoration(
-            labelText: 'Seu e-mail',
-            hintText: 'voce@exemplo.com',
-          ),
+          decoration: const InputDecoration(labelText: 'Seu e-mail', hintText: 'voce@exemplo.com'),
         ),
         const SizedBox(height: 16),
         FilledButton(
@@ -237,10 +252,7 @@ class _LoginScreenState extends State<LoginScreen> {
           maxLength: 6,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => vm.verifyOtp.execute(_otpCtrl.text),
-          decoration: const InputDecoration(
-            labelText: 'Código de 6 dígitos',
-            hintText: '000000',
-          ),
+          decoration: const InputDecoration(labelText: 'Código de 6 dígitos', hintText: '000000'),
         ),
         const SizedBox(height: 12),
         FilledButton(

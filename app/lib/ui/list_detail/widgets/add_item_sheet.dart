@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/themes/atlantic_colors.dart';
 import '../../list_detail/view_models/list_detail_viewmodel.dart';
 
@@ -122,7 +123,11 @@ class _AddItemSheetState extends State<AddItemSheet> {
                   child: OutlinedButton.icon(
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Leitura de código de barras preparada para próxima versão.')),
+                        const SnackBar(
+                          content: Text(
+                            'Leitura de código de barras preparada para próxima versão.',
+                          ),
+                        ),
                       );
                     },
                     icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
@@ -134,7 +139,9 @@ class _AddItemSheetState extends State<AddItemSheet> {
                   child: OutlinedButton.icon(
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Captura de foto / preço preparada para próxima versão.')),
+                        const SnackBar(
+                          content: Text('Captura de foto / preço preparada para próxima versão.'),
+                        ),
                       );
                     },
                     icon: const Icon(Icons.photo_camera_outlined, size: 18),
@@ -146,10 +153,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
             const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
-              child: FilledButton(
-                onPressed: _submit,
-                child: const Text('Adicionar à lista'),
-              ),
+              child: FilledButton(onPressed: _submit, child: const Text('Adicionar à lista')),
             ),
           ],
         ),

@@ -1,14 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 /// Evento recebido em tempo real do Supabase Realtime (PostgreSQL Changes).
 class RealtimeChangeEvent {
-  const RealtimeChangeEvent({
-    required this.table,
-    required this.eventType,
-    required this.record,
-  });
+  const RealtimeChangeEvent({required this.table, required this.eventType, required this.record});
 
   final String table;
   final String eventType;
@@ -24,11 +21,11 @@ class SupabaseRealtimeService {
     required String supabaseUrl,
     required String supabaseAnonKey,
     WebSocketChannel Function(Uri uri)? channelFactory,
-  })  : _supabaseUrl = supabaseUrl.endsWith('/')
-            ? supabaseUrl.substring(0, supabaseUrl.length - 1)
-            : supabaseUrl,
-        _supabaseAnonKey = supabaseAnonKey,
-        _channelFactory = channelFactory ?? WebSocketChannel.connect;
+  }) : _supabaseUrl = supabaseUrl.endsWith('/')
+           ? supabaseUrl.substring(0, supabaseUrl.length - 1)
+           : supabaseUrl,
+       _supabaseAnonKey = supabaseAnonKey,
+       _channelFactory = channelFactory ?? WebSocketChannel.connect;
 
   final String _supabaseUrl;
   final String _supabaseAnonKey;
@@ -49,10 +46,7 @@ class SupabaseRealtimeService {
     return base.replace(
       scheme: wsScheme,
       path: '/realtime/v1/websocket',
-      queryParameters: {
-        'apikey': _supabaseAnonKey,
-        'vsn': '1.0.0',
-      },
+      queryParameters: {'apikey': _supabaseAnonKey, 'vsn': '1.0.0'},
     );
   }
 
@@ -85,11 +79,7 @@ class SupabaseRealtimeService {
       payload: {
         'config': {
           'postgres_changes': [
-            {
-              'event': '*',
-              'schema': 'public',
-              'table': topic.split(':').last,
-            },
+            {'event': '*', 'schema': 'public', 'table': topic.split(':').last},
           ],
         },
         if (accessToken != null && accessToken.isNotEmpty) 'access_token': accessToken,
@@ -105,14 +95,7 @@ class SupabaseRealtimeService {
     final ch = _channel;
     if (ch == null) return;
     _ref += 1;
-    ch.sink.add(
-      jsonEncode({
-        'topic': topic,
-        'event': event,
-        'payload': payload,
-        'ref': '$_ref',
-      }),
-    );
+    ch.sink.add(jsonEncode({'topic': topic, 'event': event, 'payload': payload, 'ref': '$_ref'}));
   }
 
   void _handleRawMessage(dynamic raw) {
@@ -143,10 +126,11 @@ class SupabaseRealtimeService {
           ? payload['data'] as Map<String, dynamic>
           : payload;
 
-      final table = (data['table'] as String?) ??
-          (decoded['topic'] as String? ?? '').split(':').last;
+      final table =
+          (data['table'] as String?) ?? (decoded['topic'] as String? ?? '').split(':').last;
       final type = (data['type'] as String?) ?? event ?? 'UPDATE';
-      final record = (data['record'] as Map<String, dynamic>?) ??
+      final record =
+          (data['record'] as Map<String, dynamic>?) ??
           (data['old_record'] as Map<String, dynamic>?) ??
           const <String, dynamic>{};
 

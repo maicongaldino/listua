@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:listua_app/data/repositories/auth/auth_repository_local.dart';
 import 'package:listua_app/data/repositories/preferences/preferences_repository.dart';
 import 'package:listua_app/ui/home/view_models/home_viewmodel.dart';
+
 import '../../../testing/fakes/fake_shopping_list_repository.dart';
 
 void main() {

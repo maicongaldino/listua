@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/themes/atlantic_colors.dart';
 import '../view_models/profile_viewmodel.dart';
 
@@ -116,7 +117,10 @@ class ProfileScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(user?.displayName ?? 'Você', style: Theme.of(context).textTheme.titleMedium),
+                        Text(
+                          user?.displayName ?? 'Você',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                         Text(
                           'Conectado via ${user?.providerLabel ?? "Local"}',
                           style: Theme.of(context).textTheme.bodySmall,

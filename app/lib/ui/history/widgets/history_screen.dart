@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../core/themes/atlantic_colors.dart';
 import '../view_models/history_viewmodel.dart';
 
 class HistoryScreen extends StatelessWidget {
-  const HistoryScreen({
-    super.key,
-    required this.viewModel,
-    required this.onListDuplicated,
-  });
+  const HistoryScreen({super.key, required this.viewModel, required this.onListDuplicated});
 
   final HistoryViewModel viewModel;
   final VoidCallback onListDuplicated;
@@ -75,7 +72,9 @@ class HistoryScreen extends StatelessWidget {
                       viewModel.duplicateList.execute(entry);
                       onListDuplicated();
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Lista "${entry.title}" duplicada para suas listas!')),
+                        SnackBar(
+                          content: Text('Lista "${entry.title}" duplicada para suas listas!'),
+                        ),
                       );
                     },
                     icon: const Icon(Icons.copy_rounded, size: 18),

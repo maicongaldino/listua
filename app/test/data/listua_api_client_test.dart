@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -13,158 +14,159 @@ import 'package:listua_app/utils/result.dart';
 
 void main() {
   group('ListuaApiClient & Repositories Remotos', () {
-    test('AuthRepositoryRemote envia OTP, verifica JWT, sincroniza perfil e exclui conta LGPD', () async {
-      String? capturedAuthHeader;
-      var deletedOnServer = false;
+    test(
+      'AuthRepositoryRemote envia OTP, verifica JWT, sincroniza perfil e exclui conta LGPD',
+      () async {
+        String? capturedAuthHeader;
+        var deletedOnServer = false;
 
-      final mockHttp = MockClient((request) async {
-        if (request.url.path == '/auth/v1/otp') {
-          return http.Response('{}', 200);
-        }
-        if (request.url.path == '/auth/v1/verify') {
-          return http.Response(
-            jsonEncode({
-              'access_token': 'jwt-supabase-123',
-              'user': {'id': 'supa-user-42', 'email': 'maicon@listua.app'},
-            }),
-            200,
-          );
-        }
-        if (request.url.path == '/api/v1/users/me' && request.method == 'PUT') {
-          capturedAuthHeader = request.headers['Authorization'];
-          return http.Response(
-            jsonEncode({
-              'displayName': 'Maicon',
-              'authProvider': 'email_otp',
-            }),
-            200,
-          );
-        }
-        if (request.url.path == '/api/v1/users/me' && request.method == 'DELETE') {
-          deletedOnServer = true;
-          return http.Response('', 204);
-        }
-        return http.Response('not found', 404);
-      });
+        final mockHttp = MockClient((request) async {
+          if (request.url.path == '/auth/v1/otp') {
+            return http.Response('{}', 200);
+          }
+          if (request.url.path == '/auth/v1/verify') {
+            return http.Response(
+              jsonEncode({
+                'access_token': 'jwt-supabase-123',
+                'user': {'id': 'supa-user-42', 'email': 'maicon@listua.app'},
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/api/v1/users/me' && request.method == 'PUT') {
+            capturedAuthHeader = request.headers['Authorization'];
+            return http.Response(
+              jsonEncode({'displayName': 'Maicon', 'authProvider': 'email_otp'}),
+              200,
+            );
+          }
+          if (request.url.path == '/api/v1/users/me' && request.method == 'DELETE') {
+            deletedOnServer = true;
+            return http.Response('', 204);
+          }
+          return http.Response('not found', 404);
+        });
 
-      late AuthRepositoryRemote authRepo;
-      final apiClient = ListuaApiClient(
-        baseUrl: 'https://api.listua.app',
-        httpClient: mockHttp,
-        tokenProvider: () => authRepo.accessToken,
-      );
+        late AuthRepositoryRemote authRepo;
+        final apiClient = ListuaApiClient(
+          baseUrl: 'https://api.listua.app',
+          httpClient: mockHttp,
+          tokenProvider: () => authRepo.accessToken,
+        );
 
-      authRepo = AuthRepositoryRemote(
-        supabaseUrl: 'https://proj.supabase.co',
-        supabaseAnonKey: 'anon-key-test',
-        apiClient: apiClient,
-        httpClient: mockHttp,
-      );
+        authRepo = AuthRepositoryRemote(
+          supabaseUrl: 'https://proj.supabase.co',
+          supabaseAnonKey: 'anon-key-test',
+          apiClient: apiClient,
+          httpClient: mockHttp,
+        );
 
-      final otpRes = await authRepo.requestEmailOtp('maicon@listua.app');
-      expect(otpRes, isA<Ok<void>>());
+        final otpRes = await authRepo.requestEmailOtp('maicon@listua.app');
+        expect(otpRes, isA<Ok<void>>());
 
-      final verifyRes = await authRepo.verifyEmailOtp(
-        email: 'maicon@listua.app',
-        code: '123456',
-      );
-      expect(verifyRes, isA<Ok<bool>>());
-      expect(authRepo.accessToken, 'jwt-supabase-123');
+        final verifyRes = await authRepo.verifyEmailOtp(email: 'maicon@listua.app', code: '123456');
+        expect(verifyRes, isA<Ok<bool>>());
+        expect(authRepo.accessToken, 'jwt-supabase-123');
 
-      final profileRes = await authRepo.completeEmailProfile(
-        email: 'maicon@listua.app',
-        displayName: 'Maicon',
-      );
-      expect(profileRes, isA<Ok>());
-      expect(capturedAuthHeader, 'Bearer jwt-supabase-123');
-      expect(authRepo.currentUser?.displayName, 'Maicon');
-      expect(authRepo.currentUser?.id, 'supa-user-42');
+        final profileRes = await authRepo.completeEmailProfile(
+          email: 'maicon@listua.app',
+          displayName: 'Maicon',
+        );
+        expect(profileRes, isA<Ok>());
+        expect(capturedAuthHeader, 'Bearer jwt-supabase-123');
+        expect(authRepo.currentUser?.displayName, 'Maicon');
+        expect(authRepo.currentUser?.id, 'supa-user-42');
 
-      // Exclusão definitiva LGPD
-      final delRes = await authRepo.deleteAccount();
-      expect(delRes, isA<Ok<void>>());
-      expect(deletedOnServer, isTrue);
-      expect(authRepo.currentUser, isNull);
-    });
+        // Exclusão definitiva LGPD
+        final delRes = await authRepo.deleteAccount();
+        expect(delRes, isA<Ok<void>>());
+        expect(deletedOnServer, isTrue);
+        expect(authRepo.currentUser, isNull);
+      },
+    );
 
-    test('ShoppingListRepositoryRemote faz refresh, joinByShareCode, removeItem e rollback', () async {
-      final mockHttp = MockClient((request) async {
-        if (request.url.path == '/api/v1/lists' && request.method == 'GET') {
-          return http.Response(
-            jsonEncode({
-              'lists': [
-                {
-                  'id': 'list-1',
-                  'title': 'Feira Sábado',
-                  'category': 'Mercado',
-                  'ownerName': 'Maicon',
-                  'shareCode': 'LST-111222',
-                  'isCompleted': false,
-                  'items': [
-                    {
-                      'id': 'item-1',
-                      'name': 'Abacate',
-                      'quantity': 2,
-                      'unit': 'un',
-                      'isPurchased': false,
-                    }
-                  ],
-                }
-              ],
-            }),
-            200,
-          );
-        }
-        if (request.url.path == '/api/v1/lists/invite/LST-999888' && request.method == 'GET') {
-          return http.Response(
-            jsonEncode({
-              'id': 'list-convite',
-              'title': 'Churrasco Família',
-              'category': 'Evento',
-              'ownerName': 'Ana',
-              'shareCode': 'LST-999888',
-              'isCompleted': false,
-              'items': [],
-            }),
-            200,
-          );
-        }
-        if (request.url.path == '/api/v1/lists/list-1/items/item-1' && request.method == 'DELETE') {
-          return http.Response('', 204);
-        }
-        if (request.url.path == '/api/v1/lists/list-1/items/item-1/toggle') {
-          return http.Response('server error', 500);
-        }
-        return http.Response('not found', 404);
-      });
+    test(
+      'ShoppingListRepositoryRemote faz refresh, joinByShareCode, removeItem e rollback',
+      () async {
+        final mockHttp = MockClient((request) async {
+          if (request.url.path == '/api/v1/lists' && request.method == 'GET') {
+            return http.Response(
+              jsonEncode({
+                'lists': [
+                  {
+                    'id': 'list-1',
+                    'title': 'Feira Sábado',
+                    'category': 'Mercado',
+                    'ownerName': 'Maicon',
+                    'shareCode': 'LST-111222',
+                    'isCompleted': false,
+                    'items': [
+                      {
+                        'id': 'item-1',
+                        'name': 'Abacate',
+                        'quantity': 2,
+                        'unit': 'un',
+                        'isPurchased': false,
+                      },
+                    ],
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/api/v1/lists/invite/LST-999888' && request.method == 'GET') {
+            return http.Response(
+              jsonEncode({
+                'id': 'list-convite',
+                'title': 'Churrasco Família',
+                'category': 'Evento',
+                'ownerName': 'Ana',
+                'shareCode': 'LST-999888',
+                'isCompleted': false,
+                'items': [],
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/api/v1/lists/list-1/items/item-1' &&
+              request.method == 'DELETE') {
+            return http.Response('', 204);
+          }
+          if (request.url.path == '/api/v1/lists/list-1/items/item-1/toggle') {
+            return http.Response('server error', 500);
+          }
+          return http.Response('not found', 404);
+        });
 
-      final apiClient = ListuaApiClient(
-        baseUrl: 'https://api.listua.app',
-        httpClient: mockHttp,
-        tokenProvider: () => 'jwt-token',
-      );
+        final apiClient = ListuaApiClient(
+          baseUrl: 'https://api.listua.app',
+          httpClient: mockHttp,
+          tokenProvider: () => 'jwt-token',
+        );
 
-      final repo = ShoppingListRepositoryRemote(apiClient: apiClient);
-      final refreshRes = await repo.refresh();
-      expect(refreshRes, isA<Ok>());
-      expect(repo.lists.first.title, 'Feira Sábado');
-      expect(repo.lists.first.items.first.isPurchased, isFalse);
+        final repo = ShoppingListRepositoryRemote(apiClient: apiClient);
+        final refreshRes = await repo.refresh();
+        expect(refreshRes, isA<Ok>());
+        expect(repo.lists.first.title, 'Feira Sábado');
+        expect(repo.lists.first.items.first.isPurchased, isFalse);
 
-      // Como o servidor retorna 500, o toggle otimista deve reverter para false.
-      final toggleRes = await repo.toggleItem(listId: 'list-1', itemId: 'item-1');
-      expect(toggleRes, isA<Error<void>>());
-      expect(repo.lists.first.items.first.isPurchased, isFalse);
+        // Como o servidor retorna 500, o toggle otimista deve reverter para false.
+        final toggleRes = await repo.toggleItem(listId: 'list-1', itemId: 'item-1');
+        expect(toggleRes, isA<Error<void>>());
+        expect(repo.lists.first.items.first.isPurchased, isFalse);
 
-      // Remoção real via DELETE
-      final removeRes = await repo.removeItem(listId: 'list-1', itemId: 'item-1');
-      expect(removeRes, isA<Ok<void>>());
-      expect(repo.lists.first.items, isEmpty);
+        // Remoção real via DELETE
+        final removeRes = await repo.removeItem(listId: 'list-1', itemId: 'item-1');
+        expect(removeRes, isA<Ok<void>>());
+        expect(repo.lists.first.items, isEmpty);
 
-      // Entrada por convite WhatsApp
-      final inviteRes = await repo.joinByShareCode('lst-999888');
-      expect(inviteRes, isA<Ok>());
-      expect(repo.activeList.title, 'Churrasco Família');
-    });
+        // Entrada por convite WhatsApp
+        final inviteRes = await repo.joinByShareCode('lst-999888');
+        expect(inviteRes, isA<Ok>());
+        expect(repo.activeList.title, 'Churrasco Família');
+      },
+    );
 
     test('SupabaseRealtimeService gera URI wss correta e faz parse de postgres_changes', () {
       final service = SupabaseRealtimeService(
@@ -186,8 +188,8 @@ void main() {
               'table': 'shopping_items',
               'type': 'UPDATE',
               'record': {'Id': 'item-1', 'IsPurchased': true},
-            }
-          }
+            },
+          },
         }),
       );
 
@@ -198,64 +200,67 @@ void main() {
       service.dispose();
     });
 
-    test('AuthRepositoryRemote conclui Google OAuth callback e restaura sessão persistida no PWA', () async {
-      final storage = InMemoryStorageService();
-      final mockHttp = MockClient((request) async {
-        if (request.url.path == '/auth/v1/user') {
-          return http.Response(
-            jsonEncode({
-              'id': 'google-uid-77',
-              'email': 'maicon@gmail.com',
-              'user_metadata': {'full_name': 'Maicon Galdino', 'avatar_url': 'https://img/a.png'},
-            }),
-            200,
-          );
-        }
-        if (request.url.path == '/api/v1/users/me' && request.method == 'PUT') {
-          return http.Response(jsonEncode({'displayName': 'Maicon'}), 200);
-        }
-        return http.Response('not found', 404);
-      });
+    test(
+      'AuthRepositoryRemote conclui Google OAuth callback e restaura sessão persistida no PWA',
+      () async {
+        final storage = InMemoryStorageService();
+        final mockHttp = MockClient((request) async {
+          if (request.url.path == '/auth/v1/user') {
+            return http.Response(
+              jsonEncode({
+                'id': 'google-uid-77',
+                'email': 'maicon@gmail.com',
+                'user_metadata': {'full_name': 'Maicon Galdino', 'avatar_url': 'https://img/a.png'},
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/api/v1/users/me' && request.method == 'PUT') {
+            return http.Response(jsonEncode({'displayName': 'Maicon'}), 200);
+          }
+          return http.Response('not found', 404);
+        });
 
-      late AuthRepositoryRemote auth1;
-      final api1 = ListuaApiClient(
-        baseUrl: 'https://api.listua.app',
-        httpClient: mockHttp,
-        tokenProvider: () => auth1.accessToken,
-      );
-      auth1 = AuthRepositoryRemote(
-        supabaseUrl: 'https://proj.supabase.co',
-        supabaseAnonKey: 'anon-key',
-        apiClient: api1,
-        httpClient: mockHttp,
-        storage: storage,
-        oauthRedirectUrl: 'https://app.listua.app',
-      );
+        late AuthRepositoryRemote auth1;
+        final api1 = ListuaApiClient(
+          baseUrl: 'https://api.listua.app',
+          httpClient: mockHttp,
+          tokenProvider: () => auth1.accessToken,
+        );
+        auth1 = AuthRepositoryRemote(
+          supabaseUrl: 'https://proj.supabase.co',
+          supabaseAnonKey: 'anon-key',
+          apiClient: api1,
+          httpClient: mockHttp,
+          storage: storage,
+          oauthRedirectUrl: 'https://app.listua.app',
+        );
 
-      expect(
-        auth1.buildOAuthAuthorizeUri('google').toString(),
-        'https://proj.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fapp.listua.app',
-      );
+        expect(
+          auth1.buildOAuthAuthorizeUri('google').toString(),
+          'https://proj.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fapp.listua.app',
+        );
 
-      final callbackRes = await auth1.completeOAuthCallback(
-        Uri.parse('https://app.listua.app/#access_token=jwt-google-999&token_type=bearer'),
-      );
-      expect(callbackRes, isA<Ok>());
-      expect(auth1.currentUser?.displayName, 'Maicon');
+        final callbackRes = await auth1.completeOAuthCallback(
+          Uri.parse('https://app.listua.app/#access_token=jwt-google-999&token_type=bearer'),
+        );
+        expect(callbackRes, isA<Ok>());
+        expect(auth1.currentUser?.displayName, 'Maicon');
 
-      // Simula reabertura do PWA no iPhone com nova instância
-      final auth2 = AuthRepositoryRemote(
-        supabaseUrl: 'https://proj.supabase.co',
-        supabaseAnonKey: 'anon-key',
-        apiClient: api1,
-        httpClient: mockHttp,
-        storage: storage,
-      );
-      await auth2.restoreSession();
-      expect(auth2.isAuthenticated, isTrue);
-      expect(auth2.accessToken, 'jwt-google-999');
-      expect(auth2.currentUser?.displayName, 'Maicon');
-    });
+        // Simula reabertura do PWA no iPhone com nova instância
+        final auth2 = AuthRepositoryRemote(
+          supabaseUrl: 'https://proj.supabase.co',
+          supabaseAnonKey: 'anon-key',
+          apiClient: api1,
+          httpClient: mockHttp,
+          storage: storage,
+        );
+        await auth2.restoreSession();
+        expect(auth2.isAuthenticated, isTrue);
+        expect(auth2.accessToken, 'jwt-google-999');
+        expect(auth2.currentUser?.displayName, 'Maicon');
+      },
+    );
 
     test('PreferencesRepositoryLocal persiste e hidrata tema claro e movimento reduzido', () async {
       final storage = InMemoryStorageService();

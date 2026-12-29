@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import 'result.dart';
 
 typedef CommandAction0<T> = Future<Result<T>> Function();

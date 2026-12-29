@@ -15,8 +15,7 @@ class SharedPreferencesStorageService implements LocalStorageService {
 
   SharedPreferences? _instance;
 
-  Future<SharedPreferences> _prefs() async =>
-      _instance ??= await SharedPreferences.getInstance();
+  Future<SharedPreferences> _prefs() async => _instance ??= await SharedPreferences.getInstance();
 
   @override
   Future<String?> readString(String key) async => (await _prefs()).getString(key);
@@ -29,8 +28,7 @@ class SharedPreferencesStorageService implements LocalStorageService {
   Future<bool?> readBool(String key) async => (await _prefs()).getBool(key);
 
   @override
-  Future<void> writeBool(String key, bool value) async =>
-      (await _prefs()).setBool(key, value);
+  Future<void> writeBool(String key, bool value) async => (await _prefs()).setBool(key, value);
 
   @override
   Future<void> remove(String key) async => (await _prefs()).remove(key);

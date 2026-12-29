@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../themes/atlantic_colors.dart';
 
 /// Logotipo oficial do Listua em ui/core/ui/ (convenção oficial Flutter: nunca /widgets genérico).
 class ListuaLogo extends StatelessWidget {
-  const ListuaLogo({
-    super.key,
-    this.size = 32,
-    this.showWordmark = true,
-  });
+  const ListuaLogo({super.key, this.size = 32, this.showWordmark = true});
 
   final double size;
   final bool showWordmark;
