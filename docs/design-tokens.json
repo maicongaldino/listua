@@ -1,0 +1,70 @@
+{
+  "brand": {
+    "name": "Listua",
+    "taglinePtBr": "Sua lista, feita junto.",
+    "taglineEn": "Your shared list, effortlessly in sync.",
+    "visualDirection": "Atlântico"
+  },
+  "colors": {
+    "dark": {
+      "canvas": "#0B1B2B",
+      "surface": "#13273A",
+      "surfaceElevated": "#19334A",
+      "surfaceSubtle": "#1E3C56",
+      "borderSubtle": "#24445F",
+      "textPrimary": "#EDF3F7",
+      "textSecondary": "#A9BAC9",
+      "textMuted": "#7A92A6",
+      "primary": "#78B8F5",
+      "primarySoft": "#A8D4F8",
+      "onPrimary": "#081624",
+      "progress": "#62D6B8",
+      "progressSoft": "#163B3D",
+      "warning": "#F5B971",
+      "danger": "#F27B82"
+    },
+    "light": {
+      "canvas": "#EDF3F7",
+      "surface": "#F6F9FC",
+      "surfaceElevated": "#FFFFFF",
+      "surfaceSubtle": "#E3ECF3",
+      "borderSubtle": "#D3E0EA",
+      "textPrimary": "#12202D",
+      "textSecondary": "#4A6073",
+      "textMuted": "#667D91",
+      "primary": "#1E68B3",
+      "primarySoft": "#D7EAFC",
+      "onPrimary": "#F6F9FC",
+      "progress": "#168F73",
+      "progressSoft": "#D9F3EC",
+      "warning": "#B86B11",
+      "danger": "#C73845"
+    }
+  },
+  "radii": {
+    "sm": 10,
+    "md": 14,
+    "lg": 20,
+    "xl": 24,
+    "pill": 999
+  },
+  "spacing": {
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 20,
+    "xxl": 24,
+    "section": 32
+  },
+  "touchTargets": {
+    "minDefault": 48,
+    "marketModeRowHeight": 64
+  },
+  "motion": {
+    "fastMs": 160,
+    "normalMs": 260,
+    "slowMs": 340,
+    "reducedMs": 100
+  }
+}
