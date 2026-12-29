@@ -1,15 +1,12 @@
-name: CD - Publica Backend, Site e App em Produção
+name: CD - Publica Backend, Site e App em Produção (Manual)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - 'backend/**'
-      - 'web/**'
-      - 'app/**'
-      - 'supabase/migrations/**'
-      - '.github/workflows/cd-producao.yml'
+    inputs:
+      confirmar_producao:
+        description: 'Digite PUBLICAR para confirmar o deploy em produção'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -24,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: producao
-    if: ${{ vars.LISTUA_DEPLOY_PRODUCAO == 'true' }}
+    if: ${{ github.ref == 'refs/heads/master' && inputs.confirmar_producao == 'PUBLICAR' && vars.LISTUA_DEPLOY_PRODUCAO == 'true' }}
     steps:
       - uses: actions/checkout@v4
         with:

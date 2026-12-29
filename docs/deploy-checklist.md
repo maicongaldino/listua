@@ -47,7 +47,7 @@ Este guia reúne, em ordem, os passos finais para colocar o **Listua** no ar em 
      - `SUPABASE_URL`
      - `SUPABASE_ANON_KEY`
      - `SUPABASE_MIGRATOR_DB` *(opcional — aplica migrations idempotentes automaticamente antes do deploy)*
-3. Os workflows **CD - Publica Backend, Site e App em Homologação** (`develop`) e **CD - Publica Backend, Site e App em Produção** (`master`) passam a publicar toda a stack de uma vez!
+3. **Homologação** (`develop`) publica automaticamente a cada push. **Produção** (`master`) é **100% manual** via *Actions → CD - Publica Backend, Site e App em Produção (Manual) → Run workflow* (digitando `PUBLICAR`).
 
 ---
 
