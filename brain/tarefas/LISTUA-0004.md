@@ -7,7 +7,7 @@ dependencias: [LISTUA-0001, LISTUA-0003]
 # LISTUA-0004 — Aplicativo Flutter Listua com experiência Atlântico
 
 ## Objetivo
-Implementar o app Flutter (`mobile/`) com identidade visual Atlântico, animações 60 FPS, acessibilidade e todas as 7 experiências principais ([ADR-0003](../decisoes/ADR-0003.md)).
+Implementar o app Flutter (`app/`) com identidade visual Atlântico, animações 60 FPS, acessibilidade e todas as 7 experiências principais ([ADR-0003](../decisoes/ADR-0003.md)).
 
 ## Contexto
 Entregar experiência comercial fluida para Modo Planejamento e Modo Mercado (uso com uma mão).

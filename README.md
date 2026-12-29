@@ -18,7 +18,7 @@ listua/
 │   └── Listua.Tests/          # UnitTests, IntegrationTests, TestHelpers (xUnit, Moq, FluentAssertions)
 ├── brain/               # Project Brain (ADRs, tarefas LISTUA-XXXX, produto, arquitetura, design system)
 ├── docs/                # Documentação de identidade visual e design-tokens.json
-├── mobile/              # Aplicativo Flutter + Dart (Tema Atlântico Dark/Light + 7 telas)
+├── app/              # Aplicativo Flutter + Dart (Tema Atlântico Dark/Light + 7 telas)
 ├── tests/               # Testes automatizados do validador da Brain
 └── tools/brain/         # Validador de links, IDs e YAML da Brain
 ```
@@ -40,7 +40,7 @@ dotnet run --project backend/Listua.API
 
 ### 3. Mobile (Flutter)
 ```bash
-cd mobile
+cd app
 flutter pub get
 flutter analyze --no-fatal-infos
 flutter test

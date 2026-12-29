@@ -1,6 +1,6 @@
 # Padrões Flutter — Listua (Guia Oficial `docs.flutter.dev/app-architecture`)
 
-O aplicativo mobile (`mobile/`) segue estritamente as recomendações oficiais do time do Flutter (**MVVM + Repository/Service + Command + Result + Unidirectional Data Flow**):
+O aplicativo mobile (`app/`) segue estritamente as recomendações oficiais do time do Flutter (**MVVM + Repository/Service + Command + Result + Unidirectional Data Flow**):
 
 ## Estrutura de Pastas Oficial
 - `lib/config/dependencies.dart`: composição e injeção de dependências por ambiente.
