@@ -1,4 +1,4 @@
-name: CD — Homologação (Cloudflare Pages & Supabase)
+name: CD - Publica em Homologação (Cloudflare e Supabase)
 
 on:
   workflow_dispatch:
@@ -14,36 +14,31 @@ concurrency:
 
 jobs:
   publicar-homologacao:
-    name: Publicar Homologação (Site + App PWA + Migrations)
+    name: Publicar Site e App PWA em Homologação
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: homologacao
     if: ${{ vars.LISTUA_DEPLOY_HOMOLOGACAO == 'true' }}
     steps:
-      - name: Obter código-fonte
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Aplicar migrations idempotentes no Supabase (homologação)
+      - name: Aplicar migration SQL no Supabase (se configurado)
         shell: bash
         env:
           SUPABASE_MIGRATOR_DB: ${{ secrets.SUPABASE_MIGRATOR_DB }}
         run: |
-          if [[ -z "$SUPABASE_MIGRATOR_DB" ]]; then
-            echo '::notice::Secret SUPABASE_MIGRATOR_DB não configurado no Environment homologacao; migrations ignoradas.'
-            exit 0
-          fi
+          if [[ -z "$SUPABASE_MIGRATOR_DB" ]]; then exit 0; fi
           command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
           psql "$SUPABASE_MIGRATOR_DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261229000001_initial_listua_schema.sql
 
-      - name: Configurar Flutter (stable)
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
           cache: true
 
-      - name: Compilar App PWA Flutter (Homologação)
+      - name: Compilar App PWA Flutter
         working-directory: app
         run: |
           flutter pub get
@@ -51,28 +46,17 @@ jobs:
             --dart-define=LISTUA_API_URL=${{ secrets.LISTUA_API_URL }} \
             --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
             --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
-          (cd build/web && find . -type f ! -name 'SHA256SUMS.txt' | sort | xargs sha256sum > SHA256SUMS.txt)
 
-      - name: Publicar site institucional (web/) em homologação
+      - name: Publicar site institucional (web/) no Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy web --project-name=listua-web --branch=homologacao
 
-      - name: Publicar App PWA (app/build/web) em homologação
+      - name: Publicar App PWA (app/build/web) no Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy app/build/web --project-name=listua-app --branch=homologacao
-
-      - name: Registrar resumo da homologação
-        shell: bash
-        run: |
-          {
-            echo "### Homologação Listua publicada"
-            echo "- Branch: \`$GITHUB_REF_NAME\`"
-            echo "- Commit: \`$GITHUB_SHA\`"
-            echo "- SHA-256 PWA: \`$(sha256sum app/build/web/SHA256SUMS.txt | cut -d' ' -f1)\`"
-          } >> "$GITHUB_STEP_SUMMARY"
