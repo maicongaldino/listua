@@ -19,6 +19,9 @@ Antes de alterar arquitetura, produto, identidade visual ou tarefas, leia [`brai
 Nenhuma feature, tela, formulário, landing page ou release pode ser considerada pronta ou liberada para produção sem cumprir os **17 pontos obrigatórios de conformidade (LGPD, legal, acessibilidade e proteção jurídica)** documentados em [`brain/produto/conformidade-e-lgpd.md`](brain/produto/conformidade-e-lgpd.md).
 
 ## Convenções
+- **Formatação e organização**: siga [`.editorconfig`](.editorconfig) e [`brain/padroes/formatacao-e-git.md`](brain/padroes/formatacao-e-git.md). No backend C#, mantenha estritamente **1 tipo por arquivo** e `Program.cs` enxuto via métodos de extensão (`Configurations/` e `Endpoints/`).
+- **Commits**: use **Gitmoji + Conventional Commits** (`<gitmoji> <tipo>(<escopo>): <resumo>`) com **body descritivo** em mudanças relevantes.
+- **Pull Requests**: preencha integralmente [`.github/pull_request_template.md`](.github/pull_request_template.md) com contexto, como testar e evidências.
 - Português natural para documentação e negócio; inglês para termos técnicos e código consolidado.
 - Nunca commitar segredos, chaves ou credenciais reais.
 - Diferencie sempre o que está *planejado*, *implementado*, *integrado* e *homologado*.
