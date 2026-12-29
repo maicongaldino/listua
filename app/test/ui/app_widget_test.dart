@@ -21,13 +21,13 @@ void main() {
     expect(find.text('Olá, Maicon'), findsOneWidget);
     expect(find.text('Suas listas'), findsOneWidget);
 
-    // Modo Mercado
+    // Modo Mercado (com LivePulseDot contínuo)
     await tester.tap(find.text('Continuar compra'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 450));
     expect(find.text('MODO MERCADO'), findsOneWidget);
 
     await tester.tap(find.text('Abacate Hass'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
 
     // Perfil & LGPD
     await tester.tap(find.text('Perfil'));

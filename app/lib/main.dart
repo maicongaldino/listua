@@ -4,6 +4,7 @@ import 'ui/auth/view_models/login_viewmodel.dart';
 import 'ui/auth/widgets/login_screen.dart';
 import 'ui/core/themes/atlantic_motion.dart';
 import 'ui/core/themes/atlantic_theme.dart';
+import 'ui/core/ui/atlantic_backdrop.dart';
 import 'ui/history/view_models/history_viewmodel.dart';
 import 'ui/history/widgets/history_screen.dart';
 import 'ui/home/view_models/home_viewmodel.dart';
@@ -119,16 +120,18 @@ class _ListuaAppState extends State<ListuaApp> {
                     ];
 
                     return Scaffold(
-                      body: SafeArea(
-                        child: AnimatedSwitcher(
-                          duration: AtlanticMotion.duration(
-                            navContext,
-                            normalMs: 240,
-                            userPrefersReduced: prefs.reducedMotion,
-                          ),
-                          child: KeyedSubtree(
-                            key: ValueKey(_tabIndex),
-                            child: pages[_tabIndex],
+                      body: AtlanticBackdrop(
+                        child: SafeArea(
+                          child: AnimatedSwitcher(
+                            duration: AtlanticMotion.duration(
+                              navContext,
+                              normalMs: 260,
+                              userPrefersReduced: prefs.reducedMotion,
+                            ),
+                            child: KeyedSubtree(
+                              key: ValueKey(_tabIndex),
+                              child: pages[_tabIndex],
+                            ),
                           ),
                         ),
                       ),
