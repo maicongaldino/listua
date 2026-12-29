@@ -82,6 +82,7 @@ class _ListuaAppState extends State<ListuaApp> {
       authRepository: deps.authRepository,
       preferencesRepository: deps.preferencesRepository,
     );
+    deps.initialize();
   }
 
   @override

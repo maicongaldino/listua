@@ -26,6 +26,7 @@ class ProfileViewModel extends ChangeNotifier {
         _preferencesRepository = preferencesRepository {
     updateProfile = Command1<AuthUser, UpdateProfilePayload>(_updateProfile);
     signOut = Command0<void>(_authRepository.signOut);
+    deleteAccount = Command0<void>(_authRepository.deleteAccount);
     _authRepository.addListener(notifyListeners);
     _preferencesRepository.addListener(notifyListeners);
   }
@@ -35,6 +36,7 @@ class ProfileViewModel extends ChangeNotifier {
 
   late final Command1<AuthUser, UpdateProfilePayload> updateProfile;
   late final Command0<void> signOut;
+  late final Command0<void> deleteAccount;
 
   AuthUser? get user => _authRepository.currentUser;
   UserPreferences get preferences => _preferencesRepository.preferences;
@@ -63,6 +65,7 @@ class ProfileViewModel extends ChangeNotifier {
     _preferencesRepository.removeListener(notifyListeners);
     updateProfile.dispose();
     signOut.dispose();
+    deleteAccount.dispose();
     super.dispose();
   }
 }

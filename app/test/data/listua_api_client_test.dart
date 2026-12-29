@@ -1,10 +1,13 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:listua_app/data/repositories/auth/auth_repository_remote.dart';
+import 'package:listua_app/data/repositories/preferences/preferences_repository.dart';
 import 'package:listua_app/data/repositories/shopping_list/shopping_list_repository_remote.dart';
 import 'package:listua_app/data/services/listua_api_client.dart';
+import 'package:listua_app/data/services/local_storage_service.dart';
 import 'package:listua_app/data/services/supabase_realtime_service.dart';
 import 'package:listua_app/utils/result.dart';
 
@@ -193,6 +196,77 @@ void main() {
       expect(parsed.eventType, 'UPDATE');
       expect(parsed.record['IsPurchased'], isTrue);
       service.dispose();
+    });
+
+    test('AuthRepositoryRemote conclui Google OAuth callback e restaura sessão persistida no PWA', () async {
+      final storage = InMemoryStorageService();
+      final mockHttp = MockClient((request) async {
+        if (request.url.path == '/auth/v1/user') {
+          return http.Response(
+            jsonEncode({
+              'id': 'google-uid-77',
+              'email': 'maicon@gmail.com',
+              'user_metadata': {'full_name': 'Maicon Galdino', 'avatar_url': 'https://img/a.png'},
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/v1/users/me' && request.method == 'PUT') {
+          return http.Response(jsonEncode({'displayName': 'Maicon'}), 200);
+        }
+        return http.Response('not found', 404);
+      });
+
+      late AuthRepositoryRemote auth1;
+      final api1 = ListuaApiClient(
+        baseUrl: 'https://api.listua.app',
+        httpClient: mockHttp,
+        tokenProvider: () => auth1.accessToken,
+      );
+      auth1 = AuthRepositoryRemote(
+        supabaseUrl: 'https://proj.supabase.co',
+        supabaseAnonKey: 'anon-key',
+        apiClient: api1,
+        httpClient: mockHttp,
+        storage: storage,
+        oauthRedirectUrl: 'https://app.listua.app',
+      );
+
+      expect(
+        auth1.buildOAuthAuthorizeUri('google').toString(),
+        'https://proj.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fapp.listua.app',
+      );
+
+      final callbackRes = await auth1.completeOAuthCallback(
+        Uri.parse('https://app.listua.app/#access_token=jwt-google-999&token_type=bearer'),
+      );
+      expect(callbackRes, isA<Ok>());
+      expect(auth1.currentUser?.displayName, 'Maicon');
+
+      // Simula reabertura do PWA no iPhone com nova instância
+      final auth2 = AuthRepositoryRemote(
+        supabaseUrl: 'https://proj.supabase.co',
+        supabaseAnonKey: 'anon-key',
+        apiClient: api1,
+        httpClient: mockHttp,
+        storage: storage,
+      );
+      await auth2.restoreSession();
+      expect(auth2.isAuthenticated, isTrue);
+      expect(auth2.accessToken, 'jwt-google-999');
+      expect(auth2.currentUser?.displayName, 'Maicon');
+    });
+
+    test('PreferencesRepositoryLocal persiste e hidrata tema claro e movimento reduzido', () async {
+      final storage = InMemoryStorageService();
+      final prefs1 = PreferencesRepositoryLocal(storage: storage);
+      prefs1.setThemeMode(ThemeMode.light);
+      prefs1.setReducedMotion(true);
+
+      final prefs2 = PreferencesRepositoryLocal(storage: storage);
+      await prefs2.hydrate();
+      expect(prefs2.preferences.themeMode, ThemeMode.light);
+      expect(prefs2.preferences.reducedMotion, isTrue);
     });
   });
 }

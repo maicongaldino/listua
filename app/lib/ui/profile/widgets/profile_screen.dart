@@ -204,12 +204,30 @@ class ProfileScreen extends StatelessWidget {
                   ListTile(
                     leading: Icon(Icons.delete_forever_outlined, color: p.danger),
                     title: Text('Direitos LGPD & Excluir conta', style: TextStyle(color: p.danger)),
-                    subtitle: const Text('Exportar seus dados ou solicitar exclusão definitiva'),
+                    subtitle: const Text('Exportar seus dados ou excluir conta definitivamente'),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _showLegalDialog(
-                      context,
-                      title: 'Seus direitos na LGPD',
-                      body: 'Você tem direito de acessar, corrigir, exportar e excluir definitivamente sua conta e listas (Art. 18 da LGPD). A exclusão automática será conectada ao Supabase Auth na etapa de integração.',
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: const Text('Excluir conta (LGPD)'),
+                        content: const Text(
+                          'Conforme o Art. 18 da LGPD, você pode excluir definitivamente seu perfil e encerrar sua sessão agora. Essa ação não pode ser desfeita.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(dialogContext).pop(),
+                            child: const Text('Cancelar'),
+                          ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(backgroundColor: p.danger),
+                            onPressed: () async {
+                              Navigator.of(dialogContext).pop();
+                              await viewModel.deleteAccount.execute();
+                            },
+                            child: const Text('Excluir minha conta'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],

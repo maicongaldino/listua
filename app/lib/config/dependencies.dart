@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../data/repositories/auth/auth_repository.dart';
 import '../data/repositories/auth/auth_repository_local.dart';
 import '../data/repositories/auth/auth_repository_remote.dart';
@@ -7,6 +8,7 @@ import '../data/repositories/shopping_list/shopping_list_repository_local.dart';
 import '../data/repositories/shopping_list/shopping_list_repository_remote.dart';
 import '../data/services/listua_api_client.dart';
 import '../data/services/local_shopping_data_service.dart';
+import '../data/services/local_storage_service.dart';
 import '../data/services/supabase_realtime_service.dart';
 import '../domain/models/user_profile.dart';
 import 'environment.dart';
@@ -27,26 +29,34 @@ class AppDependencies {
   }) {
     final env = environment ?? AppEnvironment.fromDartDefine();
     if (!env.isRemoteEnabled) {
-      return AppDependencies.local(initialUser: initialUser);
+      return AppDependencies.local(
+        initialUser: initialUser,
+        storage: SharedPreferencesStorageService(),
+      );
     }
     return AppDependencies.remote(
       environment: env,
       initialUser: initialUser,
+      storage: SharedPreferencesStorageService(),
     );
   }
 
-  factory AppDependencies.local({AuthUser? initialUser}) {
+  factory AppDependencies.local({
+    AuthUser? initialUser,
+    LocalStorageService? storage,
+  }) {
     const dataService = LocalShoppingDataService();
     return AppDependencies(
       authRepository: AuthRepositoryLocal(initialUser: initialUser),
       shoppingListRepository: ShoppingListRepositoryLocal(service: dataService),
-      preferencesRepository: PreferencesRepositoryLocal(),
+      preferencesRepository: PreferencesRepositoryLocal(storage: storage),
     );
   }
 
   factory AppDependencies.remote({
     required AppEnvironment environment,
     AuthUser? initialUser,
+    LocalStorageService? storage,
   }) {
     AuthRepositoryRemote? remoteAuth;
     final apiClient = ListuaApiClient(
@@ -62,6 +72,8 @@ class AppDependencies {
         supabaseUrl: environment.supabaseUrl,
         supabaseAnonKey: environment.supabaseAnonKey,
         apiClient: apiClient,
+        storage: storage,
+        oauthRedirectUrl: kIsWeb ? Uri.base.origin : null,
         initialUser: initialUser,
       );
       authRepository = remoteAuth;
@@ -82,11 +94,31 @@ class AppDependencies {
     return AppDependencies(
       authRepository: authRepository,
       shoppingListRepository: shoppingListRepository,
-      preferencesRepository: PreferencesRepositoryLocal(),
+      preferencesRepository: PreferencesRepositoryLocal(storage: storage),
     );
   }
 
   final AuthRepository authRepository;
   final ShoppingListRepository shoppingListRepository;
   final PreferencesRepository preferencesRepository;
+
+  /// Restaura preferências (tema/movimento) e sessão autenticada ao iniciar o app/PWA.
+  Future<void> initialize() async {
+    await preferencesRepository.hydrate();
+
+    final auth = authRepository;
+    if (auth is AuthRepositoryRemote) {
+      if (kIsWeb && Uri.base.fragment.contains('access_token=')) {
+        await auth.completeOAuthCallback(Uri.base);
+      } else {
+        await auth.restoreSession();
+      }
+
+      final lists = shoppingListRepository;
+      if (lists is ShoppingListRepositoryRemote && auth.isAuthenticated) {
+        lists.startRealtime(accessToken: auth.accessToken);
+        await lists.refresh();
+      }
+    }
+  }
 }
