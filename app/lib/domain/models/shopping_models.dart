@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 
 @immutable
 class Collaborator {
-  const Collaborator({
-    required this.name,
-    required this.initials,
-    required this.isShoppingNow,
-  });
+  const Collaborator({required this.name, required this.initials, required this.isShoppingNow});
 
   final String name;
   final String initials;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../themes/atlantic_colors.dart';
 
 /// Fundo com aura oceânica Atlântico sutil para profundidade e acabamento comercial.

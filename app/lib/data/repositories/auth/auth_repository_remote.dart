@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../../../domain/models/user_profile.dart';
 import '../../../utils/result.dart';
 import '../../services/listua_api_client.dart';
@@ -18,15 +20,15 @@ class AuthRepositoryRemote extends AuthRepository {
     Future<void> Function(Uri authorizeUri)? onLaunchOAuthUrl,
     this.oauthRedirectUrl,
     AuthUser? initialUser,
-  })  : _supabaseUrl = supabaseUrl.endsWith('/')
-            ? supabaseUrl.substring(0, supabaseUrl.length - 1)
-            : supabaseUrl,
-        _supabaseAnonKey = supabaseAnonKey,
-        _api = apiClient,
-        _http = httpClient ?? http.Client(),
-        _storage = storage,
-        _onLaunchOAuthUrl = onLaunchOAuthUrl,
-        _currentUser = initialUser;
+  }) : _supabaseUrl = supabaseUrl.endsWith('/')
+           ? supabaseUrl.substring(0, supabaseUrl.length - 1)
+           : supabaseUrl,
+       _supabaseAnonKey = supabaseAnonKey,
+       _api = apiClient,
+       _http = httpClient ?? http.Client(),
+       _storage = storage,
+       _onLaunchOAuthUrl = onLaunchOAuthUrl,
+       _currentUser = initialUser;
 
   static const _keyToken = 'listua_auth_token';
   static const _keyUser = 'listua_auth_user';
@@ -50,10 +52,10 @@ class AuthRepositoryRemote extends AuthRepository {
   String? get accessToken => _accessToken;
 
   Map<String, String> get _supabaseHeaders => {
-        'apikey': _supabaseAnonKey,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      };
+    'apikey': _supabaseAnonKey,
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  };
 
   /// Restaura sessão autenticada previamente salva no dispositivo / PWA.
   Future<void> restoreSession() async {
@@ -113,10 +115,7 @@ class AuthRepositoryRemote extends AuthRepository {
     try {
       final userResp = await _http.get(
         Uri.parse('$_supabaseUrl/auth/v1/user'),
-        headers: {
-          ..._supabaseHeaders,
-          'Authorization': 'Bearer $token',
-        },
+        headers: {..._supabaseHeaders, 'Authorization': 'Bearer $token'},
       );
       if (userResp.statusCode < 200 || userResp.statusCode >= 300) {
         return Result.error(Exception('Não foi possível validar o usuário OAuth no Supabase.'));
@@ -125,7 +124,8 @@ class AuthRepositoryRemote extends AuthRepository {
       final payload = jsonDecode(userResp.body) as Map<String, dynamic>;
       final meta = (payload['user_metadata'] as Map<String, dynamic>?) ?? const {};
       final email = payload['email'] as String?;
-      final rawName = (meta['full_name'] as String?) ??
+      final rawName =
+          (meta['full_name'] as String?) ??
           (meta['name'] as String?) ??
           (email?.split('@').first) ??
           'Usuário';
@@ -172,14 +172,10 @@ class AuthRepositoryRemote extends AuthRepository {
     final uri = buildOAuthAuthorizeUri(provider);
     final launcher = _onLaunchOAuthUrl;
     if (launcher == null) {
-      return Result.error(
-        Exception('Redirecionamento OAuth ($provider) pronto em: $uri'),
-      );
+      return Result.error(Exception('Redirecionamento OAuth ($provider) pronto em: $uri'));
     }
     await launcher(uri);
-    return Result.error(
-      Exception('Redirecionando para login seguro com $provider...'),
-    );
+    return Result.error(Exception('Redirecionando para login seguro com $provider...'));
   }
 
   @override
@@ -193,27 +189,19 @@ class AuthRepositoryRemote extends AuthRepository {
       final response = await _http.post(
         Uri.parse('$_supabaseUrl/auth/v1/otp'),
         headers: _supabaseHeaders,
-        body: jsonEncode({
-          'email': normalized,
-          'create_user': true,
-        }),
+        body: jsonEncode({'email': normalized, 'create_user': true}),
       );
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return const Result.ok(null);
       }
-      return Result.error(
-        Exception('Falha ao enviar código OTP (HTTP ${response.statusCode}).'),
-      );
+      return Result.error(Exception('Falha ao enviar código OTP (HTTP ${response.statusCode}).'));
     } on Exception catch (e) {
       return Result.error(e);
     }
   }
 
   @override
-  Future<Result<bool>> verifyEmailOtp({
-    required String email,
-    required String code,
-  }) async {
+  Future<Result<bool>> verifyEmailOtp({required String email, required String code}) async {
     final normalized = email.trim().toLowerCase();
     final digits = code.replaceAll(RegExp(r'\D'), '');
     if (digits.length != 6) {
@@ -224,11 +212,7 @@ class AuthRepositoryRemote extends AuthRepository {
       final response = await _http.post(
         Uri.parse('$_supabaseUrl/auth/v1/verify'),
         headers: _supabaseHeaders,
-        body: jsonEncode({
-          'email': normalized,
-          'token': digits,
-          'type': 'email',
-        }),
+        body: jsonEncode({'email': normalized, 'token': digits, 'type': 'email'}),
       );
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return Result.error(Exception('Código inválido ou expirado.'));
@@ -378,6 +362,5 @@ class AuthRepositoryRemote extends AuthRepository {
     await storage.remove(_keyUser);
   }
 
-  bool _isValidEmail(String value) =>
-      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
+  bool _isValidEmail(String value) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
 }

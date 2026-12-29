@@ -13,8 +13,9 @@ import 'package:listua_app/main.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Jornada E2E completa: Login → Listas → Modo Mercado → Histórico → Perfil & LGPD',
-      (tester) async {
+  testWidgets('Jornada E2E completa: Login → Listas → Modo Mercado → Histórico → Perfil & LGPD', (
+    tester,
+  ) async {
     final storage = InMemoryStorageService();
     final deps = AppDependencies.local(storage: storage);
 

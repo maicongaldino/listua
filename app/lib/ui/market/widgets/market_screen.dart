@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/themes/atlantic_motion.dart';
+import '../../core/ui/atlantic_entrance.dart';
 import '../../core/ui/atlantic_progress_ring.dart';
 import '../../core/ui/live_pulse_dot.dart';
 import '../view_models/market_viewmodel.dart';
@@ -20,6 +23,11 @@ class MarketScreen extends StatelessWidget {
       builder: (context, _) {
         final list = viewModel.activeList;
         final ordered = viewModel.orderedItems;
+        final dur = AtlanticMotion.duration(
+          context,
+          normalMs: 260,
+          userPrefersReduced: viewModel.reducedMotion,
+        );
 
         return Column(
           children: [
@@ -58,11 +66,17 @@ class MarketScreen extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(list.title, style: Theme.of(context).textTheme.titleLarge),
+                        Semantics(
+                          header: true,
+                          child: Text(list.title, style: Theme.of(context).textTheme.titleLarge),
+                        ),
                         const SizedBox(height: 4),
-                        Text(
-                          '${viewModel.pendingItems.length} pendentes • R\$ ${list.purchasedTotal.toStringAsFixed(2)} na cesta',
-                          style: Theme.of(context).textTheme.bodySmall,
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            '${viewModel.pendingItems.length} pendentes • R\$ ${list.purchasedTotal.toStringAsFixed(2)} na cesta',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ),
                       ],
                     ),
@@ -76,31 +90,48 @@ class MarketScreen extends StatelessWidget {
                 ],
               ),
             ),
-            if (viewModel.allDone)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: p.progressSoft,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: p.progress),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.celebration_rounded, color: p.progress),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Compra 100% concluída! Todos os itens estão na cesta.',
-                          style: TextStyle(fontWeight: FontWeight.w700, color: p.textPrimary),
+            AnimatedSwitcher(
+              duration: dur,
+              switchInCurve: AtlanticMotion.easeOut,
+              transitionBuilder: (child, anim) => SizeTransition(
+                sizeFactor: anim,
+                axisAlignment: -1,
+                child: FadeTransition(opacity: anim, child: child),
+              ),
+              child: viewModel.allDone
+                  ? Semantics(
+                      key: const ValueKey('market-celebration'),
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: p.progressSoft,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: p.progress),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.celebration_rounded, color: p.progress),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Compra 100% concluída! Todos os itens estão na cesta.',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: p.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
+                    )
+                  : const SizedBox.shrink(key: ValueKey('market-celebration-empty')),
+            ),
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
@@ -108,100 +139,129 @@ class MarketScreen extends StatelessWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final item = ordered[index];
-                  final dur = AtlanticMotion.duration(
+                  final itemDur = AtlanticMotion.duration(
                     context,
                     normalMs: 220,
                     userPrefersReduced: viewModel.reducedMotion,
                   );
 
-                  return Semantics(
-                    button: true,
-                    checked: item.isPurchased,
-                    label: '${item.name}, ${item.quantityLabel}, ${item.isPurchased ? "Comprado" : "Toque para marcar"}',
-                    child: AnimatedContainer(
-                      duration: dur,
-                      constraints: const BoxConstraints(minHeight: 70),
-                      decoration: BoxDecoration(
-                        color: item.isPurchased ? p.surface.withValues(alpha: 0.65) : p.surfaceElevated,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: item.isPurchased ? p.progress : p.borderSubtle,
-                          width: item.isPurchased ? 1.6 : 1,
+                  return AtlanticEntrance(
+                    index: index,
+                    reducedMotion: viewModel.reducedMotion,
+                    child: Semantics(
+                      button: true,
+                      checked: item.isPurchased,
+                      label:
+                          '${item.name}, ${item.quantityLabel}, ${item.isPurchased ? "Comprado" : "Toque para marcar"}',
+                      child: AnimatedContainer(
+                        duration: itemDur,
+                        constraints: const BoxConstraints(minHeight: 70),
+                        decoration: BoxDecoration(
+                          color: item.isPurchased
+                              ? p.surface.withValues(alpha: 0.65)
+                              : p.surfaceElevated,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: item.isPurchased ? p.progress : p.borderSubtle,
+                            width: item.isPurchased ? 1.6 : 1,
+                          ),
                         ),
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () {
-                          final willBePurchased = !item.isPurchased;
-                          viewModel.toggleItem.execute(item.id);
-                          if (willBePurchased) {
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                SnackBar(
-                                  content: Text('${item.name} na cesta!'),
-                                  behavior: SnackBarBehavior.floating,
-                                  duration: const Duration(milliseconds: 1400),
-                                ),
-                              );
-                          }
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                          child: Row(
-                            children: [
-                              AnimatedScale(
-                                scale: item.isPurchased ? 1.06 : 1.0,
-                                duration: dur,
-                                curve: Curves.easeOutBack,
-                                child: AnimatedContainer(
-                                  duration: dur,
-                                  width: 34,
-                                  height: 34,
-                                  decoration: BoxDecoration(
-                                    color: item.isPurchased ? p.progress : Colors.transparent,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: item.isPurchased ? p.progress : p.primary,
-                                      width: 2.2,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          clipBehavior: Clip.antiAlias,
+                          borderRadius: BorderRadius.circular(20),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () {
+                              final willBePurchased = !item.isPurchased;
+                              final willCompleteAll =
+                                  willBePurchased && viewModel.pendingItems.length == 1;
+                              if (willCompleteAll) {
+                                HapticFeedback.mediumImpact();
+                              } else {
+                                HapticFeedback.lightImpact();
+                              }
+                              viewModel.toggleItem.execute(item.id);
+                              if (willBePurchased) {
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        willCompleteAll
+                                            ? 'Compra 100% concluída!'
+                                            : '${item.name} na cesta!',
+                                      ),
+                                      behavior: SnackBarBehavior.floating,
+                                      duration: const Duration(milliseconds: 1400),
+                                    ),
+                                  );
+                              }
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                              child: Row(
+                                children: [
+                                  AnimatedScale(
+                                    scale: item.isPurchased ? 1.06 : 1.0,
+                                    duration: itemDur,
+                                    curve: Curves.easeOutBack,
+                                    child: AnimatedContainer(
+                                      duration: itemDur,
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                        color: item.isPurchased ? p.progress : Colors.transparent,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: item.isPurchased ? p.progress : p.primary,
+                                          width: 2.2,
+                                        ),
+                                      ),
+                                      child: item.isPurchased
+                                          ? Icon(Icons.check_rounded, size: 22, color: p.onPrimary)
+                                          : null,
                                     ),
                                   ),
-                                  child: item.isPurchased
-                                      ? Icon(Icons.check_rounded, size: 22, color: p.onPrimary)
-                                      : null,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          item.name,
+                                          style: TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w700,
+                                            color: item.isPurchased
+                                                ? p.textSecondary
+                                                : p.textPrimary,
+                                            decoration: item.isPurchased
+                                                ? TextDecoration.lineThrough
+                                                : null,
+                                          ),
+                                        ),
+                                        Text(
+                                          item.isPurchased
+                                              ? '${item.quantityLabel} • Na cesta'
+                                              : item.quantityLabel,
+                                          style: Theme.of(context).textTheme.bodySmall,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (item.estimatedPrice != null)
                                     Text(
-                                      item.name,
+                                      'R\$ ${(item.estimatedPrice! * item.quantity).toStringAsFixed(2)}',
                                       style: TextStyle(
-                                        fontSize: 17,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w700,
-                                        color: item.isPurchased ? p.textSecondary : p.textPrimary,
-                                        decoration: item.isPurchased ? TextDecoration.lineThrough : null,
+                                        color: item.isPurchased ? p.progress : p.textSecondary,
                                       ),
                                     ),
-                                    Text(
-                                      item.isPurchased ? '${item.quantityLabel} • Na cesta' : item.quantityLabel,
-                                      style: Theme.of(context).textTheme.bodySmall,
-                                    ),
-                                  ],
-                                ),
+                                ],
                               ),
-                              if (item.estimatedPrice != null)
-                                Text(
-                                  'R\$ ${(item.estimatedPrice! * item.quantity).toStringAsFixed(2)}',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: item.isPurchased ? p.progress : p.textSecondary,
-                                  ),
-                                ),
-                            ],
+                            ),
                           ),
                         ),
                       ),

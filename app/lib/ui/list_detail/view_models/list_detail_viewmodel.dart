@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../data/repositories/preferences/preferences_repository.dart';
 import '../../../data/repositories/shopping_list/shopping_list_repository.dart';
 import '../../../domain/models/shopping_models.dart';
@@ -26,8 +27,8 @@ class ListDetailViewModel extends ChangeNotifier {
     required this.listId,
     required ShoppingListRepository shoppingListRepository,
     required PreferencesRepository preferencesRepository,
-  })  : _shoppingListRepository = shoppingListRepository,
-        _preferencesRepository = preferencesRepository {
+  }) : _shoppingListRepository = shoppingListRepository,
+       _preferencesRepository = preferencesRepository {
     addItem = Command1<ShoppingItem, AddItemPayload>(_addItem);
     toggleItem = Command1<void, String>(_toggleItem);
     removeItem = Command1<void, String>(_removeItem);
@@ -43,8 +44,10 @@ class ListDetailViewModel extends ChangeNotifier {
   late final Command1<void, String> toggleItem;
   late final Command1<void, String> removeItem;
 
-  ShoppingList get list => _shoppingListRepository.lists
-      .firstWhere((l) => l.id == listId, orElse: () => _shoppingListRepository.activeList);
+  ShoppingList get list => _shoppingListRepository.lists.firstWhere(
+    (l) => l.id == listId,
+    orElse: () => _shoppingListRepository.activeList,
+  );
 
   bool get reducedMotion => _preferencesRepository.preferences.reducedMotion;
 

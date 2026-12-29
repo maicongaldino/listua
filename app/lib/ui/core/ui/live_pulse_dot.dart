@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../themes/atlantic_colors.dart';
 import '../themes/atlantic_motion.dart';
 
 /// Ponto pulsante de presença colaborativa ao vivo (respeita movimento reduzido).
 class LivePulseDot extends StatefulWidget {
-  const LivePulseDot({
-    super.key,
-    this.size = 9,
-    this.reducedMotion = false,
-  });
+  const LivePulseDot({super.key, this.size = 9, this.reducedMotion = false});
 
   final double size;
   final bool reducedMotion;

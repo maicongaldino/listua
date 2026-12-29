@@ -1,5 +1,8 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '../themes/atlantic_colors.dart';
 import '../themes/atlantic_motion.dart';
 import 'listua_logo.dart';
@@ -56,7 +59,10 @@ class AtlanticCompactHeader extends StatelessWidget {
                 label: isDark ? 'Alternar para tema claro' : 'Alternar para tema escuro',
                 child: IconButton(
                   tooltip: isDark ? 'Tema claro (cinza suave)' : 'Tema escuro (Atlântico)',
-                  onPressed: onToggleTheme,
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    onToggleTheme();
+                  },
                   style: IconButton.styleFrom(
                     backgroundColor: p.surfaceElevated.withValues(alpha: 0.75),
                     foregroundColor: p.primary,
@@ -87,7 +93,10 @@ class AtlanticCompactHeader extends StatelessWidget {
                 label: 'Abrir perfil de $userName',
                 child: InkWell(
                   borderRadius: BorderRadius.circular(999),
-                  onTap: onOpenProfile,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    onOpenProfile();
+                  },
                   child: Container(
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
@@ -115,11 +124,7 @@ class AtlanticCompactHeader extends StatelessWidget {
 }
 
 class AtlanticNavItem {
-  const AtlanticNavItem({
-    required this.label,
-    required this.icon,
-    required this.selectedIcon,
-  });
+  const AtlanticNavItem({required this.label, required this.icon, required this.selectedIcon});
 
   final String label;
   final IconData icon;
@@ -189,7 +194,10 @@ class AtlanticAppleNavBar extends StatelessWidget {
                     label: item.label,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(20),
-                      onTap: () => onSelected(idx),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        onSelected(idx);
+                      },
                       child: AnimatedContainer(
                         duration: dur,
                         curve: AtlanticMotion.easeOut,
@@ -197,8 +205,8 @@ class AtlanticAppleNavBar extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: selected
                               ? (isDark
-                                  ? p.primary.withValues(alpha: 0.18)
-                                  : p.primary.withValues(alpha: 0.14))
+                                    ? p.primary.withValues(alpha: 0.18)
+                                    : p.primary.withValues(alpha: 0.14))
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(20),
                         ),
@@ -312,8 +320,8 @@ class AtlanticGlassSideRail extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: selected
                                 ? (isDark
-                                    ? p.primary.withValues(alpha: 0.18)
-                                    : p.primary.withValues(alpha: 0.14))
+                                      ? p.primary.withValues(alpha: 0.18)
+                                      : p.primary.withValues(alpha: 0.14))
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
@@ -350,10 +358,7 @@ class AtlanticGlassSideRail extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
                   child: Text(
                     'Listua Multiplataforma',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: p.textSecondary.withValues(alpha: 0.8),
-                    ),
+                    style: TextStyle(fontSize: 11, color: p.textSecondary.withValues(alpha: 0.8)),
                   ),
                 ),
               ],

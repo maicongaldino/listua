@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../../../domain/models/shopping_models.dart';
 import '../../core/themes/atlantic_colors.dart';
 
@@ -57,9 +58,8 @@ class ShareListSheet extends StatelessWidget {
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: inviteUrl));
                     Navigator.of(context).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Link de convite copiado!')),
-                    );
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(const SnackBar(content: Text('Link de convite copiado!')));
                   },
                   child: const Text('Copiar'),
                 ),
@@ -71,9 +71,7 @@ class ShareListSheet extends StatelessWidget {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: () {
-                Clipboard.setData(
-                  ClipboardData(text: 'Vem comprar comigo no Listua: $inviteUrl'),
-                );
+                Clipboard.setData(ClipboardData(text: 'Vem comprar comigo no Listua: $inviteUrl'));
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Mensagem pronta para WhatsApp copiada!')),

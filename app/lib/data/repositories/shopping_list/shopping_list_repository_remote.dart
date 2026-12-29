@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../../../domain/models/shopping_models.dart';
 import '../../../utils/result.dart';
 import '../../services/listua_api_client.dart';
@@ -15,12 +17,12 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     SupabaseRealtimeService? realtimeService,
     LocalShoppingDataService fallbackService = const LocalShoppingDataService(),
     this.actorNameProvider,
-  })  : _api = apiClient,
-        _realtime = realtimeService,
-        _lists = List.of(fallbackService.getInitialLists()),
-        _suggestions = List.of(fallbackService.getSuggestions()),
-        _history = List.of(fallbackService.getHistory()),
-        _activeListId = fallbackService.getInitialLists().first.id {
+  }) : _api = apiClient,
+       _realtime = realtimeService,
+       _lists = List.of(fallbackService.getInitialLists()),
+       _suggestions = List.of(fallbackService.getSuggestions()),
+       _history = List.of(fallbackService.getHistory()),
+       _activeListId = fallbackService.getInitialLists().first.id {
     if (_realtime != null) {
       _realtimeSub = _realtime.events.listen((_) {
         _debounceTimer?.cancel();
@@ -69,10 +71,8 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   String get activeListId => _activeListId;
 
   @override
-  ShoppingList get activeList => _lists.firstWhere(
-        (l) => l.id == _activeListId,
-        orElse: () => _lists.first,
-      );
+  ShoppingList get activeList =>
+      _lists.firstWhere((l) => l.id == _activeListId, orElse: () => _lists.first);
 
   @override
   void selectActiveList(String id) {
@@ -120,14 +120,13 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
       icon: _iconForCategory(category),
       shareCode: (json['shareCode'] as String?) ?? 'LST-000000',
       budget: (json['budgetAmount'] as num?)?.toDouble(),
-      isPlanned: (json['isCompleted'] as bool?) == false && items.every((i) => !i.isPurchased) && items.isEmpty,
+      isPlanned:
+          (json['isCompleted'] as bool?) == false &&
+          items.every((i) => !i.isPurchased) &&
+          items.isEmpty,
       recentActivity: 'Sincronizado com o servidor',
       collaborators: [
-        Collaborator(
-          name: ownerName,
-          initials: _initials(ownerName),
-          isShoppingNow: true,
-        ),
+        Collaborator(name: ownerName, initials: _initials(ownerName), isShoppingNow: true),
       ],
       items: items,
     );
@@ -156,10 +155,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   }
 
   @override
-  Future<Result<void>> toggleItem({
-    required String listId,
-    required String itemId,
-  }) async {
+  Future<Result<void>> toggleItem({required String listId, required String itemId}) async {
     final previous = _lists;
     final actor = actorNameProvider?.call() ?? 'Você';
 
@@ -169,10 +165,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
       final updatedItems = list.items.map((item) {
         if (item.id != itemId) return item;
         final nextPurchased = !item.isPurchased;
-        return item.copyWith(
-          isPurchased: nextPurchased,
-          purchasedBy: nextPurchased ? actor : null,
-        );
+        return item.copyWith(isPurchased: nextPurchased, purchasedBy: nextPurchased ? actor : null);
       }).toList();
       return list.copyWith(
         items: updatedItems,
@@ -217,34 +210,31 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
     return switch (res) {
       Ok(:final value) => () {
-          final created = ShoppingItem(
-            id: (value['itemId'] ?? value['id'] ?? DateTime.now().microsecondsSinceEpoch).toString(),
-            name: trimmed,
-            quantity: quantity,
-            unit: unit,
-            notes: notes,
-            estimatedPrice: estimatedPrice,
-            icon: icon,
+        final created = ShoppingItem(
+          id: (value['itemId'] ?? value['id'] ?? DateTime.now().microsecondsSinceEpoch).toString(),
+          name: trimmed,
+          quantity: quantity,
+          unit: unit,
+          notes: notes,
+          estimatedPrice: estimatedPrice,
+          icon: icon,
+        );
+        _lists = _lists.map((list) {
+          if (list.id != listId) return list;
+          return list.copyWith(
+            items: [created, ...list.items],
+            recentActivity: 'Você adicionou $trimmed agora',
           );
-          _lists = _lists.map((list) {
-            if (list.id != listId) return list;
-            return list.copyWith(
-              items: [created, ...list.items],
-              recentActivity: 'Você adicionou $trimmed agora',
-            );
-          }).toList();
-          notifyListeners();
-          return Result.ok(created);
-        }(),
+        }).toList();
+        notifyListeners();
+        return Result.ok(created);
+      }(),
       Error(:final error) => Result.error(error),
     };
   }
 
   @override
-  Future<Result<void>> removeItem({
-    required String listId,
-    required String itemId,
-  }) async {
+  Future<Result<void>> removeItem({required String listId, required String itemId}) async {
     final previous = _lists;
     _lists = _lists.map((list) {
       if (list.id != listId) return list;
@@ -269,15 +259,12 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     final res = await _api.getListByShareCode(shareCode);
     return switch (res) {
       Ok(:final value) => () {
-          final invited = _mapList(value);
-          _lists = [
-            invited,
-            ..._lists.where((l) => l.id != invited.id),
-          ];
-          _activeListId = invited.id;
-          notifyListeners();
-          return Result.ok(invited);
-        }(),
+        final invited = _mapList(value);
+        _lists = [invited, ..._lists.where((l) => l.id != invited.id)];
+        _activeListId = invited.id;
+        notifyListeners();
+        return Result.ok(invited);
+      }(),
       Error(:final error) => Result.error(error),
     };
   }
@@ -293,24 +280,22 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
     return switch (res) {
       Ok(:final value) => () {
-          final created = ShoppingList(
-            id: (value['id'] ?? DateTime.now().millisecondsSinceEpoch).toString(),
-            title: (value['title'] as String?) ?? '${entry.title} (Nova)',
-            category: 'Mercado',
-            icon: Icons.shopping_cart_outlined,
-            shareCode: (value['shareCode'] as String?) ?? 'LST-000000',
-            budget: entry.totalSpent,
-            recentActivity: 'Lista duplicada do histórico',
-            collaborators: const [
-              Collaborator(name: 'Você', initials: 'VC', isShoppingNow: true),
-            ],
-            items: entry.items.map((item) => item.copyWith(isPurchased: false)).toList(),
-          );
-          _lists = [created, ..._lists];
-          _activeListId = created.id;
-          notifyListeners();
-          return Result.ok(created);
-        }(),
+        final created = ShoppingList(
+          id: (value['id'] ?? DateTime.now().millisecondsSinceEpoch).toString(),
+          title: (value['title'] as String?) ?? '${entry.title} (Nova)',
+          category: 'Mercado',
+          icon: Icons.shopping_cart_outlined,
+          shareCode: (value['shareCode'] as String?) ?? 'LST-000000',
+          budget: entry.totalSpent,
+          recentActivity: 'Lista duplicada do histórico',
+          collaborators: const [Collaborator(name: 'Você', initials: 'VC', isShoppingNow: true)],
+          items: entry.items.map((item) => item.copyWith(isPurchased: false)).toList(),
+        );
+        _lists = [created, ..._lists];
+        _activeListId = created.id;
+        notifyListeners();
+        return Result.ok(created);
+      }(),
       Error(:final error) => Result.error(error),
     };
   }

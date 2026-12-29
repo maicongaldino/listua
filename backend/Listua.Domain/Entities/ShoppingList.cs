@@ -72,6 +72,22 @@ public sealed class ShoppingList
         return true;
     }
 
+    public ShoppingItem? UpdateItem(
+        Guid itemId,
+        string name,
+        Quantity quantity,
+        string? notes = null,
+        Money? estimatedPrice = null,
+        string? photoUrl = null)
+    {
+        var item = _items.FirstOrDefault(i => i.Id == itemId);
+        if (item is null) return null;
+
+        item.UpdateDetails(name, quantity, notes, estimatedPrice, photoUrl);
+        UpdatedAtUtc = DateTimeOffset.UtcNow;
+        return item;
+    }
+
     public ShoppingList Duplicate(string? newTitle = null)
     {
         var budget = BudgetAmount.HasValue ? Money.Create(BudgetAmount.Value) : (Money?)null;

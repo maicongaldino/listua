@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../../utils/result.dart';
 
 /// Cliente HTTP da API Listua (ASP.NET Core Minimal API).
@@ -12,8 +14,8 @@ class ListuaApiClient {
     http.Client? httpClient,
     this.tokenProvider,
     this.devUserIdProvider,
-  })  : _baseUrl = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl,
-        _http = httpClient ?? http.Client();
+  }) : _baseUrl = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl,
+       _http = httpClient ?? http.Client();
 
   final String _baseUrl;
   final http.Client _http;
@@ -99,9 +101,7 @@ class ListuaApiClient {
       () => _http.patch(
         Uri.parse('$_baseUrl/api/v1/lists/$listId/items/$itemId/toggle'),
         headers: _headers(),
-        body: jsonEncode({
-          if (actorName != null) 'actorName': actorName,
-        }),
+        body: jsonEncode({if (actorName != null) 'actorName': actorName}),
       ),
     );
   }
@@ -121,10 +121,7 @@ class ListuaApiClient {
   Future<Result<Map<String, dynamic>>> getListByShareCode(String shareCode) async {
     final normalized = Uri.encodeComponent(shareCode.trim().toUpperCase());
     return _send(
-      () => _http.get(
-        Uri.parse('$_baseUrl/api/v1/lists/invite/$normalized'),
-        headers: _headers(),
-      ),
+      () => _http.get(Uri.parse('$_baseUrl/api/v1/lists/invite/$normalized'), headers: _headers()),
     );
   }
 
@@ -136,9 +133,7 @@ class ListuaApiClient {
       () => _http.post(
         Uri.parse('$_baseUrl/api/v1/lists/$listId/duplicate'),
         headers: _headers(),
-        body: jsonEncode({
-          if (newTitle != null) 'newTitle': newTitle,
-        }),
+        body: jsonEncode({if (newTitle != null) 'newTitle': newTitle}),
       ),
     );
   }
@@ -176,12 +171,7 @@ class ListuaApiClient {
   }
 
   Future<Result<Map<String, dynamic>>> deleteMyProfile() async {
-    return _send(
-      () => _http.delete(
-        Uri.parse('$_baseUrl/api/v1/users/me'),
-        headers: _headers(),
-      ),
-    );
+    return _send(() => _http.delete(Uri.parse('$_baseUrl/api/v1/users/me'), headers: _headers()));
   }
 
   Future<Result<Map<String, dynamic>>> _send(Future<http.Response> Function() request) async {
