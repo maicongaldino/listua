@@ -5,6 +5,7 @@ import 'ui/auth/widgets/login_screen.dart';
 import 'ui/core/themes/atlantic_motion.dart';
 import 'ui/core/themes/atlantic_theme.dart';
 import 'ui/core/ui/atlantic_backdrop.dart';
+import 'ui/core/ui/atlantic_glass_bars.dart';
 import 'ui/history/view_models/history_viewmodel.dart';
 import 'ui/history/widgets/history_screen.dart';
 import 'ui/home/view_models/home_viewmodel.dart';
@@ -36,6 +37,29 @@ class _ListuaAppState extends State<ListuaApp> {
   late final HistoryViewModel _historyVm;
   late final ProfileViewModel _profileVm;
   int _tabIndex = 0;
+
+  static const _navItems = [
+    AtlanticNavItem(
+      label: 'Listas',
+      icon: Icons.list_alt_outlined,
+      selectedIcon: Icons.list_alt_rounded,
+    ),
+    AtlanticNavItem(
+      label: 'Mercado',
+      icon: Icons.storefront_outlined,
+      selectedIcon: Icons.storefront_rounded,
+    ),
+    AtlanticNavItem(
+      label: 'Histórico',
+      icon: Icons.history_outlined,
+      selectedIcon: Icons.history_rounded,
+    ),
+    AtlanticNavItem(
+      label: 'Perfil',
+      icon: Icons.person_outline_rounded,
+      selectedIcon: Icons.person_rounded,
+    ),
+  ];
 
   @override
   void initState() {
@@ -79,6 +103,8 @@ class _ListuaAppState extends State<ListuaApp> {
       listenable: Listenable.merge([prefsRepo, authRepo]),
       builder: (context, _) {
         final prefs = prefsRepo.preferences;
+        final user = authRepo.currentUser;
+        final isDark = prefs.themeMode == ThemeMode.dark;
 
         return MaterialApp(
           title: 'Listua',
@@ -120,46 +146,47 @@ class _ListuaAppState extends State<ListuaApp> {
                     ];
 
                     return Scaffold(
+                      extendBody: true,
                       body: AtlanticBackdrop(
                         child: SafeArea(
-                          child: AnimatedSwitcher(
-                            duration: AtlanticMotion.duration(
-                              navContext,
-                              normalMs: 260,
-                              userPrefersReduced: prefs.reducedMotion,
-                            ),
-                            child: KeyedSubtree(
-                              key: ValueKey(_tabIndex),
-                              child: pages[_tabIndex],
-                            ),
+                          bottom: false,
+                          child: Column(
+                            children: [
+                              AtlanticCompactHeader(
+                                userInitials: user?.initials ?? 'LT',
+                                userName: user?.displayName ?? 'Você',
+                                isDark: isDark,
+                                reducedMotion: prefs.reducedMotion,
+                                onToggleTheme: () => prefsRepo.setThemeMode(
+                                  isDark ? ThemeMode.light : ThemeMode.dark,
+                                ),
+                                onOpenProfile: () => setState(() => _tabIndex = 3),
+                              ),
+                              Expanded(
+                                child: AnimatedSwitcher(
+                                  duration: AtlanticMotion.duration(
+                                    navContext,
+                                    normalMs: 260,
+                                    userPrefersReduced: prefs.reducedMotion,
+                                  ),
+                                  child: KeyedSubtree(
+                                    key: ValueKey(_tabIndex),
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(bottom: 76),
+                                      child: pages[_tabIndex],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      bottomNavigationBar: NavigationBar(
+                      bottomNavigationBar: AtlanticAppleNavBar(
                         selectedIndex: _tabIndex,
-                        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-                        destinations: const [
-                          NavigationDestination(
-                            icon: Icon(Icons.list_alt_outlined),
-                            selectedIcon: Icon(Icons.list_alt_rounded),
-                            label: 'Listas',
-                          ),
-                          NavigationDestination(
-                            icon: Icon(Icons.storefront_outlined),
-                            selectedIcon: Icon(Icons.storefront_rounded),
-                            label: 'Mercado',
-                          ),
-                          NavigationDestination(
-                            icon: Icon(Icons.history_outlined),
-                            selectedIcon: Icon(Icons.history_rounded),
-                            label: 'Histórico',
-                          ),
-                          NavigationDestination(
-                            icon: Icon(Icons.person_outline_rounded),
-                            selectedIcon: Icon(Icons.person_rounded),
-                            label: 'Perfil',
-                          ),
-                        ],
+                        items: _navItems,
+                        reducedMotion: prefs.reducedMotion,
+                        onSelected: (idx) => setState(() => _tabIndex = idx),
                       ),
                     );
                   },

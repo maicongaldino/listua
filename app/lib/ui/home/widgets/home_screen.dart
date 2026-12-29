@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/shopping_models.dart';
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/themes/atlantic_motion.dart';
-import '../../core/ui/listua_logo.dart';
 import '../view_models/home_viewmodel.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -30,41 +29,7 @@ class HomeScreen extends StatelessWidget {
         return CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const ListuaLogo(size: 30),
-                    Semantics(
-                      button: true,
-                      label: 'Notificações',
-                      child: IconButton.filledTonal(
-                        style: IconButton.styleFrom(
-                          backgroundColor: p.surfaceElevated,
-                          foregroundColor: p.textPrimary,
-                          minimumSize: const Size(48, 48),
-                        ),
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(viewModel.activeList.recentActivity),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
-                        icon: Badge(
-                          backgroundColor: p.progress,
-                          child: const Icon(Icons.notifications_none_rounded),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
