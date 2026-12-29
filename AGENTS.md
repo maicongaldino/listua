@@ -15,6 +15,9 @@ Antes de alterar arquitetura, produto, identidade visual ou tarefas, leia [`brai
 3. `dotnet test backend/Listua.sln`
 4. `flutter analyze && flutter test` (em `mobile/`)
 
+## Critérios obrigatórios de aceite (Definition of Done)
+Nenhuma feature, tela, formulário, landing page ou release pode ser considerada pronta ou liberada para produção sem cumprir os **17 pontos obrigatórios de conformidade (LGPD, legal, acessibilidade e proteção jurídica)** documentados em [`brain/produto/conformidade-e-lgpd.md`](brain/produto/conformidade-e-lgpd.md).
+
 ## Convenções
 - Português natural para documentação e negócio; inglês para termos técnicos e código consolidado.
 - Nunca commitar segredos, chaves ou credenciais reais.

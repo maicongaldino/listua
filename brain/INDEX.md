@@ -7,6 +7,7 @@
 - **Identidade visual**: Direção **Atlântico** consolidada em [Design System](design-system/INDEX.md) e [brand-identity.md](../docs/brand-identity.md).
 - **Backend**: ASP.NET Core **Minimal API** com **Clean Architecture** estrita por camadas (`Listua.Domain`, `Listua.Application`, `Listua.Infrastructure`, `Listua.API`, `Listua.Tests`) — ver [ADR-0002](decisoes/ADR-0002.md).
 - **Mobile**: Flutter + Dart com tema Atlântico Dark (padrão) e Light, microinterações 60 FPS e acessibilidade — ver [ADR-0003](decisoes/ADR-0003.md).
+- **Critérios Obrigatórios de Aceite (Gate de Release)**: Todos os [17 pontos de conformidade LGPD, Legal e Acessibilidade](produto/conformidade-e-lgpd.md) são critérios obrigatórios para qualquer feature e publicação.
 
 ## Navegação da Brain
 - [Produto](produto/INDEX.md) — visão, escopo MVP e requisitos não funcionais.

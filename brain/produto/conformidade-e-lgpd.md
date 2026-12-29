@@ -1,6 +1,7 @@
 # Conformidade Legal, LGPD e Acessibilidade (17 Pontos) — Listua
 
-Matriz oficial de conformidade do **Listua** desde a fundação, baseada no checklist de 17 pontos de proteção jurídica, LGPD e acessibilidade.
+> **REGRA DE ACEITE OBRIGATÓRIA (Definition of Done / Gate de Release)**:
+> Os **17 pontos abaixo são critérios obrigatórios de aceite** para toda nova feature, tela, formulário, landing page e publicação em produção do **Listua**. Nenhuma entrega pode ser homologada ou publicada nas lojas/web violando qualquer um destes critérios.
 
 | # | Ponto | Status no Listua | Implementação / Ação |
 |---|---|---|---|
