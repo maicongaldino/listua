@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Listua — Sua lista, feita junto.</title>
+  <meta name="description" content="Aplicativo de compras colaborativas para famílias e grupos. Planeje em casa, compre com uma mão no Modo Mercado e acompanhe em tempo real." />
+  <link rel="stylesheet" href="/assets/atlantic.css" />
+  <script src="/assets/atlantic.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo principal</a>
+  <div class="atlantic-aura atlantic-aura-1" aria-hidden="true"></div>
+  <div class="atlantic-aura atlantic-aura-2" aria-hidden="true"></div>
+
+  <header class="micro-header">
+    <div class="micro-header-inner">
+      <a class="brand-link" href="/" aria-label="Listua — Página inicial">
+        <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M19 25L25.5 14.5C28.3 10.5 35.7 10.5 38.5 14.5L45 25" stroke="var(--primary)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M11 26.5H53L48.6 46.8C47.8 50.4 44.6 53 40.9 53H23.1C19.4 53 16.2 50.4 15.4 46.8L11 26.5Z" stroke="var(--text)" stroke-width="4.4" stroke-linejoin="round"/>
+          <path d="M22 36.5H34.5" stroke="var(--primary-soft)" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M22 44H30.5" stroke="var(--primary)" stroke-width="3.8" stroke-linecap="round"/>
+          <circle cx="41.5" cy="40.2" r="4.6" fill="var(--progress)"/>
+        </svg>
+        <span class="wordmark">Listua</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a class="hide-mobile" href="#recursos">Recursos</a>
+        <a class="hide-mobile" href="/convite/?code=LST-8A4F2C">Convite</a>
+        <a class="hide-mobile" href="/privacidade/">Privacidade</a>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Alternar tema"></button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" class="container">
+    <section class="hero-grid" aria-labelledby="hero-title">
+      <div>
+        <span class="pill-live">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Compras colaborativas em tempo real</span>
+        </span>
+        <h1 id="hero-title" class="wordmark">Sua lista, feita junto.</h1>
+        <p class="lead">
+          Organize as compras da casa com sua família ou grupo, compartilhe pelo WhatsApp sem exigir cadastro de quem entra por link e use o <strong>Modo Mercado</strong> com uma só mão.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="/convite/?code=LST-8A4F2C">Testar entrada por convite →</a>
+          <a class="btn btn-secondary" href="#recursos">Conhecer recursos</a>
+        </div>
+      </div>
+
+      <!-- Mini demonstração interativa fiel à experiência Atlântico -->
+      <div class="card-hero" aria-label="Prévia interativa de lista colaborativa">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <div>
+            <div style="font-size:0.75rem; font-weight:700; color:var(--progress); letter-spacing:0.06em;">MODO MERCADO</div>
+            <div style="font-size:1.15rem; font-weight:800;">Compras da Semana</div>
+          </div>
+          <span id="demo-pct" class="tabular" style="font-weight:800; color:var(--progress); font-size:1.05rem;">40%</span>
+        </div>
+
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" id="demo-progressbar">
+          <div id="demo-bar" class="progress-fill" style="width:40%;"></div>
+        </div>
+
+        <div id="demo-list"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:8px; flex-wrap:wrap;">
+          <span id="demo-status" style="font-size:0.78rem; color:var(--text-secondary);">Toque em um item para experimentar.</span>
+          <button id="demo-collab-btn" type="button" class="btn btn-secondary" style="min-height:36px; padding:0 14px; font-size:0.78rem;">
+            ⚡ Simular colaborador
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="recursos" aria-labelledby="recursos-title" style="padding-top:12px;">
+      <h2 id="recursos-title" class="wordmark" style="font-size:1.6rem; margin:0 0 6px;">Feito para dois momentos reais</h2>
+      <p style="margin:0 0 20px; color:var(--text-secondary); font-size:0.95rem;">
+        Do planejamento tranquilo em casa à agilidade entre os corredores do mercado.
+      </p>
+
+      <div class="features-grid">
+        <article class="card">
+          <div class="feature-icon" aria-hidden="true">📝</div>
+          <h3 class="feature-title">Modo Planejamento</h3>
+          <p class="feature-desc">Monte listas por categoria, adicione quantidades, observações e orçamento estimado informativo.</p>
+        </article>
+
+        <article class="card">
+          <div class="feature-icon" aria-hidden="true">🛒</div>
+          <h3 class="feature-title">Modo Mercado</h3>
+          <p class="feature-desc">Botões grandes, progresso em tempo real e interação pensada para usar com apenas uma mão.</p>
+        </article>
+
+        <article class="card">
+          <div class="feature-icon" aria-hidden="true">💬</div>
+          <h3 class="feature-title">Convite pelo WhatsApp</h3>
+          <p class="feature-desc">Envie o link da lista para quem vai ajudar. Convidados colaboram sem precisar criar conta.</p>
+        </article>
+
+        <article class="card">
+          <div class="feature-icon" aria-hidden="true">🔒</div>
+          <h3 class="feature-title">Privacidade por padrão</h3>
+          <p class="feature-desc">Coleta mínima de dados conforme a LGPD, zero trackers publicitários e exclusão de conta disponível no app.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div>
+        <strong class="wordmark" style="color:var(--text);">Listua</strong> — Sua lista, feita junto.
+      </div>
+      <div class="footer-links">
+        <a href="/privacidade/">Privacidade (LGPD)</a>
+        <a href="/termos/">Termos de Serviço</a>
+        <a href="/cookies/">Cookies &amp; Reembolso</a>
+        <a href="/convite/?code=LST-8A4F2C">Entrar por convite</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const items = [
+        { id: 1, name: 'Café em grãos especial', qty: '1 pct', done: true },
+        { id: 2, name: 'Leite integral', qty: '3 un', done: true },
+        { id: 3, name: 'Abacate Hass maduro', qty: '2 un', done: false },
+        { id: 4, name: 'Azeite extravirgem', qty: '1 un', done: false },
+        { id: 5, name: 'Pão de fermentação natural', qty: '1 un', done: false }
+      ];
+
+      function renderDemo(message) {
+        const listEl = document.getElementById('demo-list');
+        const barEl = document.getElementById('demo-bar');
+        const pctEl = document.getElementById('demo-pct');
+        const pbEl = document.getElementById('demo-progressbar');
+        const statusEl = document.getElementById('demo-status');
+
+        const doneCount = items.filter(i => i.done).length;
+        const pct = Math.round((doneCount / items.length) * 100);
+        barEl.style.width = pct + '%';
+        pctEl.textContent = pct + '%';
+        pbEl.setAttribute('aria-valuenow', String(pct));
+
+        if (message) statusEl.textContent = message;
+
+        listEl.innerHTML = items.map(it => `
+          <button type="button" class="demo-item ${it.done ? 'done' : ''}" data-id="${it.id}" aria-pressed="${it.done}">
+            <span style="display:flex; align-items:center; gap:10px;">
+              <span class="check-circle" aria-hidden="true">${it.done ? '✓' : ''}</span>
+              <span style="font-weight:700; text-decoration:${it.done ? 'line-through' : 'none'};">${it.name}</span>
+            </span>
+            <span style="font-size:0.8rem; color:var(--text-secondary);">${it.qty}${it.done ? ' • Na cesta' : ''}</span>
+          </button>
+        `).join('');
+
+        listEl.querySelectorAll('.demo-item').forEach(btn => {
+          btn.addEventListener('click', function () {
+            const id = Number(btn.getAttribute('data-id'));
+            const item = items.find(x => x.id === id);
+            if (!item) return;
+            item.done = !item.done;
+            const left = items.filter(i => !i.done).length;
+            renderDemo(left === 0 ? 'Lista 100% concluída!' : (item.done ? `${item.name} na cesta • faltam ${left}.` : `${item.name} voltou para pendentes.`));
+          });
+        });
+      }
+
+      document.getElementById('demo-collab-btn').addEventListener('click', function () {
+        const next = items.find(i => !i.done);
+        if (!next) {
+          items.forEach((i, idx) => { i.done = idx < 2; });
+          renderDemo('Lista reiniciada para nova demonstração.');
+          return;
+        }
+        next.done = true;
+        renderDemo(`Ana marcou "${next.name}" ao vivo!`);
+      });
+
+      renderDemo();
+    })();
+  </script>
+</body>
+</html>

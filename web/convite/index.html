@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convite de Lista — Listua</title>
+  <meta name="description" content="Entre na lista compartilhada no Listua sem precisar criar conta." />
+  <link rel="stylesheet" href="/assets/atlantic.css" />
+  <script src="/assets/atlantic.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo principal</a>
+  <div class="atlantic-aura atlantic-aura-1" aria-hidden="true"></div>
+  <div class="atlantic-aura atlantic-aura-2" aria-hidden="true"></div>
+
+  <header class="micro-header">
+    <div class="micro-header-inner">
+      <a class="brand-link" href="/" aria-label="Listua — Voltar à página inicial">
+        <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M19 25L25.5 14.5C28.3 10.5 35.7 10.5 38.5 14.5L45 25" stroke="var(--primary)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M11 26.5H53L48.6 46.8C47.8 50.4 44.6 53 40.9 53H23.1C19.4 53 16.2 50.4 15.4 46.8L11 26.5Z" stroke="var(--text)" stroke-width="4.4" stroke-linejoin="round"/>
+          <path d="M22 36.5H34.5" stroke="var(--primary-soft)" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M22 44H30.5" stroke="var(--primary)" stroke-width="3.8" stroke-linecap="round"/>
+          <circle cx="41.5" cy="40.2" r="4.6" fill="var(--progress)"/>
+        </svg>
+        <span class="wordmark">Listua</span>
+      </a>
+      <nav class="nav-links" aria-label="Navegação">
+        <a href="/">Início</a>
+        <a href="/privacidade/">Privacidade</a>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Alternar tema"></button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" class="container container-narrow">
+    <section id="invite-gate" class="card-hero" aria-labelledby="invite-title">
+      <span class="pill-live">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Convite colaborativo • sem cadastro obrigatório</span>
+      </span>
+      <h1 id="invite-title" class="wordmark" style="font-size:clamp(1.7rem,3.6vw,2.3rem);">Você foi convidado para uma lista</h1>
+      <p class="lead" style="margin-bottom:18px;">
+        Código da lista: <strong id="invite-code" class="tabular" style="color:var(--primary);">LST-8A4F2C</strong>. Informe apenas como o grupo te chama para começar a marcar itens juntos.
+      </p>
+
+      <form id="guest-form" style="display:flex; flex-direction:column; gap:12px; max-width:420px;">
+        <label for="guest-name" style="font-size:0.85rem; font-weight:700;">Seu apelido na lista</label>
+        <input id="guest-name" class="input" type="text" maxlength="32" required placeholder="Ex.: Ana, Lucas, Mãe" autocomplete="nickname" />
+        <div class="btn-row" style="margin-top:4px;">
+          <button type="submit" class="btn btn-progress">Entrar na lista como convidado</button>
+          <a id="deep-link-btn" class="btn btn-secondary" href="listua://convite/LST-8A4F2C">Abrir no app Listua</a>
+        </div>
+      </form>
+
+      <p style="margin-top:18px; font-size:0.8rem; color:var(--text-secondary);">
+        Ao entrar como convidado, usamos apenas o apelido escolhido para identificar quem marcou cada item. Leia nossa
+        <a href="/privacidade/" style="color:var(--primary); font-weight:700;">Política de Privacidade</a> e os
+        <a href="/termos/" style="color:var(--primary); font-weight:700;">Termos de Serviço</a>.
+      </p>
+    </section>
+
+    <section id="guest-board" class="card-hero" style="display:none;" aria-live="polite">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div>
+          <div style="font-size:0.75rem; font-weight:700; color:var(--progress); letter-spacing:0.06em;">COLABORANDO COMO CONVIDADO</div>
+          <h2 id="board-title" class="wordmark" style="margin:4px 0 0; font-size:1.5rem;">Compras da Semana</h2>
+          <p id="board-actor" style="margin:2px 0 0; font-size:0.84rem; color:var(--text-secondary);"></p>
+        </div>
+        <span id="board-pct" class="tabular" style="font-weight:800; color:var(--progress); font-size:1.2rem;">40%</span>
+      </div>
+
+      <div class="progress-track">
+        <div id="board-bar" class="progress-fill" style="width:40%;"></div>
+      </div>
+
+      <form id="quick-add-form" style="display:flex; gap:8px; margin-bottom:14px;">
+        <label for="quick-add-input" class="skip-link">Adicionar produto</label>
+        <input id="quick-add-input" class="input" type="text" placeholder="Adicionar produto rápido..." />
+        <button type="submit" class="btn btn-primary" aria-label="Adicionar produto">+</button>
+      </form>
+
+      <div id="board-items"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div><strong class="wordmark" style="color:var(--text);">Listua</strong> — Sua lista, feita junto.</div>
+      <div class="footer-links">
+        <a href="/privacidade/">Privacidade (LGPD)</a>
+        <a href="/termos/">Termos de Serviço</a>
+        <a href="/cookies/">Cookies &amp; Reembolso</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const pathMatch = window.location.pathname.match(/\/convite\/([A-Za-z0-9_-]+)/);
+      const rawCode = (params.get('code') || (pathMatch && pathMatch[1]) || 'LST-8A4F2C').toUpperCase();
+      const safeCode = rawCode.replace(/[^A-Z0-9_-]/g, '') || 'LST-8A4F2C';
+
+      document.getElementById('invite-code').textContent = safeCode;
+      document.getElementById('deep-link-btn').setAttribute('href', 'listua://convite/' + safeCode);
+
+      let guestName = '';
+      const items = [
+        { id: '1', name: 'Café em grãos especial', qty: '1 pct', done: true, by: 'Maicon' },
+        { id: '2', name: 'Leite integral', qty: '3 un', done: true, by: 'Ana' },
+        { id: '3', name: 'Abacate Hass maduro', qty: '2 un', done: false, by: null },
+        { id: '4', name: 'Azeite extravirgem', qty: '1 un', done: false, by: null },
+        { id: '5', name: 'Pão de fermentação natural', qty: '1 un', done: false, by: null }
+      ];
+
+      function renderBoard() {
+        const doneCount = items.filter(i => i.done).length;
+        const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
+        document.getElementById('board-pct').textContent = pct + '%';
+        document.getElementById('board-bar').style.width = pct + '%';
+
+        const container = document.getElementById('board-items');
+        container.innerHTML = items.map(it => `
+          <button type="button" class="demo-item ${it.done ? 'done' : ''}" data-id="${it.id}" aria-pressed="${it.done}">
+            <span style="display:flex; align-items:center; gap:10px;">
+              <span class="check-circle" aria-hidden="true">${it.done ? '✓' : ''}</span>
+              <span style="font-weight:700; text-decoration:${it.done ? 'line-through' : 'none'};">${it.name}</span>
+            </span>
+            <span style="font-size:0.78rem; color:var(--text-secondary);">${it.qty}${it.done && it.by ? ' • por ' + it.by : ''}</span>
+          </button>
+        `).join('');
+
+        container.querySelectorAll('.demo-item').forEach(btn => {
+          btn.addEventListener('click', function () {
+            const id = btn.getAttribute('data-id');
+            const item = items.find(x => x.id === id);
+            if (!item) return;
+            item.done = !item.done;
+            item.by = item.done ? guestName : null;
+            renderBoard();
+          });
+        });
+      }
+
+      document.getElementById('guest-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        const val = (document.getElementById('guest-name').value || '').trim();
+        if (val.length < 2) return;
+        guestName = val;
+        document.getElementById('invite-gate').style.display = 'none';
+        document.getElementById('guest-board').style.display = 'block';
+        document.getElementById('board-actor').textContent = `Você entrou como ${guestName} • Lista ${safeCode}`;
+        renderBoard();
+      });
+
+      document.getElementById('quick-add-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        const inp = document.getElementById('quick-add-input');
+        const name = (inp.value || '').trim();
+        if (!name) return;
+        items.unshift({ id: String(Date.now()), name, qty: '1 un', done: false, by: null });
+        inp.value = '';
+        renderBoard();
+      });
+    })();
+  </script>
+</body>
+</html>
