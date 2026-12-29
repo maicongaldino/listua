@@ -2,13 +2,6 @@ using Listua.Domain.Entities;
 
 namespace Listua.Domain.Services;
 
-public sealed record ShoppingProgressSnapshot(
-    int TotalItems,
-    int PurchasedItems,
-    double CompletionRatio,
-    decimal EstimatedTotal,
-    decimal PurchasedTotal);
-
 public sealed class ShoppingProgressService
 {
     public ShoppingProgressSnapshot Calculate(ShoppingList list)

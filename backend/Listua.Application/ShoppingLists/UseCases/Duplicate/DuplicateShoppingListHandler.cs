@@ -3,14 +3,6 @@ using Listua.Domain.Interfaces;
 
 namespace Listua.Application.ShoppingLists.UseCases.Duplicate;
 
-public sealed record DuplicateShoppingListCommand(Guid SourceListId, string? NewTitle) : ICommand;
-
-public sealed record DuplicateShoppingListResponse(
-    bool Found,
-    Guid? NewListId,
-    string? Title,
-    int CopiedItemsCount) : IResponse;
-
 public sealed class DuplicateShoppingListHandler(IShoppingListRepository repository)
     : IHandler<DuplicateShoppingListCommand, DuplicateShoppingListResponse>
 {

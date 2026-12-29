@@ -1,38 +1,8 @@
-using FluentValidation;
 using Listua.Application.Shared.UseCases.Abstractions;
 using Listua.Domain.Interfaces;
 using Listua.Domain.ValueObjects;
 
 namespace Listua.Application.ShoppingLists.UseCases.AddItem;
-
-public sealed record AddShoppingItemCommand(
-    Guid ShoppingListId,
-    string Name,
-    decimal Quantity,
-    string Unit,
-    string? Notes,
-    decimal? EstimatedPrice,
-    string? PhotoUrl,
-    string? Barcode) : ICommand;
-
-public sealed record AddShoppingItemResponse(
-    bool Found,
-    Guid? ItemId,
-    string? Name,
-    decimal Quantity,
-    string Unit,
-    decimal? EstimatedPrice) : IResponse;
-
-public sealed class AddShoppingItemValidator : AbstractValidator<AddShoppingItemCommand>
-{
-    public AddShoppingItemValidator()
-    {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(120);
-        RuleFor(x => x.Quantity).GreaterThan(0);
-        RuleFor(x => x.Unit).NotEmpty().MaximumLength(20);
-        RuleFor(x => x.EstimatedPrice).GreaterThanOrEqualTo(0).When(x => x.EstimatedPrice.HasValue);
-    }
-}
 
 public sealed class AddShoppingItemHandler(IShoppingListRepository repository)
     : IHandler<AddShoppingItemCommand, AddShoppingItemResponse>

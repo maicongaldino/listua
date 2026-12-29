@@ -1,0 +1,121 @@
+using FluentValidation;
+using Listua.API.Endpoints.Contracts;
+using Listua.Application.Shared.UseCases.Abstractions;
+using Listua.Application.ShoppingLists.UseCases.AddItem;
+using Listua.Application.ShoppingLists.UseCases.Create;
+using Listua.Application.ShoppingLists.UseCases.Duplicate;
+using Listua.Application.ShoppingLists.UseCases.GetAll;
+using Listua.Application.ShoppingLists.UseCases.GetByShareCode;
+using Listua.Application.ShoppingLists.UseCases.RemoveItem;
+using Listua.Application.ShoppingLists.UseCases.ToggleItem;
+
+namespace Listua.API.Endpoints;
+
+public static class ShoppingListEndpoints
+{
+    public static IEndpointRouteBuilder MapShoppingListEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/api/v1/lists").WithTags("Listas");
+
+        group.MapGet("/", GetAllAsync);
+        group.MapGet("/invite/{shareCode}", GetByShareCodeAsync);
+        group.MapPost("/", CreateAsync);
+        group.MapPost("/{listId:guid}/items", AddItemAsync);
+        group.MapPatch("/{listId:guid}/items/{itemId:guid}/toggle", ToggleItemAsync);
+        group.MapDelete("/{listId:guid}/items/{itemId:guid}", RemoveItemAsync);
+        group.MapPost("/{listId:guid}/duplicate", DuplicateAsync);
+
+        return app;
+    }
+
+    private static async Task<IResult> GetAllAsync(
+        IHandler<GetAllShoppingListsCommand, GetAllShoppingListsResponse> handler,
+        CancellationToken ct)
+    {
+        var response = await handler.HandleAsync(new GetAllShoppingListsCommand(), ct);
+        return Results.Ok(response);
+    }
+
+    private static async Task<IResult> GetByShareCodeAsync(
+        string shareCode,
+        IHandler<GetShoppingListByShareCodeCommand, GetShoppingListByShareCodeResponse> handler,
+        CancellationToken ct)
+    {
+        var response = await handler.HandleAsync(new GetShoppingListByShareCodeCommand(shareCode), ct);
+        return response.Found ? Results.Ok(response.List) : Results.NotFound();
+    }
+
+    private static async Task<IResult> CreateAsync(
+        CreateShoppingListCommand command,
+        IValidator<CreateShoppingListCommand> validator,
+        IHandler<CreateShoppingListCommand, CreateShoppingListResponse> handler,
+        CancellationToken ct)
+    {
+        var validation = await validator.ValidateAsync(command, ct);
+        if (!validation.IsValid)
+            return Results.ValidationProblem(validation.ToDictionary());
+
+        var response = await handler.HandleAsync(command, ct);
+        return Results.Created($"/api/v1/lists/{response.Id}", response);
+    }
+
+    private static async Task<IResult> AddItemAsync(
+        Guid listId,
+        AddItemRequest request,
+        IValidator<AddShoppingItemCommand> validator,
+        IHandler<AddShoppingItemCommand, AddShoppingItemResponse> handler,
+        CancellationToken ct)
+    {
+        var command = new AddShoppingItemCommand(
+            listId,
+            request.Name,
+            request.Quantity,
+            request.Unit,
+            request.Notes,
+            request.EstimatedPrice,
+            request.PhotoUrl,
+            request.Barcode);
+
+        var validation = await validator.ValidateAsync(command, ct);
+        if (!validation.IsValid)
+            return Results.ValidationProblem(validation.ToDictionary());
+
+        var response = await handler.HandleAsync(command, ct);
+        return response.Found
+            ? Results.Created($"/api/v1/lists/{listId}/items/{response.ItemId}", response)
+            : Results.NotFound();
+    }
+
+    private static async Task<IResult> ToggleItemAsync(
+        Guid listId,
+        Guid itemId,
+        ToggleItemRequest? request,
+        IHandler<ToggleShoppingItemCommand, ToggleShoppingItemResponse> handler,
+        CancellationToken ct)
+    {
+        var response = await handler.HandleAsync(new ToggleShoppingItemCommand(listId, itemId, request?.ActorName), ct);
+        return response.Found ? Results.Ok(response) : Results.NotFound();
+    }
+
+    private static async Task<IResult> RemoveItemAsync(
+        Guid listId,
+        Guid itemId,
+        IHandler<RemoveShoppingItemCommand, RemoveShoppingItemResponse> handler,
+        CancellationToken ct)
+    {
+        var response = await handler.HandleAsync(new RemoveShoppingItemCommand(listId, itemId), ct);
+        return response.Found ? Results.NoContent() : Results.NotFound();
+    }
+
+    private static async Task<IResult> DuplicateAsync(
+        Guid listId,
+        DuplicateListRequest? request,
+        IHandler<DuplicateShoppingListCommand, DuplicateShoppingListResponse> handler,
+        CancellationToken ct)
+    {
+        var response = await handler.HandleAsync(new DuplicateShoppingListCommand(listId, request?.NewTitle), ct);
+        return response.Found
+            ? Results.Created($"/api/v1/lists/{response.NewListId}", response)
+            : Results.NotFound();
+    }
+}

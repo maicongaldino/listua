@@ -1,0 +1,38 @@
+using FluentValidation;
+using Listua.Application.Shared.UseCases.Abstractions;
+using Listua.Application.ShoppingLists.UseCases.AddItem;
+using Listua.Application.ShoppingLists.UseCases.Create;
+using Listua.Application.ShoppingLists.UseCases.Duplicate;
+using Listua.Application.ShoppingLists.UseCases.GetAll;
+using Listua.Application.ShoppingLists.UseCases.GetByShareCode;
+using Listua.Application.ShoppingLists.UseCases.RemoveItem;
+using Listua.Application.ShoppingLists.UseCases.ToggleItem;
+using Listua.Application.Users.UseCases.DeleteProfile;
+using Listua.Application.Users.UseCases.GetProfile;
+using Listua.Application.Users.UseCases.UpsertProfile;
+using Listua.Domain.Services;
+
+namespace Listua.API.Configurations;
+
+public static class UseCasesConfiguration
+{
+    public static WebApplicationBuilder AddListuaUseCases(this WebApplicationBuilder builder)
+    {
+        builder.Services.AddValidatorsFromAssemblyContaining<CreateShoppingListValidator>();
+        builder.Services.AddSingleton<ShoppingProgressService>();
+
+        builder.Services.AddScoped<IHandler<CreateShoppingListCommand, CreateShoppingListResponse>, CreateShoppingListHandler>();
+        builder.Services.AddScoped<IHandler<GetAllShoppingListsCommand, GetAllShoppingListsResponse>, GetAllShoppingListsHandler>();
+        builder.Services.AddScoped<IHandler<GetShoppingListByShareCodeCommand, GetShoppingListByShareCodeResponse>, GetShoppingListByShareCodeHandler>();
+        builder.Services.AddScoped<IHandler<AddShoppingItemCommand, AddShoppingItemResponse>, AddShoppingItemHandler>();
+        builder.Services.AddScoped<IHandler<ToggleShoppingItemCommand, ToggleShoppingItemResponse>, ToggleShoppingItemHandler>();
+        builder.Services.AddScoped<IHandler<RemoveShoppingItemCommand, RemoveShoppingItemResponse>, RemoveShoppingItemHandler>();
+        builder.Services.AddScoped<IHandler<DuplicateShoppingListCommand, DuplicateShoppingListResponse>, DuplicateShoppingListHandler>();
+
+        builder.Services.AddScoped<IHandler<GetUserProfileCommand, GetUserProfileResponse>, GetUserProfileHandler>();
+        builder.Services.AddScoped<IHandler<UpsertUserProfileCommand, UpsertUserProfileResponse>, UpsertUserProfileHandler>();
+        builder.Services.AddScoped<IHandler<DeleteUserProfileCommand, DeleteUserProfileResponse>, DeleteUserProfileHandler>();
+
+        return builder;
+    }
+}

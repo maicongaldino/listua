@@ -3,10 +3,6 @@ using Listua.Domain.Interfaces;
 
 namespace Listua.Application.Users.UseCases.DeleteProfile;
 
-public sealed record DeleteUserProfileCommand(string AuthUserId) : ICommand;
-
-public sealed record DeleteUserProfileResponse(bool Deleted) : IResponse;
-
 /// UseCase de exclusão definitiva de perfil e dados pessoais (LGPD Art. 18).
 public sealed class DeleteUserProfileHandler(IUserProfileRepository repository)
     : IHandler<DeleteUserProfileCommand, DeleteUserProfileResponse>

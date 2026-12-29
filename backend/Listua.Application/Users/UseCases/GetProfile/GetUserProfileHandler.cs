@@ -3,18 +3,6 @@ using Listua.Domain.Interfaces;
 
 namespace Listua.Application.Users.UseCases.GetProfile;
 
-public sealed record GetUserProfileCommand(string AuthUserId) : ICommand;
-
-public sealed record GetUserProfileResponse(
-    bool Found,
-    Guid? Id,
-    string? DisplayName,
-    string? AvatarUrl,
-    string? AuthProvider,
-    string? ThemePreference,
-    bool ReducedMotion,
-    bool NotificationsEnabled) : IResponse;
-
 public sealed class GetUserProfileHandler(IUserProfileRepository repository)
     : IHandler<GetUserProfileCommand, GetUserProfileResponse>
 {

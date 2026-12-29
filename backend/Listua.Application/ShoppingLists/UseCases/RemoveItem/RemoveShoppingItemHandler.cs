@@ -3,10 +3,6 @@ using Listua.Domain.Interfaces;
 
 namespace Listua.Application.ShoppingLists.UseCases.RemoveItem;
 
-public sealed record RemoveShoppingItemCommand(Guid ListId, Guid ItemId) : ICommand;
-
-public sealed record RemoveShoppingItemResponse(bool Found) : IResponse;
-
 public sealed class RemoveShoppingItemHandler(IShoppingListRepository repository)
     : IHandler<RemoveShoppingItemCommand, RemoveShoppingItemResponse>
 {

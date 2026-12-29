@@ -5,12 +5,6 @@ using Listua.Domain.Services;
 
 namespace Listua.Application.ShoppingLists.UseCases.GetByShareCode;
 
-public sealed record GetShoppingListByShareCodeCommand(string ShareCode) : ICommand;
-
-public sealed record GetShoppingListByShareCodeResponse(
-    bool Found,
-    ShoppingListSummaryDto? List) : IResponse;
-
 public sealed class GetShoppingListByShareCodeHandler(
     IShoppingListRepository repository,
     ShoppingProgressService progressService)

@@ -4,18 +4,6 @@ using Listua.Domain.Services;
 
 namespace Listua.Application.ShoppingLists.UseCases.ToggleItem;
 
-public sealed record ToggleShoppingItemCommand(
-    Guid ShoppingListId,
-    Guid ItemId,
-    string? ActorName) : ICommand;
-
-public sealed record ToggleShoppingItemResponse(
-    bool Found,
-    Guid? ItemId,
-    bool IsPurchased,
-    bool ListCompleted,
-    double CompletionRatio) : IResponse;
-
 public sealed class ToggleShoppingItemHandler(
     IShoppingListRepository repository,
     ShoppingProgressService progressService)
