@@ -1,69 +1,112 @@
 import 'package:flutter/material.dart';
-import 'core/theme/atlantic_motion.dart';
-import 'core/theme/atlantic_theme.dart';
-import 'features/history/history_screen.dart';
-import 'features/lists/list_detail_screen.dart';
-import 'features/lists/lists_home_screen.dart';
-import 'features/market/market_mode_screen.dart';
-import 'features/profile/profile_screen.dart';
-import 'state/listua_store.dart';
+import 'config/dependencies.dart';
+import 'ui/core/themes/atlantic_motion.dart';
+import 'ui/core/themes/atlantic_theme.dart';
+import 'ui/history/view_models/history_viewmodel.dart';
+import 'ui/history/widgets/history_screen.dart';
+import 'ui/home/view_models/home_viewmodel.dart';
+import 'ui/home/widgets/home_screen.dart';
+import 'ui/list_detail/view_models/list_detail_viewmodel.dart';
+import 'ui/list_detail/widgets/list_detail_screen.dart';
+import 'ui/market/view_models/market_viewmodel.dart';
+import 'ui/market/widgets/market_screen.dart';
+import 'ui/profile/view_models/profile_viewmodel.dart';
+import 'ui/profile/widgets/profile_screen.dart';
 
 void main() {
-  runApp(const ListuaApp());
+  runApp(ListuaApp(dependencies: AppDependencies.local()));
 }
 
 class ListuaApp extends StatefulWidget {
-  const ListuaApp({super.key, this.store});
+  const ListuaApp({super.key, required this.dependencies});
 
-  final ListuaStore? store;
+  final AppDependencies dependencies;
 
   @override
   State<ListuaApp> createState() => _ListuaAppState();
 }
 
 class _ListuaAppState extends State<ListuaApp> {
-  late final ListuaStore _store = widget.store ?? ListuaStore();
+  late final HomeViewModel _homeVm;
+  late final MarketViewModel _marketVm;
+  late final HistoryViewModel _historyVm;
+  late final ProfileViewModel _profileVm;
   int _tabIndex = 0;
 
   @override
+  void initState() {
+    super.initState();
+    final deps = widget.dependencies;
+    _homeVm = HomeViewModel(
+      shoppingListRepository: deps.shoppingListRepository,
+      preferencesRepository: deps.preferencesRepository,
+    );
+    _marketVm = MarketViewModel(
+      shoppingListRepository: deps.shoppingListRepository,
+      preferencesRepository: deps.preferencesRepository,
+    );
+    _historyVm = HistoryViewModel(
+      shoppingListRepository: deps.shoppingListRepository,
+    );
+    _profileVm = ProfileViewModel(
+      preferencesRepository: deps.preferencesRepository,
+    );
+  }
+
+  @override
+  void dispose() {
+    _homeVm.dispose();
+    _marketVm.dispose();
+    _historyVm.dispose();
+    _profileVm.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final prefsRepo = widget.dependencies.preferencesRepository;
+
     return ListenableBuilder(
-      listenable: _store,
+      listenable: prefsRepo,
       builder: (context, _) {
+        final prefs = prefsRepo.preferences;
+
         return MaterialApp(
           title: 'Listua',
           debugShowCheckedModeBanner: false,
-          themeMode: _store.themeMode,
+          themeMode: prefs.themeMode,
           theme: AtlanticTheme.light(),
           darkTheme: AtlanticTheme.dark(),
           home: Builder(
             builder: (navContext) {
               final pages = [
-                ListsHomeScreen(
-                  store: _store,
+                HomeScreen(
+                  viewModel: _homeVm,
                   onOpenList: (list) {
-                    _store.selectActiveList(list.id);
-                    Navigator.of(navContext).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ListDetailScreen(
-                          store: _store,
-                          listId: list.id,
-                          onEnterMarketMode: () => setState(() => _tabIndex = 1),
-                        ),
-                      ),
+                    final detailVm = ListDetailViewModel(
+                      listId: list.id,
+                      shoppingListRepository: widget.dependencies.shoppingListRepository,
+                      preferencesRepository: widget.dependencies.preferencesRepository,
                     );
+                    Navigator.of(navContext)
+                        .push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ListDetailScreen(
+                              viewModel: detailVm,
+                              onEnterMarketMode: () => setState(() => _tabIndex = 1),
+                            ),
+                          ),
+                        )
+                        .whenComplete(detailVm.dispose);
                   },
-                  onContinueMarket: (list) {
-                    _store.selectActiveList(list.id);
-                    setState(() => _tabIndex = 1);
-                  },
+                  onContinueMarket: (_) => setState(() => _tabIndex = 1),
                 ),
-                MarketModeScreen(store: _store),
+                MarketScreen(viewModel: _marketVm),
                 HistoryScreen(
-                  store: _store,
+                  viewModel: _historyVm,
                   onListDuplicated: () => setState(() => _tabIndex = 0),
                 ),
-                ProfileScreen(store: _store),
+                ProfileScreen(viewModel: _profileVm),
               ];
 
               return Scaffold(
@@ -72,7 +115,7 @@ class _ListuaAppState extends State<ListuaApp> {
                     duration: AtlanticMotion.duration(
                       navContext,
                       normalMs: 240,
-                      userPrefersReduced: _store.reducedMotion,
+                      userPrefersReduced: prefs.reducedMotion,
                     ),
                     child: KeyedSubtree(
                       key: ValueKey(_tabIndex),
