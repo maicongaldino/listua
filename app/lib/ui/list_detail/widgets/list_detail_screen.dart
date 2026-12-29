@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../domain/models/shopping_models.dart';
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/themes/atlantic_motion.dart';
+import '../../core/ui/atlantic_entrance.dart';
 import '../view_models/list_detail_viewmodel.dart';
 import 'add_item_sheet.dart';
 import 'share_list_sheet.dart';
@@ -28,8 +30,49 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
 
   void _quickAdd() {
     if (_quickAddCtrl.text.trim().isEmpty) return;
+    HapticFeedback.lightImpact();
     widget.viewModel.addItem.execute(AddItemPayload(name: _quickAddCtrl.text));
     _quickAddCtrl.clear();
+  }
+
+  void _openAddSheet() {
+    final p = context.atlantic;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => AddItemSheet(onSubmit: widget.viewModel.addItem.execute),
+    );
+  }
+
+  void _removeWithUndo(ShoppingItem item) {
+    HapticFeedback.lightImpact();
+    widget.viewModel.removeItem.execute(item.id);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('"${item.name}" removido da lista'),
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () {
+              widget.viewModel.addItem.execute(
+                AddItemPayload(
+                  name: item.name,
+                  quantity: item.quantity,
+                  unit: item.unit,
+                  notes: item.notes,
+                  estimatedPrice: item.estimatedPrice,
+                ),
+              );
+            },
+          ),
+        ),
+      );
   }
 
   @override
@@ -80,66 +123,72 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: p.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: p.borderSubtle),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '${list.purchasedItems} de ${list.totalItems} comprados',
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
-                          Text(
-                            '$pct%',
-                            style: TextStyle(fontWeight: FontWeight.w800, color: p.progress),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: list.progress),
-                          duration: AtlanticMotion.duration(
-                            context,
-                            normalMs: 280,
-                            userPrefersReduced: widget.viewModel.reducedMotion,
-                          ),
-                          builder: (_, v, _) => LinearProgressIndicator(
-                            value: v,
-                            minHeight: 8,
-                            backgroundColor: p.surfaceElevated,
-                            color: p.progress,
+                child: Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: p.borderSubtle),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${list.purchasedItems} de ${list.totalItems} comprados',
+                                style: Theme.of(context).textTheme.labelLarge,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Text(
+                              '$pct%',
+                              style: TextStyle(fontWeight: FontWeight.w800, color: p.progress),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: list.progress),
+                            duration: AtlanticMotion.duration(
+                              context,
+                              normalMs: 280,
+                              userPrefersReduced: widget.viewModel.reducedMotion,
+                            ),
+                            builder: (_, v, _) => LinearProgressIndicator(
+                              value: v,
+                              minHeight: 8,
+                              backgroundColor: p.surfaceElevated,
+                              color: p.progress,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              list.recentActivity,
-                              style: Theme.of(context).textTheme.bodySmall,
-                              overflow: TextOverflow.ellipsis,
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                list.recentActivity,
+                                style: Theme.of(context).textTheme.bodySmall,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                          if (list.budget != null)
-                            Text(
-                              'R\$ ${list.purchasedTotal.toStringAsFixed(0)} / R\$ ${list.budget!.toStringAsFixed(0)}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                        ],
-                      ),
-                    ],
+                            if (list.budget != null)
+                              Text(
+                                'R\$ ${list.purchasedTotal.toStringAsFixed(0)} / R\$ ${list.budget!.toStringAsFixed(0)}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -171,16 +220,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                         if (_quickAddCtrl.text.trim().isNotEmpty) {
                           _quickAdd();
                         } else {
-                          showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: p.surface,
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                            ),
-                            builder: (_) =>
-                                AddItemSheet(onSubmit: widget.viewModel.addItem.execute),
-                          );
+                          _openAddSheet();
                         }
                       },
                       icon: const Icon(Icons.tune_rounded),
@@ -189,19 +229,77 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                 ),
               ),
               Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  itemCount: list.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final item = list.items[index];
-                    return _PlanningItemRow(
-                      item: item,
-                      reducedMotion: widget.viewModel.reducedMotion,
-                      onToggle: () => widget.viewModel.toggleItem.execute(item.id),
-                      onRemove: () => widget.viewModel.removeItem.execute(item.id),
-                    );
-                  },
+                child: AnimatedSwitcher(
+                  duration: AtlanticMotion.duration(
+                    context,
+                    normalMs: 240,
+                    userPrefersReduced: widget.viewModel.reducedMotion,
+                  ),
+                  child: list.items.isEmpty
+                      ? Center(
+                          key: const ValueKey('empty-list'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(28),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 64,
+                                  height: 64,
+                                  decoration: BoxDecoration(
+                                    color: p.surfaceElevated,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(color: p.borderSubtle),
+                                  ),
+                                  child: Icon(
+                                    Icons.shopping_basket_outlined,
+                                    size: 30,
+                                    color: p.primary,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Sua lista está vazia',
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Adicione os primeiros produtos acima ou toque no botão abaixo para incluir quantidade e preço estimado.',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                const SizedBox(height: 16),
+                                FilledButton.icon(
+                                  onPressed: _openAddSheet,
+                                  icon: const Icon(Icons.add_rounded, size: 18),
+                                  label: const Text('Adicionar primeiro item'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          key: const ValueKey('filled-list'),
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                          itemCount: list.items.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final item = list.items[index];
+                            return AtlanticEntrance(
+                              index: index,
+                              reducedMotion: widget.viewModel.reducedMotion,
+                              child: _PlanningItemRow(
+                                item: item,
+                                reducedMotion: widget.viewModel.reducedMotion,
+                                onToggle: () {
+                                  HapticFeedback.lightImpact();
+                                  widget.viewModel.toggleItem.execute(item.id);
+                                },
+                                onRemove: () => _removeWithUndo(item),
+                              ),
+                            );
+                          },
+                        ),
                 ),
               ),
             ],

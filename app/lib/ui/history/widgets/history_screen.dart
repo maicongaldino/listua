@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/themes/atlantic_colors.dart';
+import '../../core/ui/atlantic_entrance.dart';
 import '../view_models/history_viewmodel.dart';
 
 class HistoryScreen extends StatelessWidget {
@@ -27,7 +29,10 @@ class HistoryScreen extends StatelessWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Histórico', style: Theme.of(context).textTheme.headlineMedium),
+                  Semantics(
+                    header: true,
+                    child: Text('Histórico', style: Theme.of(context).textTheme.headlineMedium),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     'Duplique compras anteriores em um toque para economizar tempo.',
@@ -39,48 +44,53 @@ class HistoryScreen extends StatelessWidget {
             }
 
             final entry = entries[index - 1];
-            return Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: p.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: p.borderSubtle),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(entry.title, style: Theme.of(context).textTheme.titleMedium),
-                      ),
-                      Text(
-                        'R\$ ${entry.totalSpent.toStringAsFixed(2)}',
-                        style: TextStyle(fontWeight: FontWeight.w800, color: p.progress),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${entry.dateLabel} • ${entry.itemsCount} produtos comprados',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 14),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      viewModel.duplicateList.execute(entry);
-                      onListDuplicated();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Lista "${entry.title}" duplicada para suas listas!'),
+            return AtlanticEntrance(
+              index: index - 1,
+              child: Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: p.borderSubtle),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(entry.title, style: Theme.of(context).textTheme.titleMedium),
                         ),
-                      );
-                    },
-                    icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: const Text('Duplicar lista'),
-                  ),
-                ],
+                        Text(
+                          'R\$ ${entry.totalSpent.toStringAsFixed(2)}',
+                          style: TextStyle(fontWeight: FontWeight.w800, color: p.progress),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${entry.dateLabel} • ${entry.itemsCount} produtos comprados',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        viewModel.duplicateList.execute(entry);
+                        onListDuplicated();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            content: Text('Lista "${entry.title}" duplicada para suas listas!'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      label: const Text('Duplicar lista'),
+                    ),
+                  ],
+                ),
               ),
             );
           },
