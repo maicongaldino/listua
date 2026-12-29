@@ -1,0 +1,63 @@
+name: Release - Prepara Branch de Release e PR para Master
+
+on:
+  workflow_dispatch:
+    inputs:
+      incremento:
+        description: Incremento SemVer (auto analisa os commits desde a última tag)
+        type: choice
+        default: auto
+        options: [auto, patch, minor, major]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: preparar-release
+  cancel-in-progress: false
+
+jobs:
+  preparar-release:
+    name: Criar release/vX.Y.Z, atualizar versão e abrir PR para master
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Testar e calcular próxima versão SemVer
+        id: versao
+        shell: bash
+        run: |
+          node --test tests/release.test.mjs
+          info="$(node tools/release/preparar-release.mjs --increment=${{ inputs.incremento }} --apply)"
+          echo "$info"
+          next="$(echo "$info" | node -e 'const d = JSON.parse(require("fs").readFileSync(0,"utf8")); console.log(d.nextVersion)')"
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Criar branch release/vX.Y.Z e abrir PR para master
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ steps.versao.outputs.next }}
+        shell: bash
+        run: |
+          branch="release/v${VERSAO}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add app/pubspec.yaml backend/Directory.Build.props CHANGELOG.md
+          git commit -m "🔖 chore(release): preparar v${VERSAO}" \
+            -m "Sincroniza versão SemVer v${VERSAO} em app/pubspec.yaml, backend/Directory.Build.props e CHANGELOG.md."
+          git push -u origin "$branch"
+          gh pr create \
+            --base master \
+            --head "$branch" \
+            --title "🚀 release(v${VERSAO}): preparar publicação v${VERSAO}" \
+            --body "Release \`v${VERSAO}\` preparada automaticamente a partir de \`develop\`. Revisar \`CHANGELOG.md\` e aguardar os 3 checks do CI antes do merge em \`master\`. Não publica produção automaticamente."

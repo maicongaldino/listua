@@ -1,10 +1,10 @@
 # Changelog — Listua
 
-Todas as mudanças relevantes do projeto são documentadas neste arquivo.
+Todas as mudanças notáveis do **Listua** são registradas aqui seguindo [Semantic Versioning](https://semver.org/) e commits com Gitmoji + Conventional Commits.
 
-## [Unreleased]
-### Added
-- Definição da marca oficial **Listua** e identidade visual **Atlântico** (Dark Theme padrão + Light Theme, assets SVG e tokens).
-- Estrutura `brain/` com governança, ADRs, tarefas (`LISTUA-0001` a `LISTUA-0005`) e validador automatizado (`tools/brain/validate.mjs`).
-- Backend ASP.NET Core Minimal API em Clean Architecture (`Listua.Domain`, `Listua.Application`, `Listua.Infrastructure`, `Listua.API`, `Listua.Tests`).
-- Aplicativo Flutter (`app/`) com todas as 7 experiências principais, microinterações 60 FPS e acessibilidade.
+## [v1.0.0] — 2026-12-29
+- ✨ Identidade oficial **Listua** (*"Sua lista, feita junto."*) e tema **Atlântico** (Dark padrão + Light cinza suave sem `#FFFFFF`).
+- ✨ App Flutter multiplataforma (Android, iOS e Web PWA responsivo) com micro-header compacto, navbar translúcida estilo Apple, Modo Planejamento, Modo Mercado com hápticos, Histórico, Empty State, Desfazer (`Undo`), acessibilidade WCAG e LGPD.
+- ✨ Backend ASP.NET Core Minimal API (.NET 10) com Clean Architecture estrita, 1 tipo por arquivo, JWT Supabase, UseCases completos (incluindo `PUT` editar item e `DELETE` conta LGPD) e 20 testes xUnit/Moq/Integração.
+- ✨ Schema PostgreSQL + RLS + Supabase Realtime + Storage (`item-photos`) e site público `web/` (landing, convite WhatsApp e páginas legais).
+- 🚀 CI/CD completo com validação automática, homologação contínua em `develop` e produção manual em `master`.
