@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'config/dependencies.dart';
+import 'ui/auth/view_models/login_viewmodel.dart';
+import 'ui/auth/widgets/login_screen.dart';
 import 'ui/core/themes/atlantic_motion.dart';
 import 'ui/core/themes/atlantic_theme.dart';
 import 'ui/history/view_models/history_viewmodel.dart';
@@ -27,6 +29,7 @@ class ListuaApp extends StatefulWidget {
 }
 
 class _ListuaAppState extends State<ListuaApp> {
+  late final LoginViewModel _loginVm;
   late final HomeViewModel _homeVm;
   late final MarketViewModel _marketVm;
   late final HistoryViewModel _historyVm;
@@ -37,7 +40,9 @@ class _ListuaAppState extends State<ListuaApp> {
   void initState() {
     super.initState();
     final deps = widget.dependencies;
+    _loginVm = LoginViewModel(authRepository: deps.authRepository);
     _homeVm = HomeViewModel(
+      authRepository: deps.authRepository,
       shoppingListRepository: deps.shoppingListRepository,
       preferencesRepository: deps.preferencesRepository,
     );
@@ -49,12 +54,14 @@ class _ListuaAppState extends State<ListuaApp> {
       shoppingListRepository: deps.shoppingListRepository,
     );
     _profileVm = ProfileViewModel(
+      authRepository: deps.authRepository,
       preferencesRepository: deps.preferencesRepository,
     );
   }
 
   @override
   void dispose() {
+    _loginVm.dispose();
     _homeVm.dispose();
     _marketVm.dispose();
     _historyVm.dispose();
@@ -65,9 +72,10 @@ class _ListuaAppState extends State<ListuaApp> {
   @override
   Widget build(BuildContext context) {
     final prefsRepo = widget.dependencies.preferencesRepository;
+    final authRepo = widget.dependencies.authRepository;
 
     return ListenableBuilder(
-      listenable: prefsRepo,
+      listenable: Listenable.merge([prefsRepo, authRepo]),
       builder: (context, _) {
         final prefs = prefsRepo.preferences;
 
@@ -77,81 +85,83 @@ class _ListuaAppState extends State<ListuaApp> {
           themeMode: prefs.themeMode,
           theme: AtlanticTheme.light(),
           darkTheme: AtlanticTheme.dark(),
-          home: Builder(
-            builder: (navContext) {
-              final pages = [
-                HomeScreen(
-                  viewModel: _homeVm,
-                  onOpenList: (list) {
-                    final detailVm = ListDetailViewModel(
-                      listId: list.id,
-                      shoppingListRepository: widget.dependencies.shoppingListRepository,
-                      preferencesRepository: widget.dependencies.preferencesRepository,
-                    );
-                    Navigator.of(navContext)
-                        .push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ListDetailScreen(
-                              viewModel: detailVm,
-                              onEnterMarketMode: () => setState(() => _tabIndex = 1),
-                            ),
-                          ),
-                        )
-                        .whenComplete(detailVm.dispose);
-                  },
-                  onContinueMarket: (_) => setState(() => _tabIndex = 1),
-                ),
-                MarketScreen(viewModel: _marketVm),
-                HistoryScreen(
-                  viewModel: _historyVm,
-                  onListDuplicated: () => setState(() => _tabIndex = 0),
-                ),
-                ProfileScreen(viewModel: _profileVm),
-              ];
+          home: authRepo.isAuthenticated
+              ? Builder(
+                  builder: (navContext) {
+                    final pages = [
+                      HomeScreen(
+                        viewModel: _homeVm,
+                        onOpenList: (list) {
+                          final detailVm = ListDetailViewModel(
+                            listId: list.id,
+                            shoppingListRepository: widget.dependencies.shoppingListRepository,
+                            preferencesRepository: widget.dependencies.preferencesRepository,
+                          );
+                          Navigator.of(navContext)
+                              .push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ListDetailScreen(
+                                    viewModel: detailVm,
+                                    onEnterMarketMode: () => setState(() => _tabIndex = 1),
+                                  ),
+                                ),
+                              )
+                              .whenComplete(detailVm.dispose);
+                        },
+                        onContinueMarket: (_) => setState(() => _tabIndex = 1),
+                      ),
+                      MarketScreen(viewModel: _marketVm),
+                      HistoryScreen(
+                        viewModel: _historyVm,
+                        onListDuplicated: () => setState(() => _tabIndex = 0),
+                      ),
+                      ProfileScreen(viewModel: _profileVm),
+                    ];
 
-              return Scaffold(
-                body: SafeArea(
-                  child: AnimatedSwitcher(
-                    duration: AtlanticMotion.duration(
-                      navContext,
-                      normalMs: 240,
-                      userPrefersReduced: prefs.reducedMotion,
-                    ),
-                    child: KeyedSubtree(
-                      key: ValueKey(_tabIndex),
-                      child: pages[_tabIndex],
-                    ),
-                  ),
-                ),
-                bottomNavigationBar: NavigationBar(
-                  selectedIndex: _tabIndex,
-                  onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-                  destinations: const [
-                    NavigationDestination(
-                      icon: Icon(Icons.list_alt_outlined),
-                      selectedIcon: Icon(Icons.list_alt_rounded),
-                      label: 'Listas',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.storefront_outlined),
-                      selectedIcon: Icon(Icons.storefront_rounded),
-                      label: 'Mercado',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.history_outlined),
-                      selectedIcon: Icon(Icons.history_rounded),
-                      label: 'Histórico',
-                    ),
-                    NavigationDestination(
-                      icon: Icon(Icons.person_outline_rounded),
-                      selectedIcon: Icon(Icons.person_rounded),
-                      label: 'Perfil',
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+                    return Scaffold(
+                      body: SafeArea(
+                        child: AnimatedSwitcher(
+                          duration: AtlanticMotion.duration(
+                            navContext,
+                            normalMs: 240,
+                            userPrefersReduced: prefs.reducedMotion,
+                          ),
+                          child: KeyedSubtree(
+                            key: ValueKey(_tabIndex),
+                            child: pages[_tabIndex],
+                          ),
+                        ),
+                      ),
+                      bottomNavigationBar: NavigationBar(
+                        selectedIndex: _tabIndex,
+                        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+                        destinations: const [
+                          NavigationDestination(
+                            icon: Icon(Icons.list_alt_outlined),
+                            selectedIcon: Icon(Icons.list_alt_rounded),
+                            label: 'Listas',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.storefront_outlined),
+                            selectedIcon: Icon(Icons.storefront_rounded),
+                            label: 'Mercado',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.history_outlined),
+                            selectedIcon: Icon(Icons.history_rounded),
+                            label: 'Histórico',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.person_outline_rounded),
+                            selectedIcon: Icon(Icons.person_rounded),
+                            label: 'Perfil',
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                )
+              : LoginScreen(viewModel: _loginVm),
         );
       },
     );

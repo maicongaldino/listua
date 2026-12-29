@@ -7,3 +7,4 @@
 5. **Colaboração**: compartilhamento por WhatsApp, entrada por link sem exigir conta, participantes e indicador de quem está comprando.
 6. **Histórico**: compras finalizadas, datas, valores e duplicação de listas em 1 toque.
 7. **Perfil e Configurações**: usuário, tema Claro/Escuro, notificações, movimento reduzido e acessibilidade.
+8. **[Autenticação & Perfil Mínimo](autenticacao/INDEX.md)**: Google, Apple (iOS), E-mail com código OTP de 6 dígitos, convidado por link e edição de apelido/foto.

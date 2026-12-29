@@ -4,27 +4,34 @@ import 'package:listua_app/config/dependencies.dart';
 import 'package:listua_app/main.dart';
 
 void main() {
-  testWidgets('Listua inicia em Dark Theme Atlântico e navega entre Listas, Modo Mercado e Perfil',
+  testWidgets('Fluxo completo: Login com Google → Listas → Modo Mercado → Perfil & LGPD',
       (tester) async {
     await tester.pumpWidget(ListuaApp(dependencies: AppDependencies.local()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Listua'), findsOneWidget);
-    expect(find.text('Suas listas'), findsOneWidget);
-    expect(find.text('Compras da Semana'), findsOneWidget);
+    // Tela de Login Atlântico
+    expect(find.text('Entrar no Listua'), findsOneWidget);
+    expect(find.text('Continuar com Google'), findsOneWidget);
+    expect(find.text('Entrar com e-mail (código)'), findsOneWidget);
 
-    await tester.tap(find.text('Continuar compra'));
+    // Login em 1 toque com Google
+    await tester.tap(find.text('Continuar com Google'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Olá, Maicon'), findsOneWidget);
+    expect(find.text('Suas listas'), findsOneWidget);
+
+    // Modo Mercado
+    await tester.tap(find.text('Continuar compra'));
+    await tester.pumpAndSettle();
     expect(find.text('MODO MERCADO'), findsOneWidget);
-    expect(find.text('Abacate Hass'), findsOneWidget);
 
     await tester.tap(find.text('Abacate Hass'));
     await tester.pumpAndSettle();
 
+    // Perfil & LGPD
     await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
-
     expect(find.text('Tema Escuro (Atlântico)'), findsOneWidget);
     expect(find.text('Privacidade & Legal (LGPD)'), findsOneWidget);
     await tester.tap(find.byType(Switch).first);

@@ -69,7 +69,7 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Olá, Maicon', style: Theme.of(context).textTheme.headlineMedium),
+                    Text('Olá, ${viewModel.userDisplayName}', style: Theme.of(context).textTheme.headlineMedium),
                     const SizedBox(height: 4),
                     Text(
                       'Planeje em casa ou siga direto para o Modo Mercado.',

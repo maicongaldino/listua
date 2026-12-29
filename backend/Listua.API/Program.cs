@@ -5,6 +5,8 @@ using Listua.Application.ShoppingLists.UseCases.Create;
 using Listua.Application.ShoppingLists.UseCases.Duplicate;
 using Listua.Application.ShoppingLists.UseCases.GetAll;
 using Listua.Application.ShoppingLists.UseCases.ToggleItem;
+using Listua.Application.Users.UseCases.GetProfile;
+using Listua.Application.Users.UseCases.UpsertProfile;
 using Listua.Domain.Services;
 using Listua.Infrastructure.Configurations;
 
@@ -22,6 +24,8 @@ builder.Services.AddScoped<IHandler<GetAllShoppingListsCommand, GetAllShoppingLi
 builder.Services.AddScoped<IHandler<AddShoppingItemCommand, AddShoppingItemResponse>, AddShoppingItemHandler>();
 builder.Services.AddScoped<IHandler<ToggleShoppingItemCommand, ToggleShoppingItemResponse>, ToggleShoppingItemHandler>();
 builder.Services.AddScoped<IHandler<DuplicateShoppingListCommand, DuplicateShoppingListResponse>, DuplicateShoppingListHandler>();
+builder.Services.AddScoped<IHandler<GetUserProfileCommand, GetUserProfileResponse>, GetUserProfileHandler>();
+builder.Services.AddScoped<IHandler<UpsertUserProfileCommand, UpsertUserProfileResponse>, UpsertUserProfileHandler>();
 
 var app = builder.Build();
 
@@ -34,6 +38,51 @@ if (app.Environment.IsDevelopment())
 app.MapGet("/health", () => Results.Ok(new { service = "Listua.API", status = "healthy" }))
     .WithName("HealthCheck")
     .WithTags("Sistema");
+
+var usersGroup = app.MapGroup("/api/v1/users").WithTags("Usuários & Perfil");
+
+usersGroup.MapGet("/me", async (
+    HttpContext http,
+    IHandler<GetUserProfileCommand, GetUserProfileResponse> handler,
+    CancellationToken ct) =>
+{
+    var authUserId = http.Request.Headers["X-Auth-User-Id"].FirstOrDefault();
+    if (string.IsNullOrWhiteSpace(authUserId))
+        return Results.Unauthorized();
+
+    var response = await handler.HandleAsync(new GetUserProfileCommand(authUserId), ct);
+    return response.Found ? Results.Ok(response) : Results.NotFound();
+});
+
+usersGroup.MapPut("/me", async (
+    HttpContext http,
+    UpsertProfileRequest request,
+    IValidator<UpsertUserProfileCommand> validator,
+    IHandler<UpsertUserProfileCommand, UpsertUserProfileResponse> handler,
+    CancellationToken ct) =>
+{
+    var authUserId = http.Request.Headers["X-Auth-User-Id"].FirstOrDefault();
+    if (string.IsNullOrWhiteSpace(authUserId))
+        return Results.Unauthorized();
+
+    var command = new UpsertUserProfileCommand(
+        authUserId,
+        request.DisplayName,
+        request.Email,
+        request.AuthProvider ?? "google",
+        request.AvatarUrl,
+        request.ThemePreference,
+        request.ReducedMotion,
+        request.NotificationsEnabled,
+        request.AcceptedTermsVersion);
+
+    var validation = await validator.ValidateAsync(command, ct);
+    if (!validation.IsValid)
+        return Results.ValidationProblem(validation.ToDictionary());
+
+    var response = await handler.HandleAsync(command, ct);
+    return Results.Ok(response);
+});
 
 var listsGroup = app.MapGroup("/api/v1/lists").WithTags("Listas");
 
@@ -106,6 +155,16 @@ listsGroup.MapPost("/{listId:guid}/duplicate", async (
 });
 
 app.Run();
+
+public sealed record UpsertProfileRequest(
+    string DisplayName,
+    string? Email,
+    string? AuthProvider,
+    string? AvatarUrl,
+    string? ThemePreference,
+    bool? ReducedMotion,
+    bool? NotificationsEnabled,
+    string? AcceptedTermsVersion);
 
 public sealed record AddItemRequest(
     string Name,

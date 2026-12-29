@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../data/repositories/preferences/preferences_repository.dart';
 import '../../../data/repositories/shopping_list/shopping_list_repository.dart';
 import '../../../domain/models/shopping_models.dart';
@@ -7,19 +8,25 @@ import '../../../utils/result.dart';
 
 class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
+    required AuthRepository authRepository,
     required ShoppingListRepository shoppingListRepository,
     required PreferencesRepository preferencesRepository,
-  })  : _shoppingListRepository = shoppingListRepository,
+  })  : _authRepository = authRepository,
+        _shoppingListRepository = shoppingListRepository,
         _preferencesRepository = preferencesRepository {
     addSuggestion = Command1<ShoppingItem, ProductSuggestion>(_addSuggestion);
+    _authRepository.addListener(notifyListeners);
     _shoppingListRepository.addListener(notifyListeners);
     _preferencesRepository.addListener(notifyListeners);
   }
 
+  final AuthRepository _authRepository;
   final ShoppingListRepository _shoppingListRepository;
   final PreferencesRepository _preferencesRepository;
 
   late final Command1<ShoppingItem, ProductSuggestion> addSuggestion;
+
+  String get userDisplayName => _authRepository.currentUser?.displayName ?? 'Você';
 
   List<ShoppingList> get activeLists =>
       _shoppingListRepository.lists.where((l) => !l.isPlanned).toList();
@@ -45,6 +52,7 @@ class HomeViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _authRepository.removeListener(notifyListeners);
     _shoppingListRepository.removeListener(notifyListeners);
     _preferencesRepository.removeListener(notifyListeners);
     addSuggestion.dispose();

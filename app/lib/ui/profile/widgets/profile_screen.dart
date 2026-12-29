@@ -23,6 +23,61 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  void _showEditProfileDialog(BuildContext context) {
+    final user = viewModel.user;
+    if (user == null) return;
+    final nameCtrl = TextEditingController(text: user.displayName);
+    final avatarCtrl = TextEditingController(text: user.avatarUrl ?? '');
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Editar perfil'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Apelido',
+                hintText: 'Como sua família te chama',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: avatarCtrl,
+              decoration: const InputDecoration(
+                labelText: 'URL da foto (opcional)',
+                hintText: 'Deixe vazio para usar suas iniciais',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final rawAvatar = avatarCtrl.text.trim();
+              viewModel.updateProfile.execute(
+                UpdateProfilePayload(
+                  displayName: nameCtrl.text,
+                  avatarUrl: rawAvatar.isEmpty ? null : rawAvatar,
+                  clearAvatar: rawAvatar.isEmpty,
+                ),
+              );
+              Navigator.of(dialogContext).pop();
+            },
+            child: const Text('Salvar'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.atlantic;
@@ -31,6 +86,7 @@ class ProfileScreen extends StatelessWidget {
       listenable: viewModel,
       builder: (context, _) {
         final prefs = viewModel.preferences;
+        final user = viewModel.user;
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
@@ -50,17 +106,28 @@ class ProfileScreen extends StatelessWidget {
                     radius: 26,
                     backgroundColor: p.primary,
                     foregroundColor: p.onPrimary,
-                    child: const Text('MG', style: TextStyle(fontWeight: FontWeight.w800)),
+                    child: Text(
+                      user?.initials ?? 'LT',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Maicon Galdino', style: Theme.of(context).textTheme.titleMedium),
-                        Text('Conta conectada • Família Atlântico', style: Theme.of(context).textTheme.bodySmall),
+                        Text(user?.displayName ?? 'Você', style: Theme.of(context).textTheme.titleMedium),
+                        Text(
+                          'Conectado via ${user?.providerLabel ?? "Local"}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'Editar apelido e foto',
+                    onPressed: () => _showEditProfileDialog(context),
+                    icon: Icon(Icons.edit_outlined, color: p.primary),
                   ),
                 ],
               ),
@@ -147,6 +214,12 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: viewModel.signOut.execute,
+              icon: const Icon(Icons.logout_rounded, size: 18),
+              label: const Text('Sair da conta'),
             ),
           ],
         );
