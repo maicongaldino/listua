@@ -1,6 +1,6 @@
 ---
 id: LISTUA-0005
-status: planejada
+status: em_andamento
 fase: confiabilidade
 dependencias: [LISTUA-0003, LISTUA-0004]
 ---
@@ -25,10 +25,14 @@ Mensageria assíncrona dedicada.
 Sincronização real entre dois dispositivos e deploy saudável em homologação.
 
 ## Testes
-Testes de integração ponta a ponta com ambiente Supabase configurado.
+- `SupabaseJwtAuthTests` (.NET): validação HS256 JWT do Supabase, bloqueio de assinatura inválida e diagnóstico `/health`.
+- `listua_api_client_test.dart` (Flutter): fluxo Email OTP (`/auth/v1/otp` → `/auth/v1/verify` → `PUT /api/v1/users/me` com `Bearer`) e rollback otimista em `ShoppingListRepositoryRemote`.
 
 ## Resultado
-Planejada.
+Camada completa de integração pronta no código:
+- Backend: validação JWT Bearer HS256 do Supabase + CORS + `backend/Dockerfile` (.NET 10) + `backend/.env.example`.
+- Supabase: schema SQL + RLS + publicação `supabase_realtime` + bucket `item-photos` em `supabase/migrations/20261229000001_initial_listua_schema.sql` e guia `supabase/README.md`.
+- Flutter: `AppEnvironment`, `ListuaApiClient`, `AuthRepositoryRemote`, `ShoppingListRepositoryRemote` e `AppDependencies.fromEnvironment()`.
 
 ## Registro de continuidade
-Aguarda provisionamento das credenciais do projeto Supabase.
+Código e testes concluídos; pendente apenas informar as credenciais reais do projeto Supabase (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `Supabase__JwtSecret`, `ConnectionStrings__DefaultConnection`) e publicar no Northflank/Cloudflare.

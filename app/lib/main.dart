@@ -18,7 +18,7 @@ import 'ui/profile/view_models/profile_viewmodel.dart';
 import 'ui/profile/widgets/profile_screen.dart';
 
 void main() {
-  runApp(ListuaApp(dependencies: AppDependencies.local()));
+  runApp(ListuaApp(dependencies: AppDependencies.fromEnvironment()));
 }
 
 class ListuaApp extends StatefulWidget {

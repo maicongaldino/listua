@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using System.Text;
 using FluentValidation;
 using Listua.Application.Shared.UseCases.Abstractions;
 using Listua.Application.ShoppingLists.UseCases.AddItem;
@@ -9,11 +11,65 @@ using Listua.Application.Users.UseCases.GetProfile;
 using Listua.Application.Users.UseCases.UpsertProfile;
 using Listua.Domain.Services;
 using Listua.Infrastructure.Configurations;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// CORS para Flutter Web e landing/convites Cloudflare Pages
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ListuaDefault", policy =>
+    {
+        if (allowedOrigins is { Length: > 0 })
+        {
+            policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
+        }
+        else
+        {
+            policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+        }
+    });
+});
+
+// Autenticação Supabase Auth (JWT HS256)
+var supabaseJwtSecret = builder.Configuration["Supabase:JwtSecret"];
+var supabaseIssuer = builder.Configuration["Supabase:Issuer"];
+var supabaseAudience = builder.Configuration["Supabase:Audience"] ?? "authenticated";
+var jwtConfigured = !string.IsNullOrWhiteSpace(supabaseJwtSecret);
+var allowDevHeaderFallback = builder.Configuration.GetValue<bool?>(
+    "Supabase:AllowDevHeaderFallback") ?? !jwtConfigured;
+
+if (jwtConfigured)
+{
+    builder.Services
+        .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
+        {
+            options.MapInboundClaims = false;
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(supabaseJwtSecret!)),
+                ValidateIssuer = !string.IsNullOrWhiteSpace(supabaseIssuer),
+                ValidIssuer = supabaseIssuer,
+                ValidateAudience = !string.IsNullOrWhiteSpace(supabaseAudience),
+                ValidAudience = supabaseAudience,
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.FromMinutes(1)
+            };
+        });
+}
+else
+{
+    builder.Services.AddAuthentication();
+}
+
+builder.Services.AddAuthorization();
 
 builder.Services.AddValidatorsFromAssemblyContaining<CreateShoppingListValidator>();
 builder.Services.AddSingleton<ShoppingProgressService>();
@@ -35,9 +91,40 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.MapGet("/health", () => Results.Ok(new { service = "Listua.API", status = "healthy" }))
+app.UseCors("ListuaDefault");
+app.UseAuthentication();
+app.UseAuthorization();
+
+var hasPostgres = !string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("DefaultConnection"));
+
+app.MapGet("/health", () => Results.Ok(new
+    {
+        service = "Listua.API",
+        status = "healthy",
+        database = hasPostgres ? "postgresql" : "inmemory",
+        auth = jwtConfigured ? "supabase-jwt" : "dev-header"
+    }))
     .WithName("HealthCheck")
     .WithTags("Sistema");
+
+string? ResolveAuthUserId(HttpContext http)
+{
+    if (http.User.Identity?.IsAuthenticated == true)
+    {
+        return http.User.FindFirst("sub")?.Value
+            ?? http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    }
+
+    // Se o cliente enviou Authorization Bearer e o JWT falhou, nunca faz fallback para header de dev.
+    if (jwtConfigured && http.Request.Headers.ContainsKey("Authorization"))
+    {
+        return null;
+    }
+
+    return allowDevHeaderFallback
+        ? http.Request.Headers["X-Auth-User-Id"].FirstOrDefault()
+        : null;
+}
 
 var usersGroup = app.MapGroup("/api/v1/users").WithTags("Usuários & Perfil");
 
@@ -46,7 +133,7 @@ usersGroup.MapGet("/me", async (
     IHandler<GetUserProfileCommand, GetUserProfileResponse> handler,
     CancellationToken ct) =>
 {
-    var authUserId = http.Request.Headers["X-Auth-User-Id"].FirstOrDefault();
+    var authUserId = ResolveAuthUserId(http);
     if (string.IsNullOrWhiteSpace(authUserId))
         return Results.Unauthorized();
 
@@ -61,7 +148,7 @@ usersGroup.MapPut("/me", async (
     IHandler<UpsertUserProfileCommand, UpsertUserProfileResponse> handler,
     CancellationToken ct) =>
 {
-    var authUserId = http.Request.Headers["X-Auth-User-Id"].FirstOrDefault();
+    var authUserId = ResolveAuthUserId(http);
     if (string.IsNullOrWhiteSpace(authUserId))
         return Results.Unauthorized();
 

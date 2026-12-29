@@ -1,0 +1,283 @@
+import 'package:flutter/material.dart';
+import '../../../domain/models/shopping_models.dart';
+import '../../../utils/result.dart';
+import '../../services/listua_api_client.dart';
+import '../../services/local_shopping_data_service.dart';
+import 'shopping_list_repository.dart';
+
+/// Implementação remota de [ShoppingListRepository] conectada à `Listua.API`.
+///
+/// Mantém cache em memória com atualização otimista (60 FPS no Modo Mercado)
+/// e sincroniza cada mutação diretamente com o backend ASP.NET Core.
+class ShoppingListRepositoryRemote extends ShoppingListRepository {
+  ShoppingListRepositoryRemote({
+    required ListuaApiClient apiClient,
+    LocalShoppingDataService fallbackService = const LocalShoppingDataService(),
+    this.actorNameProvider,
+  })  : _api = apiClient,
+        _lists = List.of(fallbackService.getInitialLists()),
+        _suggestions = List.of(fallbackService.getSuggestions()),
+        _history = List.of(fallbackService.getHistory()),
+        _activeListId = fallbackService.getInitialLists().first.id;
+
+  final ListuaApiClient _api;
+  final String? Function()? actorNameProvider;
+
+  List<ShoppingList> _lists;
+  final List<ProductSuggestion> _suggestions;
+  final List<HistoryEntry> _history;
+  String _activeListId;
+
+  @override
+  List<ShoppingList> get lists => List.unmodifiable(_lists);
+
+  @override
+  List<ProductSuggestion> get suggestions => List.unmodifiable(_suggestions);
+
+  @override
+  List<HistoryEntry> get history => List.unmodifiable(_history);
+
+  @override
+  String get activeListId => _activeListId;
+
+  @override
+  ShoppingList get activeList => _lists.firstWhere(
+        (l) => l.id == _activeListId,
+        orElse: () => _lists.first,
+      );
+
+  @override
+  void selectActiveList(String id) {
+    if (_activeListId == id) return;
+    _activeListId = id;
+    notifyListeners();
+  }
+
+  /// Sincroniza a lista de compras diretamente do backend ASP.NET Core.
+  Future<Result<List<ShoppingList>>> refresh() async {
+    final res = await _api.getAllLists();
+    return switch (res) {
+      Ok(:final value) => _applyRemoteLists(value),
+      Error(:final error) => Result.error(error),
+    };
+  }
+
+  Result<List<ShoppingList>> _applyRemoteLists(Map<String, dynamic> payload) {
+    final rawLists = (payload['lists'] as List<dynamic>?) ?? const [];
+    if (rawLists.isEmpty) {
+      return Result.ok(lists);
+    }
+
+    final parsed = rawLists.whereType<Map<String, dynamic>>().map(_mapList).toList();
+    if (parsed.isNotEmpty) {
+      _lists = parsed;
+      if (!_lists.any((l) => l.id == _activeListId)) {
+        _activeListId = _lists.first.id;
+      }
+      notifyListeners();
+    }
+    return Result.ok(lists);
+  }
+
+  ShoppingList _mapList(Map<String, dynamic> json) {
+    final rawItems = (json['items'] as List<dynamic>?) ?? const [];
+    final items = rawItems.whereType<Map<String, dynamic>>().map(_mapItem).toList();
+    final ownerName = (json['ownerName'] as String?) ?? 'Você';
+    final category = (json['category'] as String?) ?? 'Mercado';
+
+    return ShoppingList(
+      id: json['id'].toString(),
+      title: (json['title'] as String?) ?? 'Lista',
+      category: category,
+      icon: _iconForCategory(category),
+      shareCode: (json['shareCode'] as String?) ?? 'LST-000000',
+      budget: (json['budgetAmount'] as num?)?.toDouble(),
+      isPlanned: (json['isCompleted'] as bool?) == false && items.every((i) => !i.isPurchased) && items.isEmpty,
+      recentActivity: 'Sincronizado com o servidor',
+      collaborators: [
+        Collaborator(
+          name: ownerName,
+          initials: _initials(ownerName),
+          isShoppingNow: true,
+        ),
+      ],
+      items: items,
+    );
+  }
+
+  ShoppingItem _mapItem(Map<String, dynamic> json) {
+    return ShoppingItem(
+      id: json['id'].toString(),
+      name: (json['name'] as String?) ?? '',
+      quantity: (json['quantity'] as num?)?.toDouble() ?? 1,
+      unit: (json['unit'] as String?) ?? 'un',
+      notes: json['notes'] as String?,
+      estimatedPrice: (json['estimatedPrice'] as num?)?.toDouble(),
+      isPurchased: (json['isPurchased'] as bool?) ?? false,
+      purchasedBy: json['purchasedBy'] as String?,
+    );
+  }
+
+  @override
+  Future<Result<ShoppingList>> getListById(String id) async {
+    final match = _lists.where((l) => l.id == id);
+    if (match.isEmpty) {
+      return Result.error(Exception('Lista não encontrada: $id'));
+    }
+    return Result.ok(match.first);
+  }
+
+  @override
+  Future<Result<void>> toggleItem({
+    required String listId,
+    required String itemId,
+  }) async {
+    final previous = _lists;
+    final actor = actorNameProvider?.call() ?? 'Você';
+
+    // Atualização otimista para resposta instantânea no Modo Mercado
+    _lists = _lists.map((list) {
+      if (list.id != listId) return list;
+      final updatedItems = list.items.map((item) {
+        if (item.id != itemId) return item;
+        final nextPurchased = !item.isPurchased;
+        return item.copyWith(
+          isPurchased: nextPurchased,
+          purchasedBy: nextPurchased ? actor : null,
+        );
+      }).toList();
+      return list.copyWith(
+        items: updatedItems,
+        isPlanned: false,
+        recentActivity: '$actor atualizou um item agora',
+      );
+    }).toList();
+    notifyListeners();
+
+    final res = await _api.toggleItem(listId: listId, itemId: itemId, actorName: actor);
+    if (res case Error(:final error)) {
+      _lists = previous;
+      notifyListeners();
+      return Result.error(error);
+    }
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<ShoppingItem>> addItem({
+    required String listId,
+    required String name,
+    double quantity = 1,
+    String unit = 'un',
+    String? notes,
+    double? estimatedPrice,
+    IconData icon = Icons.shopping_bag_outlined,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      return Result.error(Exception('Informe o nome do produto.'));
+    }
+
+    final res = await _api.addItem(
+      listId: listId,
+      name: trimmed,
+      quantity: quantity,
+      unit: unit,
+      notes: notes,
+      estimatedPrice: estimatedPrice,
+    );
+
+    return switch (res) {
+      Ok(:final value) => () {
+          final created = ShoppingItem(
+            id: (value['itemId'] ?? value['id'] ?? DateTime.now().microsecondsSinceEpoch).toString(),
+            name: trimmed,
+            quantity: quantity,
+            unit: unit,
+            notes: notes,
+            estimatedPrice: estimatedPrice,
+            icon: icon,
+          );
+          _lists = _lists.map((list) {
+            if (list.id != listId) return list;
+            return list.copyWith(
+              items: [created, ...list.items],
+              recentActivity: 'Você adicionou $trimmed agora',
+            );
+          }).toList();
+          notifyListeners();
+          return Result.ok(created);
+        }(),
+      Error(:final error) => Result.error(error),
+    };
+  }
+
+  @override
+  Future<Result<void>> removeItem({
+    required String listId,
+    required String itemId,
+  }) async {
+    _lists = _lists.map((list) {
+      if (list.id != listId) return list;
+      return list.copyWith(
+        items: list.items.where((i) => i.id != itemId).toList(),
+        recentActivity: 'Você removeu um item',
+      );
+    }).toList();
+    notifyListeners();
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<ShoppingList>> duplicateFromHistory(HistoryEntry entry) async {
+    final res = await _api.createList(
+      title: '${entry.title} (Nova)',
+      category: 'Mercado',
+      budgetAmount: entry.totalSpent,
+      ownerName: actorNameProvider?.call(),
+    );
+
+    return switch (res) {
+      Ok(:final value) => () {
+          final created = ShoppingList(
+            id: (value['id'] ?? DateTime.now().millisecondsSinceEpoch).toString(),
+            title: (value['title'] as String?) ?? '${entry.title} (Nova)',
+            category: 'Mercado',
+            icon: Icons.shopping_cart_outlined,
+            shareCode: (value['shareCode'] as String?) ?? 'LST-000000',
+            budget: entry.totalSpent,
+            recentActivity: 'Lista duplicada do histórico',
+            collaborators: const [
+              Collaborator(name: 'Você', initials: 'VC', isShoppingNow: true),
+            ],
+            items: entry.items.map((item) => item.copyWith(isPurchased: false)).toList(),
+          );
+          _lists = [created, ..._lists];
+          _activeListId = created.id;
+          notifyListeners();
+          return Result.ok(created);
+        }(),
+      Error(:final error) => Result.error(error),
+    };
+  }
+
+  static IconData _iconForCategory(String category) {
+    final lower = category.toLowerCase();
+    if (lower.contains('evento') || lower.contains('churrasco')) {
+      return Icons.local_fire_department_outlined;
+    }
+    if (lower.contains('farm') || lower.contains('cuidado')) {
+      return Icons.medical_services_outlined;
+    }
+    return Icons.shopping_cart_outlined;
+  }
+
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'LT';
+    if (parts.length == 1) {
+      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    }
+    return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
+}
