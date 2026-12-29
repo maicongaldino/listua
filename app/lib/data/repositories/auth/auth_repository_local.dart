@@ -121,4 +121,11 @@ class AuthRepositoryLocal extends AuthRepository {
     notifyListeners();
     return const Result.ok(null);
   }
+
+  @override
+  Future<Result<void>> deleteAccount() async {
+    _currentUser = null;
+    notifyListeners();
+    return const Result.ok(null);
+  }
 }

@@ -5,12 +5,14 @@ import 'package:http/testing.dart';
 import 'package:listua_app/data/repositories/auth/auth_repository_remote.dart';
 import 'package:listua_app/data/repositories/shopping_list/shopping_list_repository_remote.dart';
 import 'package:listua_app/data/services/listua_api_client.dart';
+import 'package:listua_app/data/services/supabase_realtime_service.dart';
 import 'package:listua_app/utils/result.dart';
 
 void main() {
   group('ListuaApiClient & Repositories Remotos', () {
-    test('AuthRepositoryRemote envia OTP, verifica JWT e sincroniza perfil via Bearer', () async {
+    test('AuthRepositoryRemote envia OTP, verifica JWT, sincroniza perfil e exclui conta LGPD', () async {
       String? capturedAuthHeader;
+      var deletedOnServer = false;
 
       final mockHttp = MockClient((request) async {
         if (request.url.path == '/auth/v1/otp') {
@@ -34,6 +36,10 @@ void main() {
             }),
             200,
           );
+        }
+        if (request.url.path == '/api/v1/users/me' && request.method == 'DELETE') {
+          deletedOnServer = true;
+          return http.Response('', 204);
         }
         return http.Response('not found', 404);
       });
@@ -70,9 +76,15 @@ void main() {
       expect(capturedAuthHeader, 'Bearer jwt-supabase-123');
       expect(authRepo.currentUser?.displayName, 'Maicon');
       expect(authRepo.currentUser?.id, 'supa-user-42');
+
+      // Exclusão definitiva LGPD
+      final delRes = await authRepo.deleteAccount();
+      expect(delRes, isA<Ok<void>>());
+      expect(deletedOnServer, isTrue);
+      expect(authRepo.currentUser, isNull);
     });
 
-    test('ShoppingListRepositoryRemote faz refresh e rollback otimista quando toggle falha', () async {
+    test('ShoppingListRepositoryRemote faz refresh, joinByShareCode, removeItem e rollback', () async {
       final mockHttp = MockClient((request) async {
         if (request.url.path == '/api/v1/lists' && request.method == 'GET') {
           return http.Response(
@@ -100,6 +112,23 @@ void main() {
             200,
           );
         }
+        if (request.url.path == '/api/v1/lists/invite/LST-999888' && request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'id': 'list-convite',
+              'title': 'Churrasco Família',
+              'category': 'Evento',
+              'ownerName': 'Ana',
+              'shareCode': 'LST-999888',
+              'isCompleted': false,
+              'items': [],
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/v1/lists/list-1/items/item-1' && request.method == 'DELETE') {
+          return http.Response('', 204);
+        }
         if (request.url.path == '/api/v1/lists/list-1/items/item-1/toggle') {
           return http.Response('server error', 500);
         }
@@ -122,6 +151,48 @@ void main() {
       final toggleRes = await repo.toggleItem(listId: 'list-1', itemId: 'item-1');
       expect(toggleRes, isA<Error<void>>());
       expect(repo.lists.first.items.first.isPurchased, isFalse);
+
+      // Remoção real via DELETE
+      final removeRes = await repo.removeItem(listId: 'list-1', itemId: 'item-1');
+      expect(removeRes, isA<Ok<void>>());
+      expect(repo.lists.first.items, isEmpty);
+
+      // Entrada por convite WhatsApp
+      final inviteRes = await repo.joinByShareCode('lst-999888');
+      expect(inviteRes, isA<Ok>());
+      expect(repo.activeList.title, 'Churrasco Família');
+    });
+
+    test('SupabaseRealtimeService gera URI wss correta e faz parse de postgres_changes', () {
+      final service = SupabaseRealtimeService(
+        supabaseUrl: 'https://abc.supabase.co',
+        supabaseAnonKey: 'anon-123',
+      );
+
+      expect(
+        service.buildSocketUri().toString(),
+        'wss://abc.supabase.co/realtime/v1/websocket?apikey=anon-123&vsn=1.0.0',
+      );
+
+      final parsed = SupabaseRealtimeService.parsePhoenixMessage(
+        jsonEncode({
+          'topic': 'realtime:public:shopping_items',
+          'event': 'postgres_changes',
+          'payload': {
+            'data': {
+              'table': 'shopping_items',
+              'type': 'UPDATE',
+              'record': {'Id': 'item-1', 'IsPurchased': true},
+            }
+          }
+        }),
+      );
+
+      expect(parsed, isNotNull);
+      expect(parsed!.table, 'shopping_items');
+      expect(parsed.eventType, 'UPDATE');
+      expect(parsed.record['IsPurchased'], isTrue);
+      service.dispose();
     });
   });
 }

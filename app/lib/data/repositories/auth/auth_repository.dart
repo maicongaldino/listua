@@ -19,4 +19,5 @@ abstract class AuthRepository extends ChangeNotifier {
     bool clearAvatar = false,
   });
   Future<Result<void>> signOut();
+  Future<Result<void>> deleteAccount();
 }

@@ -106,6 +106,28 @@ class ListuaApiClient {
     );
   }
 
+  Future<Result<Map<String, dynamic>>> removeItem({
+    required String listId,
+    required String itemId,
+  }) async {
+    return _send(
+      () => _http.delete(
+        Uri.parse('$_baseUrl/api/v1/lists/$listId/items/$itemId'),
+        headers: _headers(),
+      ),
+    );
+  }
+
+  Future<Result<Map<String, dynamic>>> getListByShareCode(String shareCode) async {
+    final normalized = Uri.encodeComponent(shareCode.trim().toUpperCase());
+    return _send(
+      () => _http.get(
+        Uri.parse('$_baseUrl/api/v1/lists/invite/$normalized'),
+        headers: _headers(),
+      ),
+    );
+  }
+
   Future<Result<Map<String, dynamic>>> duplicateList({
     required String listId,
     String? newTitle,
@@ -149,6 +171,15 @@ class ListuaApiClient {
           if (notificationsEnabled != null) 'notificationsEnabled': notificationsEnabled,
           if (acceptedTermsVersion != null) 'acceptedTermsVersion': acceptedTermsVersion,
         }),
+      ),
+    );
+  }
+
+  Future<Result<Map<String, dynamic>>> deleteMyProfile() async {
+    return _send(
+      () => _http.delete(
+        Uri.parse('$_baseUrl/api/v1/users/me'),
+        headers: _headers(),
       ),
     );
   }

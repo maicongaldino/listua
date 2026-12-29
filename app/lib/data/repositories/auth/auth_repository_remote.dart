@@ -214,6 +214,18 @@ class AuthRepositoryRemote extends AuthRepository {
     return const Result.ok(null);
   }
 
+  @override
+  Future<Result<void>> deleteAccount() async {
+    final user = _currentUser;
+    if (user != null && user.provider != AuthProviderType.guest) {
+      final res = await _api.deleteMyProfile();
+      if (res case Error(:final error)) {
+        return Result.error(error);
+      }
+    }
+    return signOut();
+  }
+
   bool _isValidEmail(String value) =>
       RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
 }

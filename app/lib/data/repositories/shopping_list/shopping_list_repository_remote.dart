@@ -1,32 +1,60 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../domain/models/shopping_models.dart';
 import '../../../utils/result.dart';
 import '../../services/listua_api_client.dart';
 import '../../services/local_shopping_data_service.dart';
+import '../../services/supabase_realtime_service.dart';
 import 'shopping_list_repository.dart';
 
-/// Implementação remota de [ShoppingListRepository] conectada à `Listua.API`.
-///
-/// Mantém cache em memória com atualização otimista (60 FPS no Modo Mercado)
-/// e sincroniza cada mutação diretamente com o backend ASP.NET Core.
+/// Implementação remota de [ShoppingListRepository] conectada à `Listua.API`
+/// e ao [SupabaseRealtimeService] para sincronização colaborativa ao vivo.
 class ShoppingListRepositoryRemote extends ShoppingListRepository {
   ShoppingListRepositoryRemote({
     required ListuaApiClient apiClient,
+    SupabaseRealtimeService? realtimeService,
     LocalShoppingDataService fallbackService = const LocalShoppingDataService(),
     this.actorNameProvider,
   })  : _api = apiClient,
+        _realtime = realtimeService,
         _lists = List.of(fallbackService.getInitialLists()),
         _suggestions = List.of(fallbackService.getSuggestions()),
         _history = List.of(fallbackService.getHistory()),
-        _activeListId = fallbackService.getInitialLists().first.id;
+        _activeListId = fallbackService.getInitialLists().first.id {
+    if (_realtime != null) {
+      _realtimeSub = _realtime.events.listen((_) {
+        _debounceTimer?.cancel();
+        _debounceTimer = Timer(const Duration(milliseconds: 250), () {
+          refresh();
+        });
+      });
+    }
+  }
 
   final ListuaApiClient _api;
+  final SupabaseRealtimeService? _realtime;
   final String? Function()? actorNameProvider;
+
+  StreamSubscription<RealtimeChangeEvent>? _realtimeSub;
+  Timer? _debounceTimer;
 
   List<ShoppingList> _lists;
   final List<ProductSuggestion> _suggestions;
   final List<HistoryEntry> _history;
   String _activeListId;
+
+  /// Inicia a conexão WebSocket do Supabase Realtime.
+  void startRealtime({String? accessToken}) {
+    _realtime?.connect(accessToken: accessToken);
+  }
+
+  @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    _realtimeSub?.cancel();
+    _realtime?.disconnect();
+    super.dispose();
+  }
 
   @override
   List<ShoppingList> get lists => List.unmodifiable(_lists);
@@ -217,6 +245,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     required String listId,
     required String itemId,
   }) async {
+    final previous = _lists;
     _lists = _lists.map((list) {
       if (list.id != listId) return list;
       return list.copyWith(
@@ -225,7 +254,32 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
       );
     }).toList();
     notifyListeners();
+
+    final res = await _api.removeItem(listId: listId, itemId: itemId);
+    if (res case Error(:final error)) {
+      _lists = previous;
+      notifyListeners();
+      return Result.error(error);
+    }
     return const Result.ok(null);
+  }
+
+  /// Carrega uma lista compartilhada pelo código de convite do WhatsApp (`GET /api/v1/lists/invite/{code}`).
+  Future<Result<ShoppingList>> joinByShareCode(String shareCode) async {
+    final res = await _api.getListByShareCode(shareCode);
+    return switch (res) {
+      Ok(:final value) => () {
+          final invited = _mapList(value);
+          _lists = [
+            invited,
+            ..._lists.where((l) => l.id != invited.id),
+          ];
+          _activeListId = invited.id;
+          notifyListeners();
+          return Result.ok(invited);
+        }(),
+      Error(:final error) => Result.error(error),
+    };
   }
 
   @override
