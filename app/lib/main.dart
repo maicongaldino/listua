@@ -145,49 +145,79 @@ class _ListuaAppState extends State<ListuaApp> {
                       ProfileScreen(viewModel: _profileVm),
                     ];
 
-                    return Scaffold(
-                      extendBody: true,
-                      body: AtlanticBackdrop(
-                        child: SafeArea(
-                          bottom: false,
-                          child: Column(
-                            children: [
-                              AtlanticCompactHeader(
-                                userInitials: user?.initials ?? 'LT',
-                                userName: user?.displayName ?? 'Você',
-                                isDark: isDark,
-                                reducedMotion: prefs.reducedMotion,
-                                onToggleTheme: () => prefsRepo.setThemeMode(
-                                  isDark ? ThemeMode.light : ThemeMode.dark,
-                                ),
-                                onOpenProfile: () => setState(() => _tabIndex = 3),
-                              ),
-                              Expanded(
-                                child: AnimatedSwitcher(
-                                  duration: AtlanticMotion.duration(
-                                    navContext,
-                                    normalMs: 260,
-                                    userPrefersReduced: prefs.reducedMotion,
-                                  ),
-                                  child: KeyedSubtree(
-                                    key: ValueKey(_tabIndex),
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(bottom: 76),
-                                      child: pages[_tabIndex],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isWide = constraints.maxWidth >= 840;
+
+                        final activeContent = AnimatedSwitcher(
+                          duration: AtlanticMotion.duration(
+                            navContext,
+                            normalMs: 260,
+                            userPrefersReduced: prefs.reducedMotion,
                           ),
-                        ),
-                      ),
-                      bottomNavigationBar: AtlanticAppleNavBar(
-                        selectedIndex: _tabIndex,
-                        items: _navItems,
-                        reducedMotion: prefs.reducedMotion,
-                        onSelected: (idx) => setState(() => _tabIndex = idx),
-                      ),
+                          child: KeyedSubtree(
+                            key: ValueKey(_tabIndex),
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: isWide ? 880 : double.infinity,
+                                ),
+                                child: Padding(
+                                  padding: EdgeInsets.only(bottom: isWide ? 16 : 76),
+                                  child: pages[_tabIndex],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+
+                        return Scaffold(
+                          extendBody: !isWide,
+                          body: AtlanticBackdrop(
+                            child: SafeArea(
+                              bottom: false,
+                              child: Column(
+                                children: [
+                                  AtlanticCompactHeader(
+                                    userInitials: user?.initials ?? 'LT',
+                                    userName: user?.displayName ?? 'Você',
+                                    isDark: isDark,
+                                    reducedMotion: prefs.reducedMotion,
+                                    onToggleTheme: () => prefsRepo.setThemeMode(
+                                      isDark ? ThemeMode.light : ThemeMode.dark,
+                                    ),
+                                    onOpenProfile: () => setState(() => _tabIndex = 3),
+                                  ),
+                                  Expanded(
+                                    child: isWide
+                                        ? Row(
+                                            children: [
+                                              AtlanticGlassSideRail(
+                                                selectedIndex: _tabIndex,
+                                                items: _navItems,
+                                                reducedMotion: prefs.reducedMotion,
+                                                onSelected: (idx) => setState(() => _tabIndex = idx),
+                                              ),
+                                              Expanded(child: activeContent),
+                                            ],
+                                          )
+                                        : activeContent,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          bottomNavigationBar: isWide
+                              ? null
+                              : AtlanticAppleNavBar(
+                                  selectedIndex: _tabIndex,
+                                  items: _navItems,
+                                  reducedMotion: prefs.reducedMotion,
+                                  onSelected: (idx) => setState(() => _tabIndex = idx),
+                                ),
+                        );
+                      },
                     );
                   },
                 )

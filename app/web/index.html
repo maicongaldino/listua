@@ -1,58 +1,124 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Listua — Sua lista, feita junto. Aplicativo de compras colaborativas em tempo real para famílias e grupos.">
+  <meta name="theme-color" content="#0B1B2B">
 
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
-
-  <!-- iOS meta tags & icons -->
+  <!-- iOS / PWA meta tags -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="listua_app">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Listua">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <!-- Favicon oficial Listua -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" href="favicon.png">
 
-  <title>listua_app</title>
+  <title>Listua — Sua lista, feita junto.</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #0B1B2B;
+      color: #EDF3F7;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    #listua-splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: radial-gradient(circle at 80% 15%, rgba(98, 214, 184, 0.16), transparent 45%),
+                  radial-gradient(circle at 15% 75%, rgba(120, 184, 245, 0.14), transparent 50%),
+                  #0B1B2B;
+      z-index: 9999;
+      transition: opacity 260ms ease;
+    }
+
+    .splash-mark {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .splash-title {
+      font-family: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .splash-sub {
+      font-size: 13px;
+      color: #A9BAC9;
+    }
+
+    .splash-bar {
+      width: 140px;
+      height: 4px;
+      border-radius: 999px;
+      background: #13273A;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .splash-bar-fill {
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #78B8F5, #62D6B8);
+      animation: listuaLoad 1.2s ease-in-out infinite;
+    }
+
+    @keyframes listuaLoad {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .splash-bar-fill { animation: none; width: 65%; }
+    }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="listua-splash" role="status" aria-live="polite" aria-label="Carregando Listua">
+    <div class="splash-mark">
+      <svg width="38" height="38" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M19 25L25.5 14.5C28.3 10.5 35.7 10.5 38.5 14.5L45 25" stroke="#78B8F5" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M11 26.5H53L48.6 46.8C47.8 50.4 44.6 53 40.9 53H23.1C19.4 53 16.2 50.4 15.4 46.8L11 26.5Z" stroke="#EDF3F7" stroke-width="4.4" stroke-linejoin="round"/>
+        <path d="M22 36.5H34.5" stroke="#A8D4F8" stroke-width="3.8" stroke-linecap="round"/>
+        <path d="M22 44H30.5" stroke="#78B8F5" stroke-width="3.8" stroke-linecap="round"/>
+        <circle cx="41.5" cy="40.2" r="4.6" fill="#62D6B8"/>
+      </svg>
+      <span class="splash-title">Listua</span>
+    </div>
+    <div class="splash-sub">Sua lista, feita junto.</div>
+    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      const splash = document.getElementById('listua-splash');
+      if (!splash) return;
+      splash.style.opacity = '0';
+      setTimeout(function () { splash.remove(); }, 280);
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

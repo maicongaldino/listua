@@ -1,12 +1,12 @@
 {
-    "name": "listua_app",
-    "short_name": "listua_app",
+    "name": "Listua — Sua lista, feita junto.",
+    "short_name": "Listua",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0B1B2B",
+    "theme_color": "#0B1B2B",
+    "description": "Aplicativo de compras colaborativas em tempo real para famílias e grupos.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

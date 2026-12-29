@@ -300,12 +300,15 @@ class _ActiveListCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '${list.purchasedItems} de ${list.totalItems} itens comprados',
-                  style: Theme.of(context).textTheme.labelLarge,
+                Expanded(
+                  child: Text(
+                    '${list.purchasedItems} de ${list.totalItems} itens comprados',
+                    style: Theme.of(context).textTheme.labelLarge,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   '$pct%',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.progress),
