@@ -1,4 +1,4 @@
-name: CD - Publica em Homologação (Cloudflare e Supabase)
+name: CD - Publica Backend, Site e App em Homologação
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   publicar-homologacao:
-    name: Publicar Site e App PWA em Homologação
+    name: Publicar Backend (Northflank), Site e App PWA em Homologação
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: homologacao
@@ -32,6 +32,23 @@ jobs:
           if [[ -z "$SUPABASE_MIGRATOR_DB" ]]; then exit 0; fi
           command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
           psql "$SUPABASE_MIGRATOR_DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261229000001_initial_listua_schema.sql
+
+      - name: Publicar Backend (.NET 10) no Northflank
+        shell: bash
+        env:
+          NORTHFLANK_API_TOKEN: ${{ secrets.NORTHFLANK_API_TOKEN }}
+          NORTHFLANK_PROJECT_ID: ${{ secrets.NORTHFLANK_PROJECT_ID }}
+          NORTHFLANK_SERVICE_ID: ${{ secrets.NORTHFLANK_SERVICE_ID }}
+        run: |
+          if [[ -z "$NORTHFLANK_API_TOKEN" || -z "$NORTHFLANK_PROJECT_ID" || -z "$NORTHFLANK_SERVICE_ID" ]]; then
+            echo '::notice::Secrets do Northflank não configurados no Environment homologacao; deploy do backend ignorado.'
+            exit 0
+          fi
+          curl -fsS -X POST \
+            "https://api.northflank.com/v1/projects/${NORTHFLANK_PROJECT_ID}/services/${NORTHFLANK_SERVICE_ID}/build" \
+            -H "Authorization: Bearer ${NORTHFLANK_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "{\"branch\":\"${GITHUB_REF_NAME}\",\"commit\":\"${GITHUB_SHA}\"}"
 
       - uses: subosito/flutter-action@v2
         with:

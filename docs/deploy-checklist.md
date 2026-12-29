@@ -40,13 +40,14 @@ Este guia reúne, em ordem, os passos finais para colocar o **Listua** no ar em 
 2. No GitHub (`Settings → Environments`), crie os ambientes **`homologacao`** (branch `develop`) e **`producao`** (branch `master`) e cadastre:
    - **Variable:** `LISTUA_DEPLOY_HOMOLOGACAO` = `true` (em `homologacao`) e `LISTUA_DEPLOY_PRODUCAO` = `true` (em `producao`)
    - **Secrets:**
+     - `NORTHFLANK_API_TOKEN`, `NORTHFLANK_PROJECT_ID`, `NORTHFLANK_SERVICE_ID` *(deploy automático do Backend .NET 10)*
      - `CLOUDFLARE_API_TOKEN` (permissão *Cloudflare Pages: Edit*)
      - `CLOUDFLARE_ACCOUNT_ID`
      - `LISTUA_API_URL` (URL do Northflank, ex.: `https://api.listua.app`)
      - `SUPABASE_URL`
      - `SUPABASE_ANON_KEY`
      - `SUPABASE_MIGRATOR_DB` *(opcional — aplica migrations idempotentes automaticamente antes do deploy)*
-3. Os workflows **CD — Homologação** (`develop`) e **CD — Produção** (`master`) passam a publicar automaticamente com recibo SHA-256!
+3. Os workflows **CD - Publica Backend, Site e App em Homologação** (`develop`) e **CD - Publica Backend, Site e App em Produção** (`master`) passam a publicar toda a stack de uma vez!
 
 ---
 
