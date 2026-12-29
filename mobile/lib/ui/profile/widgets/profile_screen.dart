@@ -7,6 +7,22 @@ class ProfileScreen extends StatelessWidget {
 
   final ProfileViewModel viewModel;
 
+  void _showLegalDialog(BuildContext context, {required String title, required String body}) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(body)),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Entendi'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.atlantic;
@@ -61,7 +77,7 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   SwitchListTile(
                     title: const Text('Tema Escuro (Atlântico)'),
-                    subtitle: const Text('Desative para usar o tema claro suave'),
+                    subtitle: const Text('Desative para usar o tema claro em cinza suave'),
                     value: viewModel.isDark,
                     onChanged: viewModel.toggleDarkTheme,
                   ),
@@ -78,6 +94,56 @@ class ProfileScreen extends StatelessWidget {
                     subtitle: const Text('Avisar quando alguém marcar itens no mercado'),
                     value: prefs.notificationsEnabled,
                     onChanged: viewModel.toggleNotifications,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text('Privacidade & Legal (LGPD)', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 10),
+            Material(
+              color: p.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: p.borderSubtle),
+              ),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: Icon(Icons.privacy_tip_outlined, color: p.primary),
+                    title: const Text('Política de Privacidade'),
+                    subtitle: const Text('Coletamos apenas os dados necessários • Sem trackers'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _showLegalDialog(
+                      context,
+                      title: 'Política de Privacidade',
+                      body: 'O Listua segue o princípio da minimização da LGPD: coletamos apenas o necessário para sincronizar suas listas. Convidados por link não precisam criar conta e não executamos trackers publicitários.',
+                    ),
+                  ),
+                  Divider(height: 1, color: p.borderSubtle),
+                  ListTile(
+                    leading: Icon(Icons.description_outlined, color: p.primary),
+                    title: const Text('Termos de Serviço'),
+                    subtitle: const Text('Regras de uso e transparência de preços estimados'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _showLegalDialog(
+                      context,
+                      title: 'Termos de Serviço',
+                      body: 'Os preços estimados e orçamentos cadastrados têm caráter informativo e podem diferir do caixa dos estabelecimentos. Consulte a minuta completa em docs/legal/termos-de-servico.md.',
+                    ),
+                  ),
+                  Divider(height: 1, color: p.borderSubtle),
+                  ListTile(
+                    leading: Icon(Icons.delete_forever_outlined, color: p.danger),
+                    title: Text('Direitos LGPD & Excluir conta', style: TextStyle(color: p.danger)),
+                    subtitle: const Text('Exportar seus dados ou solicitar exclusão definitiva'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _showLegalDialog(
+                      context,
+                      title: 'Seus direitos na LGPD',
+                      body: 'Você tem direito de acessar, corrigir, exportar e excluir definitivamente sua conta e listas (Art. 18 da LGPD). A exclusão automática será conectada ao Supabase Auth na etapa de integração.',
+                    ),
                   ),
                 ],
               ),

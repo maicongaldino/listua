@@ -24,6 +24,7 @@ class AtlanticTheme {
       brightness: brightness,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: p.canvas,
+      focusColor: p.primary.withValues(alpha: 0.28),
       extensions: [p],
       appBarTheme: AppBarTheme(
         backgroundColor: p.canvas,

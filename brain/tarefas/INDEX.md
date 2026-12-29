@@ -5,3 +5,4 @@
 - [LISTUA-0003](LISTUA-0003.md) — Backend ASP.NET Core Minimal API com Clean Architecture (`em_andamento`)
 - [LISTUA-0004](LISTUA-0004.md) — Aplicativo Flutter Listua com experiência Atlântico (`planejada`)
 - [LISTUA-0005](LISTUA-0005.md) — Integração Supabase (Auth, PostgreSQL, Realtime, Storage) e deploy (`planejada`)
+- [LISTUA-0006](LISTUA-0006.md) — Conformidade LGPD, Termos Legais, Exclusão de Conta e Acessibilidade Completa (`em_andamento`)

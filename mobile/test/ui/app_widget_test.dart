@@ -26,6 +26,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tema Escuro (Atlântico)'), findsOneWidget);
+    expect(find.text('Privacidade & Legal (LGPD)'), findsOneWidget);
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
   });
