@@ -47,11 +47,11 @@ jobs:
             echo '::notice::Secrets do Northflank não configurados no Environment producao; deploy do backend ignorado.'
             exit 0
           fi
-          curl -fsS -X POST \
+          curl --fail-with-body -sS -X POST \
             "https://api.northflank.com/v1/projects/${NORTHFLANK_PROJECT_ID}/services/${NORTHFLANK_SERVICE_ID}/build" \
             -H "Authorization: Bearer ${NORTHFLANK_API_TOKEN}" \
             -H "Content-Type: application/json" \
-            -d "{\"branch\":\"${GITHUB_REF_NAME}\",\"commit\":\"${GITHUB_SHA}\"}"
+            -d "{\"branch\":\"${GITHUB_REF_NAME}\",\"sha\":\"${GITHUB_SHA}\"}"
 
       - uses: subosito/flutter-action@v2
         with:
