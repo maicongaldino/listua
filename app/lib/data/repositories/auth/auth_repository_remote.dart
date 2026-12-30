@@ -209,6 +209,248 @@ class AuthRepositoryRemote extends AuthRepository {
   @override
   Future<Result<AuthUser>> signInWithApple() => _launchOAuth('apple');
 
+  @override
+  Future<Result<AuthUser>> signInWithEmailPassword({
+    required String email,
+    required String password,
+  }) async {
+    _lastAuthError = null;
+    final normalized = email.trim().toLowerCase();
+    if (!_isValidEmail(normalized)) {
+      return Result.error(Exception('Informe um e-mail válido.'));
+    }
+    if (password.length < 6) {
+      return Result.error(Exception('A senha deve ter pelo menos 6 caracteres.'));
+    }
+
+    try {
+      final response = await _http.post(
+        Uri.parse('$_supabaseUrl/auth/v1/token?grant_type=password'),
+        headers: _supabaseHeaders,
+        body: jsonEncode({'email': normalized, 'password': password}),
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return Result.error(Exception(_parseSupabaseError(response.body, response.statusCode)));
+      }
+
+      final payload = jsonDecode(response.body) as Map<String, dynamic>;
+      final token = payload['access_token'] as String?;
+      final userJson = (payload['user'] as Map<String, dynamic>?) ?? const {};
+      if (token == null || token.isEmpty) {
+        return Result.error(Exception('Token de autenticação ausente no retorno do login.'));
+      }
+
+      final meta = (userJson['user_metadata'] as Map<String, dynamic>?) ?? const {};
+      final rawName =
+          (meta['display_name'] as String?) ??
+          (meta['full_name'] as String?) ??
+          (meta['name'] as String?) ??
+          normalized.split('@').first;
+      final displayName = rawName.trim().isEmpty ? 'Usuário' : rawName.trim();
+      final userId = userJson['id']?.toString() ?? 'usr-${normalized.hashCode.abs()}';
+
+      _accessToken = token;
+      _verifiedSupabaseUserId = userId;
+
+      final sync = await _api.upsertMyProfile(
+        displayName: displayName,
+        email: normalized,
+        authProvider: 'email_password',
+        acceptedTermsVersion: '1.0',
+      );
+      if (sync case Error(:final error)) {
+        _accessToken = null;
+        return Result.error(error);
+      }
+
+      _currentUser = AuthUser(
+        id: userId,
+        displayName: displayName,
+        email: normalized,
+        provider: AuthProviderType.emailOtp,
+      );
+      await _persistSession();
+      notifyListeners();
+      return Result.ok(_currentUser!);
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<void>> signUpWithEmailPassword({
+    required String displayName,
+    required String email,
+    required String password,
+  }) async {
+    _lastAuthError = null;
+    final trimmedName = displayName.trim();
+    if (trimmedName.length < 2) {
+      return Result.error(Exception('Escolha um apelido com pelo menos 2 letras.'));
+    }
+    final normalized = email.trim().toLowerCase();
+    if (!_isValidEmail(normalized)) {
+      return Result.error(Exception('Informe um e-mail válido.'));
+    }
+    if (password.length < 6) {
+      return Result.error(Exception('A senha deve ter pelo menos 6 caracteres.'));
+    }
+
+    try {
+      final signupUri = Uri.parse('$_supabaseUrl/auth/v1/signup').replace(
+        queryParameters: {
+          if (oauthRedirectUrl != null && oauthRedirectUrl!.isNotEmpty)
+            'redirect_to': oauthRedirectUrl!,
+        },
+      );
+      final response = await _http.post(
+        signupUri,
+        headers: _supabaseHeaders,
+        body: jsonEncode({
+          'email': normalized,
+          'password': password,
+          'data': {'display_name': trimmedName},
+        }),
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return Result.error(Exception(_parseSupabaseError(response.body, response.statusCode)));
+      }
+
+      final payload = jsonDecode(response.body);
+      if (payload is Map<String, dynamic>) {
+        final identities = payload['identities'];
+        if (identities is List && identities.isEmpty) {
+          return Result.error(
+            Exception('Este e-mail já possui uma conta cadastrada. Faça login com sua senha.'),
+          );
+        }
+      }
+      return const Result.ok(null);
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<AuthUser>> verifySignupCode({
+    required String email,
+    required String code,
+    required String displayName,
+  }) async {
+    _lastAuthError = null;
+    final normalized = email.trim().toLowerCase();
+    final digits = code.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 6 || digits.length > 10) {
+      return Result.error(Exception('Digite o código de confirmação enviado ao seu e-mail.'));
+    }
+
+    try {
+      http.Response response = await _http.post(
+        Uri.parse('$_supabaseUrl/auth/v1/verify'),
+        headers: _supabaseHeaders,
+        body: jsonEncode({'email': normalized, 'token': digits, 'type': 'signup'}),
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        response = await _http.post(
+          Uri.parse('$_supabaseUrl/auth/v1/verify'),
+          headers: _supabaseHeaders,
+          body: jsonEncode({'email': normalized, 'token': digits, 'type': 'email'}),
+        );
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return Result.error(Exception('Código inválido ou expirado.'));
+      }
+
+      final payload = jsonDecode(response.body) as Map<String, dynamic>;
+      final token = payload['access_token'] as String?;
+      final userJson = (payload['user'] as Map<String, dynamic>?) ?? const {};
+      if (token == null || token.isEmpty) {
+        return Result.error(Exception('Não foi possível ativar sua sessão após confirmar o código.'));
+      }
+
+      final trimmedName =
+          displayName.trim().length >= 2 ? displayName.trim() : normalized.split('@').first;
+      final userId = userJson['id']?.toString() ?? 'usr-${normalized.hashCode.abs()}';
+
+      _accessToken = token;
+      _verifiedSupabaseUserId = userId;
+
+      final sync = await _api.upsertMyProfile(
+        displayName: trimmedName,
+        email: normalized,
+        authProvider: 'email_password',
+        acceptedTermsVersion: '1.0',
+      );
+      if (sync case Error(:final error)) {
+        _accessToken = null;
+        return Result.error(error);
+      }
+
+      _currentUser = AuthUser(
+        id: userId,
+        displayName: trimmedName,
+        email: normalized,
+        provider: AuthProviderType.emailOtp,
+      );
+      await _persistSession();
+      notifyListeners();
+      return Result.ok(_currentUser!);
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  @override
+  Future<Result<void>> resendSignupCode(String email) async {
+    _lastAuthError = null;
+    final normalized = email.trim().toLowerCase();
+    if (!_isValidEmail(normalized)) {
+      return Result.error(Exception('Informe um e-mail válido.'));
+    }
+
+    try {
+      final response = await _http.post(
+        Uri.parse('$_supabaseUrl/auth/v1/resend'),
+        headers: _supabaseHeaders,
+        body: jsonEncode({'type': 'signup', 'email': normalized}),
+      );
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return const Result.ok(null);
+      }
+      return Result.error(Exception(_parseSupabaseError(response.body, response.statusCode)));
+    } on Exception catch (e) {
+      return Result.error(e);
+    }
+  }
+
+  String _parseSupabaseError(String rawBody, int statusCode) {
+    if (statusCode == 429) {
+      return 'Aguarde alguns segundos antes de tentar novamente.';
+    }
+    try {
+      final decoded = jsonDecode(rawBody);
+      if (decoded is Map<String, dynamic>) {
+        final code = (decoded['error_code'] ?? decoded['error'] ?? '').toString().toLowerCase();
+        final msg = (decoded['msg'] ?? decoded['message'] ?? decoded['error_description'] ?? '')
+            .toString()
+            .toLowerCase();
+        if (code.contains('invalid_credentials') || msg.contains('invalid login credentials')) {
+          return 'E-mail ou senha incorretos.';
+        }
+        if (code.contains('email_not_confirmed') || msg.contains('email not confirmed')) {
+          return 'Confirme seu e-mail com o código enviado antes de entrar.';
+        }
+        if (code.contains('user_already_exists') || msg.contains('already registered')) {
+          return 'Este e-mail já está cadastrado. Faça login com sua senha.';
+        }
+        if (code.contains('weak_password') || msg.contains('password')) {
+          return 'Escolha uma senha mais forte (mínimo 6 caracteres).';
+        }
+      }
+    } catch (_) {}
+    return 'Não foi possível concluir a autenticação (HTTP $statusCode).';
+  }
+
   Future<Result<AuthUser>> _launchOAuth(String provider) async {
     _lastAuthError = null;
     final providerEnabled = await _isExternalProviderEnabled(provider);

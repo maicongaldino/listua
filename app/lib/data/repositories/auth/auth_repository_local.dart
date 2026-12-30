@@ -37,6 +37,74 @@ class AuthRepositoryLocal extends AuthRepository {
   }
 
   @override
+  Future<Result<AuthUser>> signInWithEmailPassword({
+    required String email,
+    required String password,
+  }) async {
+    final normalized = email.trim().toLowerCase();
+    if (!normalized.contains('@') || !normalized.contains('.')) {
+      return Result.error(Exception('Informe um e-mail válido.'));
+    }
+    if (password.length < 6) {
+      return Result.error(Exception('A senha deve ter pelo menos 6 caracteres.'));
+    }
+    _currentUser = AuthUser(
+      id: 'local-email-${normalized.hashCode.abs()}',
+      displayName: normalized.split('@').first,
+      email: normalized,
+      provider: AuthProviderType.emailOtp,
+    );
+    notifyListeners();
+    return Result.ok(_currentUser!);
+  }
+
+  @override
+  Future<Result<void>> signUpWithEmailPassword({
+    required String displayName,
+    required String email,
+    required String password,
+  }) async {
+    final trimmed = displayName.trim();
+    if (trimmed.length < 2) {
+      return Result.error(Exception('Escolha um apelido com pelo menos 2 letras.'));
+    }
+    final normalized = email.trim().toLowerCase();
+    if (!normalized.contains('@') || !normalized.contains('.')) {
+      return Result.error(Exception('Informe um e-mail válido.'));
+    }
+    if (password.length < 6) {
+      return Result.error(Exception('A senha deve ter pelo menos 6 caracteres.'));
+    }
+    _pendingEmail = normalized;
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<AuthUser>> verifySignupCode({
+    required String email,
+    required String code,
+    required String displayName,
+  }) async {
+    final digits = code.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 6 || digits.length > 10) {
+      return Result.error(Exception('Digite o código de confirmação enviado ao seu e-mail.'));
+    }
+    final normalized = email.trim().toLowerCase();
+    final trimmed = displayName.trim().isEmpty ? normalized.split('@').first : displayName.trim();
+    _currentUser = AuthUser(
+      id: 'local-signup-${DateTime.now().microsecondsSinceEpoch}',
+      displayName: trimmed,
+      email: normalized,
+      provider: AuthProviderType.emailOtp,
+    );
+    notifyListeners();
+    return Result.ok(_currentUser!);
+  }
+
+  @override
+  Future<Result<void>> resendSignupCode(String email) => requestEmailOtp(email);
+
+  @override
   Future<Result<void>> requestEmailOtp(String email) async {
     final normalized = email.trim().toLowerCase();
     if (!normalized.contains('@') || !normalized.contains('.')) {

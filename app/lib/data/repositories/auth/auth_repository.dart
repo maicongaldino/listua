@@ -11,6 +11,21 @@ abstract class AuthRepository extends ChangeNotifier {
 
   Future<Result<AuthUser>> signInWithGoogle();
   Future<Result<AuthUser>> signInWithApple();
+  Future<Result<AuthUser>> signInWithEmailPassword({
+    required String email,
+    required String password,
+  });
+  Future<Result<void>> signUpWithEmailPassword({
+    required String displayName,
+    required String email,
+    required String password,
+  });
+  Future<Result<AuthUser>> verifySignupCode({
+    required String email,
+    required String code,
+    required String displayName,
+  });
+  Future<Result<void>> resendSignupCode(String email);
   Future<Result<void>> requestEmailOtp(String email);
   Future<Result<bool>> verifyEmailOtp({required String email, required String code});
   Future<Result<AuthUser>> completeEmailProfile({

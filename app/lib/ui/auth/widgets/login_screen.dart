@@ -16,14 +16,17 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
-  final _otpCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
   final _nicknameCtrl = TextEditingController();
+  final _codeCtrl = TextEditingController();
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
     _emailCtrl.dispose();
-    _otpCtrl.dispose();
+    _passwordCtrl.dispose();
     _nicknameCtrl.dispose();
+    _codeCtrl.dispose();
     super.dispose();
   }
 
@@ -83,11 +86,26 @@ class _LoginScreenState extends State<LoginScreen> {
                             vm,
                             isApplePlatform,
                           ),
-                          LoginStep.enterEmail => _buildEnterEmail(context, vm),
-                          LoginStep.verifyOtp => _buildVerifyOtp(context, vm),
-                          LoginStep.completeNickname => _buildCompleteNickname(context, vm),
+                          LoginStep.signInPassword => _buildSignInPassword(context, vm),
+                          LoginStep.signUp => _buildSignUp(context, vm),
+                          LoginStep.verifySignupCode => _buildVerifySignupCode(context, vm),
                         },
                       ),
+                      if (vm.infoMessage != null) ...[
+                        const SizedBox(height: 12),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            vm.infoMessage!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: p.progress,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                       if (vm.errorMessage != null) ...[
                         const SizedBox(height: 12),
                         Semantics(
@@ -165,19 +183,19 @@ class _LoginScreenState extends State<LoginScreen> {
         Text('Entrar no Listua', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
         Text(
-          'Sem formulários longos — apenas o necessário para sincronizar suas listas.',
+          'Acesse com sua conta Google ou use e-mail e senha para sincronizar suas listas.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 20),
         FilledButton.icon(
-          onPressed: vm.signInGoogle.execute,
+          onPressed: vm.signInGoogle.running ? null : vm.signInGoogle.execute,
           icon: const Icon(Icons.g_mobiledata_rounded, size: 26),
           label: const Text('Continuar com Google'),
         ),
         if (isApplePlatform) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            onPressed: vm.signInApple.execute,
+            onPressed: vm.signInApple.running ? null : vm.signInApple.execute,
             icon: const Icon(Icons.apple_rounded, size: 22),
             label: const Text('Continuar com Apple'),
           ),
@@ -195,84 +213,77 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 16),
         OutlinedButton.icon(
-          onPressed: () => vm.goToStep(LoginStep.enterEmail),
+          onPressed: () => vm.goToStep(LoginStep.signInPassword),
           icon: const Icon(Icons.mail_outline_rounded, size: 20),
-          label: const Text('Entrar com e-mail'),
+          label: const Text('Entrar com e-mail e senha'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () => vm.goToStep(LoginStep.signUp),
+          child: const Text('Não tem conta? Criar conta'),
         ),
       ],
     );
   }
 
-  Widget _buildEnterEmail(BuildContext context, LoginViewModel vm) {
+  Widget _buildSignInPassword(BuildContext context, LoginViewModel vm) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Entrar com e-mail', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
         Text(
-          'Enviaremos um link de acesso e um código — sem senha para lembrar.',
+          'Informe seu e-mail e senha cadastrados no Listua.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _emailCtrl,
           keyboardType: TextInputType.emailAddress,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => vm.requestOtp.execute(_emailCtrl.text),
+          textInputAction: TextInputAction.next,
           decoration: const InputDecoration(labelText: 'Seu e-mail', hintText: 'voce@exemplo.com'),
         ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: vm.requestOtp.running ? null : () => vm.requestOtp.execute(_emailCtrl.text),
-          child: const Text('Enviar link de acesso'),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: () => vm.goToStep(LoginStep.chooseMethod),
-          child: const Text('Voltar'),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildVerifyOtp(BuildContext context, LoginViewModel vm) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Verifique seu e-mail', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 6),
-        Text(
-          'Enviamos um e-mail para ${vm.email}. Clique no botão do e-mail para entrar automaticamente — ou digite o código de acesso abaixo.',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         TextField(
-          controller: _otpCtrl,
-          keyboardType: TextInputType.number,
-          maxLength: 10,
+          controller: _passwordCtrl,
+          obscureText: _obscurePassword,
           textInputAction: TextInputAction.done,
-          onSubmitted: (_) => vm.verifyOtp.execute(_otpCtrl.text),
-          decoration: const InputDecoration(
-            labelText: 'Código de acesso',
-            hintText: 'Ex.: 16052170',
+          onSubmitted: (_) => vm.signInPassword.execute((
+            email: _emailCtrl.text,
+            password: _passwordCtrl.text,
+          )),
+          decoration: InputDecoration(
+            labelText: 'Sua senha',
+            suffixIcon: IconButton(
+              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+              icon: Icon(
+                _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+              ),
+              tooltip: _obscurePassword ? 'Mostrar senha' : 'Ocultar senha',
+            ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         FilledButton(
-          onPressed: vm.verifyOtp.running ? null : () => vm.verifyOtp.execute(_otpCtrl.text),
-          child: const Text('Confirmar código'),
+          onPressed: vm.signInPassword.running
+              ? null
+              : () => vm.signInPassword.execute((
+                  email: _emailCtrl.text,
+                  password: _passwordCtrl.text,
+                )),
+          child: const Text('Entrar'),
         ),
         const SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             TextButton(
-              onPressed: () => vm.goToStep(LoginStep.enterEmail),
-              child: const Text('Trocar e-mail'),
+              onPressed: () => vm.goToStep(LoginStep.chooseMethod),
+              child: const Text('Voltar'),
             ),
             TextButton(
-              onPressed: vm.requestOtp.running ? null : () => vm.requestOtp.execute(vm.email),
-              child: const Text('Reenviar e-mail'),
+              onPressed: () => vm.goToStep(LoginStep.signUp),
+              child: const Text('Criar conta'),
             ),
           ],
         ),
@@ -280,31 +291,126 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildCompleteNickname(BuildContext context, LoginViewModel vm) {
+  Widget _buildSignUp(BuildContext context, LoginViewModel vm) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Como sua família te chama?', style: Theme.of(context).textTheme.titleLarge),
+        Text('Criar conta', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
         Text(
-          'Esse apelido aparece quando você marca itens nas listas compartilhadas.',
+          'Enviaremos um código de confirmação para validar seu e-mail.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _nicknameCtrl,
           textCapitalization: TextCapitalization.words,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => vm.completeNickname.execute(_nicknameCtrl.text),
+          textInputAction: TextInputAction.next,
           decoration: const InputDecoration(
             labelText: 'Seu apelido',
             hintText: 'Ex.: Maicon, Ana, Mãe',
           ),
         ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _emailCtrl,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(labelText: 'Seu e-mail', hintText: 'voce@exemplo.com'),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _passwordCtrl,
+          obscureText: _obscurePassword,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => vm.signUp.execute((
+            displayName: _nicknameCtrl.text,
+            email: _emailCtrl.text,
+            password: _passwordCtrl.text,
+          )),
+          decoration: InputDecoration(
+            labelText: 'Crie uma senha',
+            hintText: 'Mínimo 6 caracteres',
+            suffixIcon: IconButton(
+              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+              icon: Icon(
+                _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+              ),
+              tooltip: _obscurePassword ? 'Mostrar senha' : 'Ocultar senha',
+            ),
+          ),
+        ),
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: () => vm.completeNickname.execute(_nicknameCtrl.text),
-          child: const Text('Começar no Listua'),
+          onPressed: vm.signUp.running
+              ? null
+              : () => vm.signUp.execute((
+                  displayName: _nicknameCtrl.text,
+                  email: _emailCtrl.text,
+                  password: _passwordCtrl.text,
+                )),
+          child: const Text('Criar conta e enviar código'),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            TextButton(
+              onPressed: () => vm.goToStep(LoginStep.chooseMethod),
+              child: const Text('Voltar'),
+            ),
+            TextButton(
+              onPressed: () => vm.goToStep(LoginStep.signInPassword),
+              child: const Text('Já tenho conta'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVerifySignupCode(BuildContext context, LoginViewModel vm) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Confirme seu e-mail', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 6),
+        Text(
+          'Enviamos um código de confirmação para ${vm.email}. Digite o código abaixo (ou clique no botão do e-mail) para ativar sua conta.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _codeCtrl,
+          keyboardType: TextInputType.number,
+          maxLength: 10,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => vm.verifySignupCode.execute(_codeCtrl.text),
+          decoration: const InputDecoration(
+            labelText: 'Código de confirmação',
+            hintText: 'Ex.: 16052170',
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: vm.verifySignupCode.running
+              ? null
+              : () => vm.verifySignupCode.execute(_codeCtrl.text),
+          child: const Text('Confirmar e entrar'),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            TextButton(
+              onPressed: () => vm.goToStep(LoginStep.signInPassword),
+              child: const Text('Voltar ao login'),
+            ),
+            TextButton(
+              onPressed: vm.resendCode.running ? null : vm.resendCode.execute,
+              child: const Text('Reenviar código'),
+            ),
+          ],
         ),
       ],
     );

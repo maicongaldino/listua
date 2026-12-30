@@ -15,23 +15,39 @@ void main() {
       vm.dispose();
     });
 
-    test('deve completar fluxo completo de E-mail + código OTP 6 dígitos + apelido', () async {
+    test('deve autenticar com e-mail e senha', () async {
       final authRepo = AuthRepositoryLocal();
       final vm = LoginViewModel(authRepository: authRepo);
 
-      await vm.requestOtp.execute('ana@exemplo.com');
-      expect(vm.step, LoginStep.verifyOtp);
-
-      // Código inválido deve manter no passo verifyOtp com erro
-      await vm.verifyOtp.execute('123');
-      expect(vm.step, LoginStep.verifyOtp);
+      await vm.signInPassword.execute((email: 'ana@exemplo.com', password: '123'));
+      expect(authRepo.isAuthenticated, isFalse);
       expect(vm.errorMessage, isNotNull);
 
-      // Código válido de 6 dígitos avança para apelido
-      await vm.verifyOtp.execute('482910');
-      expect(vm.step, LoginStep.completeNickname);
+      await vm.signInPassword.execute((email: 'ana@exemplo.com', password: 'segredo123'));
+      expect(authRepo.isAuthenticated, isTrue);
+      expect(authRepo.currentUser?.email, 'ana@exemplo.com');
 
-      await vm.completeNickname.execute('Ana');
+      vm.dispose();
+    });
+
+    test('deve criar conta com e-mail + senha e confirmar com código de 8 dígitos', () async {
+      final authRepo = AuthRepositoryLocal();
+      final vm = LoginViewModel(authRepository: authRepo);
+
+      await vm.signUp.execute((
+        displayName: 'Ana',
+        email: 'ana@exemplo.com',
+        password: 'segredo123',
+      ));
+      expect(vm.step, LoginStep.verifySignupCode);
+
+      // Código inválido deve manter no passo verifySignupCode com erro
+      await vm.verifySignupCode.execute('123');
+      expect(vm.step, LoginStep.verifySignupCode);
+      expect(vm.errorMessage, isNotNull);
+
+      // Código válido de 8 dígitos ativa a conta e autentica
+      await vm.verifySignupCode.execute('16052170');
       expect(authRepo.isAuthenticated, isTrue);
       expect(authRepo.currentUser?.displayName, 'Ana');
       expect(authRepo.currentUser?.email, 'ana@exemplo.com');

@@ -19,7 +19,8 @@ void main() {
     // Tela de Login Atlântico
     expect(find.text('Entrar no Listua'), findsOneWidget);
     expect(find.text('Continuar com Google'), findsOneWidget);
-    expect(find.text('Entrar com e-mail'), findsOneWidget);
+    expect(find.text('Entrar com e-mail e senha'), findsOneWidget);
+    expect(find.text('Não tem conta? Criar conta'), findsOneWidget);
 
     // Login em 1 toque com Google
     await tester.tap(find.text('Continuar com Google'));
