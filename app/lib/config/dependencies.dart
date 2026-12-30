@@ -12,6 +12,7 @@ import '../data/services/local_shopping_data_service.dart';
 import '../data/services/local_storage_service.dart';
 import '../data/services/supabase_realtime_service.dart';
 import '../domain/models/user_profile.dart';
+import '../utils/web_browser_launcher.dart';
 import 'environment.dart';
 
 /// Container de injeção de dependências por ambiente (padrão `config/dependencies.dart` do Flutter).
@@ -68,6 +69,7 @@ class AppDependencies {
         supabaseAnonKey: environment.supabaseAnonKey,
         apiClient: apiClient,
         storage: storage,
+        onLaunchOAuthUrl: kIsWeb ? launchExternalUrl : null,
         oauthRedirectUrl: kIsWeb ? Uri.base.origin : null,
         initialUser: initialUser,
       );
@@ -103,8 +105,14 @@ class AppDependencies {
 
     final auth = authRepository;
     if (auth is AuthRepositoryRemote) {
-      if (kIsWeb && Uri.base.fragment.contains('access_token=')) {
+      final hasAuthCallback =
+          kIsWeb &&
+          (Uri.base.fragment.contains('access_token=') ||
+              Uri.base.fragment.contains('error=') ||
+              Uri.base.queryParameters.containsKey('error'));
+      if (hasAuthCallback) {
         await auth.completeOAuthCallback(Uri.base);
+        clearUrlAuthFragment();
       } else {
         await auth.restoreSession();
       }

@@ -44,9 +44,19 @@ class AuthRepositoryRemote extends AuthRepository {
   AuthUser? _currentUser;
   String? _accessToken;
   String? _verifiedSupabaseUserId;
+  String? _lastAuthError;
 
   @override
   AuthUser? get currentUser => _currentUser;
+
+  @override
+  String? get lastAuthError => _lastAuthError;
+
+  /// Registra erro amigável de retorno OAuth/Magic Link para exibição na tela de login.
+  void setAuthError(String? message) {
+    _lastAuthError = message;
+    notifyListeners();
+  }
 
   /// Token JWT retornado pelo Supabase Auth para autenticar chamadas à `Listua.API`.
   String? get accessToken => _accessToken;
@@ -99,7 +109,7 @@ class AuthRepositoryRemote extends AuthRepository {
     );
   }
 
-  /// Conclui o retorno OAuth (fragmento `#access_token=...` do Supabase no PWA/Mobile).
+  /// Conclui o retorno OAuth ou Magic Link (fragmento `#access_token=...` do Supabase no PWA/Mobile).
   Future<Result<AuthUser>> completeOAuthCallback(
     Uri callbackUri, {
     AuthProviderType provider = AuthProviderType.google,
@@ -107,10 +117,29 @@ class AuthRepositoryRemote extends AuthRepository {
     final fragmentParams = callbackUri.fragment.isNotEmpty
         ? Uri.splitQueryString(callbackUri.fragment)
         : const <String, String>{};
+    final callbackError =
+        fragmentParams['error_description'] ??
+        callbackUri.queryParameters['error_description'] ??
+        fragmentParams['error'] ??
+        callbackUri.queryParameters['error'];
+    if (callbackError != null && callbackError.isNotEmpty) {
+      final friendly = _friendlyCallbackError(callbackError);
+      _lastAuthError = friendly;
+      notifyListeners();
+      return Result.error(Exception(friendly));
+    }
+
     final token = fragmentParams['access_token'] ?? callbackUri.queryParameters['access_token'];
     if (token == null || token.isEmpty) {
-      return Result.error(Exception('Token de autenticação OAuth ausente no retorno.'));
+      return Result.error(Exception('Token de autenticação ausente no retorno.'));
     }
+
+    final callbackType = (fragmentParams['type'] ?? callbackUri.queryParameters['type'] ?? '')
+        .toLowerCase();
+    final resolvedProvider =
+        (callbackType == 'magiclink' || callbackType == 'signup' || callbackType == 'email')
+        ? AuthProviderType.emailOtp
+        : provider;
 
     try {
       final userResp = await _http.get(
@@ -118,7 +147,9 @@ class AuthRepositoryRemote extends AuthRepository {
         headers: {..._supabaseHeaders, 'Authorization': 'Bearer $token'},
       );
       if (userResp.statusCode < 200 || userResp.statusCode >= 300) {
-        return Result.error(Exception('Não foi possível validar o usuário OAuth no Supabase.'));
+        _lastAuthError = 'Não foi possível validar sua sessão no Supabase. Tente entrar novamente.';
+        notifyListeners();
+        return Result.error(Exception(_lastAuthError));
       }
 
       final payload = jsonDecode(userResp.body) as Map<String, dynamic>;
@@ -139,25 +170,32 @@ class AuthRepositoryRemote extends AuthRepository {
       final sync = await _api.upsertMyProfile(
         displayName: displayName,
         email: email,
-        authProvider: provider.name,
+        authProvider: resolvedProvider.name,
         avatarUrl: avatarUrl,
         acceptedTermsVersion: '1.0',
       );
       if (sync case Error(:final error)) {
+        _accessToken = null;
+        _lastAuthError =
+            'Login confirmado no e-mail, mas a API Listua não aceitou o token ainda. Tente novamente em instantes.';
+        notifyListeners();
         return Result.error(error);
       }
 
+      _lastAuthError = null;
       _currentUser = AuthUser(
         id: userId,
         displayName: displayName,
         email: email,
         avatarUrl: avatarUrl,
-        provider: provider,
+        provider: resolvedProvider,
       );
       await _persistSession();
       notifyListeners();
       return Result.ok(_currentUser!);
     } on Exception catch (e) {
+      _lastAuthError = 'Falha ao concluir login: ${e.toString().replaceFirst('Exception: ', '')}';
+      notifyListeners();
       return Result.error(e);
     }
   }
@@ -169,6 +207,17 @@ class AuthRepositoryRemote extends AuthRepository {
   Future<Result<AuthUser>> signInWithApple() => _launchOAuth('apple');
 
   Future<Result<AuthUser>> _launchOAuth(String provider) async {
+    _lastAuthError = null;
+    final providerEnabled = await _isExternalProviderEnabled(provider);
+    if (providerEnabled == false) {
+      final label = provider == 'google' ? 'Google' : 'Apple';
+      return Result.error(
+        Exception(
+          'Login com $label ainda não está ativado neste ambiente. Use "Entrar com e-mail" para acessar agora.',
+        ),
+      );
+    }
+
     final uri = buildOAuthAuthorizeUri(provider);
     final launcher = _onLaunchOAuthUrl;
     if (launcher == null) {
@@ -178,23 +227,68 @@ class AuthRepositoryRemote extends AuthRepository {
     return Result.error(Exception('Redirecionando para login seguro com $provider...'));
   }
 
+  Future<bool?> _isExternalProviderEnabled(String provider) async {
+    try {
+      final resp = await _http.get(
+        Uri.parse('$_supabaseUrl/auth/v1/settings'),
+        headers: _supabaseHeaders,
+      );
+      if (resp.statusCode < 200 || resp.statusCode >= 300) return null;
+      final payload = jsonDecode(resp.body);
+      if (payload is Map<String, dynamic>) {
+        final external = payload['external'];
+        if (external is Map<String, dynamic> && external[provider] is bool) {
+          return external[provider] as bool;
+        }
+      }
+    } catch (_) {
+      // Se /settings não responder ou estiver bloqueado, segue o fluxo padrão.
+    }
+    return null;
+  }
+
+  String _friendlyCallbackError(String raw) {
+    final lower = raw.toLowerCase();
+    if (lower.contains('expired') || lower.contains('otp_expired')) {
+      return 'O link de acesso expirou ou já foi usado. Solicite um novo e-mail.';
+    }
+    if (lower.contains('not enabled') || lower.contains('unsupported provider')) {
+      return 'Este provedor de login ainda não está ativado no Supabase. Use "Entrar com e-mail".';
+    }
+    return 'Não foi possível concluir o login ($raw).';
+  }
+
   @override
   Future<Result<void>> requestEmailOtp(String email) async {
+    _lastAuthError = null;
     final normalized = email.trim().toLowerCase();
     if (!_isValidEmail(normalized)) {
       return Result.error(Exception('Informe um e-mail válido.'));
     }
 
     try {
+      final otpUri = Uri.parse('$_supabaseUrl/auth/v1/otp').replace(
+        queryParameters: {
+          if (oauthRedirectUrl != null && oauthRedirectUrl!.isNotEmpty)
+            'redirect_to': oauthRedirectUrl!,
+        },
+      );
       final response = await _http.post(
-        Uri.parse('$_supabaseUrl/auth/v1/otp'),
+        otpUri,
         headers: _supabaseHeaders,
         body: jsonEncode({'email': normalized, 'create_user': true}),
       );
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return const Result.ok(null);
       }
-      return Result.error(Exception('Falha ao enviar código OTP (HTTP ${response.statusCode}).'));
+      if (response.statusCode == 429) {
+        return Result.error(
+          Exception('Aguarde alguns segundos antes de solicitar outro e-mail de acesso.'),
+        );
+      }
+      return Result.error(
+        Exception('Falha ao enviar e-mail de acesso (HTTP ${response.statusCode}).'),
+      );
     } on Exception catch (e) {
       return Result.error(e);
     }

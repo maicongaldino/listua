@@ -33,6 +33,30 @@
       : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
   }
 
+  function getAppBaseUrl() {
+    const host = (window.location && window.location.hostname || '').toLowerCase();
+    if (host.endsWith('.listua-web.pages.dev')) {
+      const prefix = host.slice(0, -'.listua-web.pages.dev'.length);
+      return 'https://' + prefix + '.listua-app.pages.dev';
+    }
+    if (host === 'listua-web.pages.dev') {
+      return 'https://listua-app.pages.dev';
+    }
+    return 'https://app.listua.app';
+  }
+
+  function applyAppLinks() {
+    const baseUrl = getAppBaseUrl();
+    document.querySelectorAll('a[data-listua-app-link]').forEach(function (anchor) {
+      const suffix = anchor.getAttribute('data-listua-app-path') || '';
+      anchor.setAttribute('href', baseUrl + suffix);
+    });
+  }
+
+  window.ListuaUrls = {
+    getAppBaseUrl: getAppBaseUrl
+  };
+
   window.ListuaTheme = {
     toggle: function () {
       const current = document.documentElement.getAttribute('data-theme') || 'dark';
@@ -44,6 +68,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     applyTheme(getSavedTheme());
+    applyAppLinks();
     const btn = document.getElementById('theme-toggle');
     if (btn) {
       btn.addEventListener('click', window.ListuaTheme.toggle);

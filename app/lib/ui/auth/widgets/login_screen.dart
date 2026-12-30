@@ -197,7 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
         OutlinedButton.icon(
           onPressed: () => vm.goToStep(LoginStep.enterEmail),
           icon: const Icon(Icons.mail_outline_rounded, size: 20),
-          label: const Text('Entrar com e-mail (código)'),
+          label: const Text('Entrar com e-mail'),
         ),
       ],
     );
@@ -210,7 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Text('Entrar com e-mail', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
         Text(
-          'Enviaremos um código de 6 dígitos — sem senha para lembrar.',
+          'Enviaremos um link de acesso (ou código de 6 dígitos) — sem senha para lembrar.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 16),
@@ -223,8 +223,8 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: () => vm.requestOtp.execute(_emailCtrl.text),
-          child: const Text('Enviar código de 6 dígitos'),
+          onPressed: vm.requestOtp.running ? null : () => vm.requestOtp.execute(_emailCtrl.text),
+          child: const Text('Enviar link de acesso'),
         ),
         const SizedBox(height: 8),
         TextButton(
@@ -239,10 +239,10 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Digite o código', style: Theme.of(context).textTheme.titleLarge),
+        Text('Verifique seu e-mail', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
         Text(
-          'Enviamos um código de 6 dígitos para ${vm.email}.',
+          'Enviamos um e-mail para ${vm.email}. Clique no link do e-mail para entrar automaticamente — ou, se recebeu um código de 6 dígitos, digite abaixo.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 16),
@@ -252,17 +252,29 @@ class _LoginScreenState extends State<LoginScreen> {
           maxLength: 6,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => vm.verifyOtp.execute(_otpCtrl.text),
-          decoration: const InputDecoration(labelText: 'Código de 6 dígitos', hintText: '000000'),
+          decoration: const InputDecoration(
+            labelText: 'Código de 6 dígitos (opcional)',
+            hintText: '000000',
+          ),
         ),
         const SizedBox(height: 12),
         FilledButton(
-          onPressed: () => vm.verifyOtp.execute(_otpCtrl.text),
+          onPressed: vm.verifyOtp.running ? null : () => vm.verifyOtp.execute(_otpCtrl.text),
           child: const Text('Confirmar código'),
         ),
         const SizedBox(height: 8),
-        TextButton(
-          onPressed: () => vm.goToStep(LoginStep.enterEmail),
-          child: const Text('Trocar e-mail'),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            TextButton(
+              onPressed: () => vm.goToStep(LoginStep.enterEmail),
+              child: const Text('Trocar e-mail'),
+            ),
+            TextButton(
+              onPressed: vm.requestOtp.running ? null : () => vm.requestOtp.execute(vm.email),
+              child: const Text('Reenviar e-mail'),
+            ),
+          ],
         ),
       ],
     );

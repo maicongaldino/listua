@@ -7,6 +7,7 @@ import '../../../utils/result.dart';
 abstract class AuthRepository extends ChangeNotifier {
   AuthUser? get currentUser;
   bool get isAuthenticated => currentUser != null;
+  String? get lastAuthError => null;
 
   Future<Result<AuthUser>> signInWithGoogle();
   Future<Result<AuthUser>> signInWithApple();

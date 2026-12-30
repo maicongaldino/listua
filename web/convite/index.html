@@ -103,8 +103,12 @@
       const rawCode = (params.get('code') || (pathMatch && pathMatch[1]) || 'LST-8A4F2C').toUpperCase();
       const safeCode = rawCode.replace(/[^A-Z0-9_-]/g, '') || 'LST-8A4F2C';
 
+      const appBaseUrl = (window.ListuaUrls && window.ListuaUrls.getAppBaseUrl)
+        ? window.ListuaUrls.getAppBaseUrl()
+        : 'https://app.listua.app';
+
       document.getElementById('invite-code').textContent = safeCode;
-      document.getElementById('web-app-btn').setAttribute('href', 'https://app.listua.app/?convite=' + safeCode);
+      document.getElementById('web-app-btn').setAttribute('href', appBaseUrl + '/?convite=' + safeCode);
       document.getElementById('deep-link-btn').setAttribute('href', 'listua://convite/' + safeCode);
 
       let guestName = '';

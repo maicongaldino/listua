@@ -9,11 +9,12 @@ enum LoginStep { chooseMethod, enterEmail, verifyOtp, completeNickname }
 
 class LoginViewModel extends ChangeNotifier {
   LoginViewModel({required AuthRepository authRepository}) : _authRepository = authRepository {
-    signInGoogle = Command0<AuthUser>(_authRepository.signInWithGoogle);
-    signInApple = Command0<AuthUser>(_authRepository.signInWithApple);
+    signInGoogle = Command0<AuthUser>(_signInGoogle);
+    signInApple = Command0<AuthUser>(_signInApple);
     requestOtp = Command1<void, String>(_requestOtp);
     verifyOtp = Command1<bool, String>(_verifyOtp);
     completeNickname = Command1<AuthUser, String>(_completeNickname);
+    _authRepository.addListener(_onAuthChanged);
   }
 
   final AuthRepository _authRepository;
@@ -30,12 +31,34 @@ class LoginViewModel extends ChangeNotifier {
 
   LoginStep get step => _step;
   String get email => _email;
-  String? get errorMessage => _errorMessage;
+  String? get errorMessage => _errorMessage ?? _authRepository.lastAuthError;
+
+  void _onAuthChanged() => notifyListeners();
 
   void goToStep(LoginStep next) {
     _errorMessage = null;
     _step = next;
     notifyListeners();
+  }
+
+  Future<Result<AuthUser>> _signInGoogle() async {
+    _errorMessage = null;
+    final res = await _authRepository.signInWithGoogle();
+    if (res case Error(:final error)) {
+      _errorMessage = error.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+    }
+    return res;
+  }
+
+  Future<Result<AuthUser>> _signInApple() async {
+    _errorMessage = null;
+    final res = await _authRepository.signInWithApple();
+    if (res case Error(:final error)) {
+      _errorMessage = error.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+    }
+    return res;
   }
 
   Future<Result<void>> _requestOtp(String rawEmail) async {
@@ -79,6 +102,7 @@ class LoginViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _authRepository.removeListener(_onAuthChanged);
     signInGoogle.dispose();
     signInApple.dispose();
     requestOtp.dispose();
