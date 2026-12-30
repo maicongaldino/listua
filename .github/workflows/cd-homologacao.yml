@@ -44,11 +44,21 @@ jobs:
             echo '::notice::Secrets do Northflank não configurados no Environment homologacao; deploy do backend ignorado.'
             exit 0
           fi
-          curl --fail-with-body -sS -X POST \
+          response=$(curl -sS -w "\n%{http_code}" -X POST \
             "https://api.northflank.com/v1/projects/${NORTHFLANK_PROJECT_ID}/services/${NORTHFLANK_SERVICE_ID}/build" \
             -H "Authorization: Bearer ${NORTHFLANK_API_TOKEN}" \
             -H "Content-Type: application/json" \
-            -d "{\"sha\":\"${GITHUB_SHA}\"}"
+            -d "{\"sha\":\"${GITHUB_SHA}\"}")
+          http_code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | sed '$d')
+          if [[ "$http_code" -ge 200 && "$http_code" -lt 300 ]]; then
+            echo "Build disparado no Northflank (HTTP ${http_code})."
+          elif [[ "$http_code" -eq 409 ]]; then
+            echo "::notice::Build já em andamento no Northflank (HTTP 409): ${body}"
+          else
+            echo "Erro ao disparar build no Northflank (HTTP ${http_code}): ${body}" >&2
+            exit 1
+          fi
 
       - uses: subosito/flutter-action@v2
         with:
