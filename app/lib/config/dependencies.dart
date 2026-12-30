@@ -21,11 +21,16 @@ class AppDependencies {
     required this.authRepository,
     required this.shoppingListRepository,
     required this.preferencesRepository,
+    this.initialUri,
   });
 
   /// Decide automaticamente entre modo remoto (quando `--dart-define=LISTUA_API_URL` está definido)
   /// e modo local/offline para desenvolvimento e testes rápidos.
-  factory AppDependencies.fromEnvironment({AppEnvironment? environment, AuthUser? initialUser}) {
+  factory AppDependencies.fromEnvironment({
+    AppEnvironment? environment,
+    AuthUser? initialUser,
+    Uri? initialUri,
+  }) {
     final env = environment ?? AppEnvironment.fromDartDefine();
     if (!env.isRemoteEnabled) {
       return AppDependencies.local(
@@ -37,6 +42,7 @@ class AppDependencies {
       environment: env,
       initialUser: initialUser,
       storage: SharedPreferencesStorageService(),
+      initialUri: initialUri,
     );
   }
 
@@ -53,6 +59,7 @@ class AppDependencies {
     required AppEnvironment environment,
     AuthUser? initialUser,
     LocalStorageService? storage,
+    Uri? initialUri,
   }) {
     AuthRepositoryRemote? remoteAuth;
     final apiClient = ListuaApiClient(
@@ -92,26 +99,29 @@ class AppDependencies {
       authRepository: authRepository,
       shoppingListRepository: shoppingListRepository,
       preferencesRepository: PreferencesRepositoryLocal(storage: storage),
+      initialUri: initialUri,
     );
   }
 
   final AuthRepository authRepository;
   final ShoppingListRepository shoppingListRepository;
   final PreferencesRepository preferencesRepository;
+  final Uri? initialUri;
 
   /// Restaura preferências (tema/movimento) e sessão autenticada ao iniciar o app/PWA.
   Future<void> initialize() async {
+    final callbackUri = initialUri ?? Uri.base;
     await preferencesRepository.hydrate();
 
     final auth = authRepository;
     if (auth is AuthRepositoryRemote) {
       final hasAuthCallback =
           kIsWeb &&
-          (Uri.base.fragment.contains('access_token=') ||
-              Uri.base.fragment.contains('error=') ||
-              Uri.base.queryParameters.containsKey('error'));
+          (callbackUri.fragment.contains('access_token=') ||
+              callbackUri.fragment.contains('error=') ||
+              callbackUri.queryParameters.containsKey('error'));
       if (hasAuthCallback) {
-        await auth.completeOAuthCallback(Uri.base);
+        await auth.completeOAuthCallback(callbackUri);
         clearUrlAuthFragment();
       } else {
         await auth.restoreSession();

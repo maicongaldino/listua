@@ -210,7 +210,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Text('Entrar com e-mail', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
         Text(
-          'Enviaremos um link de acesso (ou código de 6 dígitos) — sem senha para lembrar.',
+          'Enviaremos um link de acesso e um código — sem senha para lembrar.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 16),
@@ -242,19 +242,19 @@ class _LoginScreenState extends State<LoginScreen> {
         Text('Verifique seu e-mail', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 6),
         Text(
-          'Enviamos um e-mail para ${vm.email}. Clique no link do e-mail para entrar automaticamente — ou, se recebeu um código de 6 dígitos, digite abaixo.',
+          'Enviamos um e-mail para ${vm.email}. Clique no botão do e-mail para entrar automaticamente — ou digite o código de acesso abaixo.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _otpCtrl,
           keyboardType: TextInputType.number,
-          maxLength: 6,
+          maxLength: 10,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => vm.verifyOtp.execute(_otpCtrl.text),
           decoration: const InputDecoration(
-            labelText: 'Código de 6 dígitos (opcional)',
-            hintText: '000000',
+            labelText: 'Código de acesso',
+            hintText: 'Ex.: 16052170',
           ),
         ),
         const SizedBox(height: 12),

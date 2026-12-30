@@ -114,8 +114,11 @@ class AuthRepositoryRemote extends AuthRepository {
     Uri callbackUri, {
     AuthProviderType provider = AuthProviderType.google,
   }) async {
-    final fragmentParams = callbackUri.fragment.isNotEmpty
-        ? Uri.splitQueryString(callbackUri.fragment)
+    final rawFragment = callbackUri.fragment.startsWith('/')
+        ? callbackUri.fragment.substring(1)
+        : callbackUri.fragment;
+    final fragmentParams = rawFragment.isNotEmpty
+        ? Uri.splitQueryString(rawFragment)
         : const <String, String>{};
     final callbackError =
         fragmentParams['error_description'] ??
@@ -296,18 +299,26 @@ class AuthRepositoryRemote extends AuthRepository {
 
   @override
   Future<Result<bool>> verifyEmailOtp({required String email, required String code}) async {
+    _lastAuthError = null;
     final normalized = email.trim().toLowerCase();
     final digits = code.replaceAll(RegExp(r'\D'), '');
-    if (digits.length != 6) {
-      return Result.error(Exception('Digite o código de 6 dígitos enviado ao seu e-mail.'));
+    if (digits.length < 6 || digits.length > 10) {
+      return Result.error(Exception('Digite o código de acesso enviado ao seu e-mail.'));
     }
 
     try {
-      final response = await _http.post(
+      http.Response response = await _http.post(
         Uri.parse('$_supabaseUrl/auth/v1/verify'),
         headers: _supabaseHeaders,
         body: jsonEncode({'email': normalized, 'token': digits, 'type': 'email'}),
       );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        response = await _http.post(
+          Uri.parse('$_supabaseUrl/auth/v1/verify'),
+          headers: _supabaseHeaders,
+          body: jsonEncode({'email': normalized, 'token': digits, 'type': 'magiclink'}),
+        );
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return Result.error(Exception('Código inválido ou expirado.'));
       }
