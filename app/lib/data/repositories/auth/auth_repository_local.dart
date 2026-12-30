@@ -1,4 +1,5 @@
 import '../../../domain/models/user_profile.dart';
+import '../../../utils/password_policy.dart';
 import '../../../utils/result.dart';
 import 'auth_repository.dart';
 
@@ -72,8 +73,9 @@ class AuthRepositoryLocal extends AuthRepository {
     if (!normalized.contains('@') || !normalized.contains('.')) {
       return Result.error(Exception('Informe um e-mail válido.'));
     }
-    if (password.length < 6) {
-      return Result.error(Exception('A senha deve ter pelo menos 6 caracteres.'));
+    final passwordError = PasswordPolicy.validate(password);
+    if (passwordError != null) {
+      return Result.error(Exception(passwordError));
     }
     _pendingEmail = normalized;
     return const Result.ok(null);

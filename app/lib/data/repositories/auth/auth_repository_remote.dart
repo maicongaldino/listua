@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../../domain/models/user_profile.dart';
+import '../../../utils/password_policy.dart';
 import '../../../utils/result.dart';
 import '../../services/listua_api_client.dart';
 import '../../services/local_storage_service.dart';
@@ -293,8 +294,9 @@ class AuthRepositoryRemote extends AuthRepository {
     if (!_isValidEmail(normalized)) {
       return Result.error(Exception('Informe um e-mail válido.'));
     }
-    if (password.length < 6) {
-      return Result.error(Exception('A senha deve ter pelo menos 6 caracteres.'));
+    final passwordError = PasswordPolicy.validate(password);
+    if (passwordError != null) {
+      return Result.error(Exception(passwordError));
     }
 
     try {

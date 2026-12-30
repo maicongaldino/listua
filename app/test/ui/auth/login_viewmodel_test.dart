@@ -30,14 +30,35 @@ void main() {
       vm.dispose();
     });
 
-    test('deve criar conta com e-mail + senha e confirmar com código de 8 dígitos', () async {
+    test('deve exigir senha forte e confirmação igual antes de criar conta', () async {
       final authRepo = AuthRepositoryLocal();
       final vm = LoginViewModel(authRepository: authRepo);
 
+      // Senha fraca deve ser bloqueada
       await vm.signUp.execute((
         displayName: 'Ana',
         email: 'ana@exemplo.com',
         password: 'segredo123',
+        confirmPassword: 'segredo123',
+      ));
+      expect(vm.step, LoginStep.chooseMethod);
+      expect(vm.errorMessage, isNotNull);
+
+      // Confirmação divergente deve ser bloqueada
+      await vm.signUp.execute((
+        displayName: 'Ana',
+        email: 'ana@exemplo.com',
+        password: 'Listua@2026',
+        confirmPassword: 'Listua@2027',
+      ));
+      expect(vm.errorMessage, contains('não coincidem'));
+
+      // Senha forte + confirmação igual avança para código de confirmação
+      await vm.signUp.execute((
+        displayName: 'Ana',
+        email: 'ana@exemplo.com',
+        password: 'Listua@2026',
+        confirmPassword: 'Listua@2026',
       ));
       expect(vm.step, LoginStep.verifySignupCode);
 

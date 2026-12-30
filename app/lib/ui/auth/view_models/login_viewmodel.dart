@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../data/repositories/auth/auth_repository.dart';
 import '../../../domain/models/user_profile.dart';
 import '../../../utils/command.dart';
+import '../../../utils/password_policy.dart';
 import '../../../utils/result.dart';
 
 enum LoginStep { chooseMethod, signInPassword, signUp, verifySignupCode }
@@ -12,7 +13,10 @@ class LoginViewModel extends ChangeNotifier {
     signInGoogle = Command0<AuthUser>(_signInGoogle);
     signInApple = Command0<AuthUser>(_signInApple);
     signInPassword = Command1<AuthUser, ({String email, String password})>(_signInPassword);
-    signUp = Command1<void, ({String displayName, String email, String password})>(_signUp);
+    signUp = Command1<
+      void,
+      ({String displayName, String email, String password, String confirmPassword})
+    >(_signUp);
     verifySignupCode = Command1<AuthUser, String>(_verifySignupCode);
     resendCode = Command0<void>(_resendCode);
     _authRepository.addListener(_onAuthChanged);
@@ -23,7 +27,11 @@ class LoginViewModel extends ChangeNotifier {
   late final Command0<AuthUser> signInGoogle;
   late final Command0<AuthUser> signInApple;
   late final Command1<AuthUser, ({String email, String password})> signInPassword;
-  late final Command1<void, ({String displayName, String email, String password})> signUp;
+  late final Command1<
+    void,
+    ({String displayName, String email, String password, String confirmPassword})
+  >
+  signUp;
   late final Command1<AuthUser, String> verifySignupCode;
   late final Command0<void> resendCode;
 
@@ -91,9 +99,22 @@ class LoginViewModel extends ChangeNotifier {
     return res;
   }
 
-  Future<Result<void>> _signUp(({String displayName, String email, String password}) data) async {
+  Future<Result<void>> _signUp(
+    ({String displayName, String email, String password, String confirmPassword}) data,
+  ) async {
     _errorMessage = null;
     _infoMessage = null;
+    final passwordError = PasswordPolicy.validate(data.password);
+    if (passwordError != null) {
+      _errorMessage = passwordError;
+      notifyListeners();
+      return Result.error(Exception(passwordError));
+    }
+    if (data.password != data.confirmPassword) {
+      _errorMessage = 'As senhas não coincidem. Confira e tente novamente.';
+      notifyListeners();
+      return Result.error(Exception(_errorMessage));
+    }
     final normalized = data.email.trim().toLowerCase();
     final trimmedName = data.displayName.trim();
     final res = await _authRepository.signUpWithEmailPassword(

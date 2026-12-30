@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../utils/password_policy.dart';
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/ui/listua_logo.dart';
 import '../view_models/login_viewmodel.dart';
@@ -17,14 +18,17 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  final _confirmPasswordCtrl = TextEditingController();
   final _nicknameCtrl = TextEditingController();
   final _codeCtrl = TextEditingController();
   bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
 
   @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
+    _confirmPasswordCtrl.dispose();
     _nicknameCtrl.dispose();
     _codeCtrl.dispose();
     super.dispose();
@@ -292,6 +296,27 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildSignUp(BuildContext context, LoginViewModel vm) {
+    final p = context.atlantic;
+    final pwd = _passwordCtrl.text;
+    final confirmPwd = _confirmPasswordCtrl.text;
+    final score = PasswordPolicy.satisfiedCount(pwd);
+    final passwordsMatch = confirmPwd.isNotEmpty && pwd == confirmPwd;
+    final strengthColor = score <= 2
+        ? p.danger
+        : (score <= 4 ? p.primary : p.progress);
+    final strengthLabel = score == 0
+        ? ''
+        : (score <= 2 ? 'Senha fraca' : (score <= 4 ? 'Senha média' : 'Senha forte'));
+
+    void submitSignUp() {
+      vm.signUp.execute((
+        displayName: _nicknameCtrl.text,
+        email: _emailCtrl.text,
+        password: _passwordCtrl.text,
+        confirmPassword: _confirmPasswordCtrl.text,
+      ));
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -322,15 +347,11 @@ class _LoginScreenState extends State<LoginScreen> {
         TextField(
           controller: _passwordCtrl,
           obscureText: _obscurePassword,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => vm.signUp.execute((
-            displayName: _nicknameCtrl.text,
-            email: _emailCtrl.text,
-            password: _passwordCtrl.text,
-          )),
+          textInputAction: TextInputAction.next,
+          onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             labelText: 'Crie uma senha',
-            hintText: 'Mínimo 6 caracteres',
+            hintText: 'Mínimo 8 caracteres fortes',
             suffixIcon: IconButton(
               onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
               icon: Icon(
@@ -340,15 +361,91 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
+        if (pwd.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: score / 5,
+                    minHeight: 6,
+                    backgroundColor: p.borderSubtle,
+                    valueColor: AlwaysStoppedAnimation<Color>(strengthColor),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                strengthLabel,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: strengthColor,
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          children: [
+            _buildPasswordRule(context, '8+ caracteres', PasswordPolicy.hasMinLength(pwd)),
+            _buildPasswordRule(context, 'Maiúscula', PasswordPolicy.hasUppercase(pwd)),
+            _buildPasswordRule(context, 'Minúscula', PasswordPolicy.hasLowercase(pwd)),
+            _buildPasswordRule(context, 'Número', PasswordPolicy.hasDigit(pwd)),
+            _buildPasswordRule(context, 'Especial (@#!)', PasswordPolicy.hasSpecialChar(pwd)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _confirmPasswordCtrl,
+          obscureText: _obscureConfirmPassword,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => submitSignUp(),
+          decoration: InputDecoration(
+            labelText: 'Confirme sua senha',
+            hintText: 'Digite a senha novamente',
+            suffixIcon: IconButton(
+              onPressed: () =>
+                  setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+              icon: Icon(
+                _obscureConfirmPassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+              tooltip: _obscureConfirmPassword ? 'Mostrar confirmação' : 'Ocultar confirmação',
+            ),
+          ),
+        ),
+        if (confirmPwd.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(
+                passwordsMatch ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                size: 15,
+                color: passwordsMatch ? p.progress : p.danger,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                passwordsMatch ? 'As senhas coincidem' : 'As senhas não coincidem',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: passwordsMatch ? p.progress : p.danger,
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: vm.signUp.running
-              ? null
-              : () => vm.signUp.execute((
-                  displayName: _nicknameCtrl.text,
-                  email: _emailCtrl.text,
-                  password: _passwordCtrl.text,
-                )),
+          onPressed: vm.signUp.running ? null : submitSignUp,
           child: const Text('Criar conta e enviar código'),
         ),
         const SizedBox(height: 8),
@@ -364,6 +461,30 @@ class _LoginScreenState extends State<LoginScreen> {
               child: const Text('Já tenho conta'),
             ),
           ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPasswordRule(BuildContext context, String label, bool met) {
+    final p = context.atlantic;
+    final color = met ? p.progress : p.textSecondary;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+          size: 14,
+          color: color,
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: met ? FontWeight.w700 : FontWeight.w500,
+            color: color,
+          ),
         ),
       ],
     );
