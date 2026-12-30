@@ -78,7 +78,7 @@ public sealed class ProductionEndpointsTests(WebApplicationFactory<Program> fact
         // 8. Confirma versão SemVer no /health
         var healthRes = await client.GetAsync("/health");
         healthRes.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await healthRes.Content.ReadAsStringAsync()).Should().Contain("\"version\":\"1.0.0\"");
+        (await healthRes.Content.ReadAsStringAsync()).Should().MatchRegex("\"version\":\"\\d+\\.\\d+\\.\\d+\"");
     }
 
     [Fact]
