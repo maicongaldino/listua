@@ -67,6 +67,18 @@ public sealed class ProductionEndpointsTests(WebApplicationFactory<Program> fact
         var afterDeleteRes = await client.GetAsync($"/api/v1/lists/invite/{shareCode}");
         afterDeleteRes.StatusCode.Should().Be(HttpStatusCode.OK);
         (await afterDeleteRes.Content.ReadAsStringAsync()).Should().NotContain("5kg");
+
+        // 7. Exclui a lista inteira
+        var deleteListRes = await client.DeleteAsync($"/api/v1/lists/{listId}");
+        deleteListRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var inviteAfterListDelete = await client.GetAsync($"/api/v1/lists/invite/{shareCode}");
+        inviteAfterListDelete.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // 8. Confirma versão SemVer no /health
+        var healthRes = await client.GetAsync("/health");
+        healthRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await healthRes.Content.ReadAsStringAsync()).Should().MatchRegex("\"version\":\"\\d+\\.\\d+\\.\\d+\"");
     }
 
     [Fact]

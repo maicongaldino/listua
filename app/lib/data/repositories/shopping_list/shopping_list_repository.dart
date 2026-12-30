@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../domain/models/shopping_models.dart';
@@ -16,6 +15,17 @@ abstract class ShoppingListRepository extends ChangeNotifier {
 
   Future<Result<ShoppingList>> getListById(String id);
 
+  Future<Result<ShoppingList>> createList({
+    required String title,
+    String category = 'Mercado',
+    double? budget,
+    bool isPlanned = false,
+  });
+
+  Future<Result<ShoppingList>> joinByShareCode(String shareCode);
+
+  Future<Result<void>> deleteList(String listId);
+
   Future<Result<void>> toggleItem({required String listId, required String itemId});
 
   Future<Result<ShoppingItem>> addItem({
@@ -28,7 +38,19 @@ abstract class ShoppingListRepository extends ChangeNotifier {
     IconData icon = Icons.shopping_bag_outlined,
   });
 
+  Future<Result<ShoppingItem>> updateItem({
+    required String listId,
+    required String itemId,
+    required String name,
+    double quantity = 1,
+    String unit = 'un',
+    String? notes,
+    double? estimatedPrice,
+  });
+
   Future<Result<void>> removeItem({required String listId, required String itemId});
+
+  Future<Result<HistoryEntry>> completeList(String listId);
 
   Future<Result<ShoppingList>> duplicateFromHistory(HistoryEntry entry);
 }

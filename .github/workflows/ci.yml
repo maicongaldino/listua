@@ -27,10 +27,10 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Validar Brain e sintaxe do site
+      - name: Validar Brain, release e sintaxe do site
         run: |
           node tools/brain/validate.mjs
-          node --test tests/brain.test.mjs
+          node --test tests/brain.test.mjs tests/release.test.mjs
           node --check web/assets/atlantic.js
 
   backend:

@@ -3,6 +3,7 @@ using Listua.API.Endpoints.Contracts;
 using Listua.Application.Shared.UseCases.Abstractions;
 using Listua.Application.ShoppingLists.UseCases.AddItem;
 using Listua.Application.ShoppingLists.UseCases.Create;
+using Listua.Application.ShoppingLists.UseCases.Delete;
 using Listua.Application.ShoppingLists.UseCases.Duplicate;
 using Listua.Application.ShoppingLists.UseCases.GetAll;
 using Listua.Application.ShoppingLists.UseCases.GetByShareCode;
@@ -21,6 +22,7 @@ public static class ShoppingListEndpoints
         group.MapGet("/", GetAllAsync);
         group.MapGet("/invite/{shareCode}", GetByShareCodeAsync);
         group.MapPost("/", CreateAsync);
+        group.MapDelete("/{listId:guid}", DeleteAsync);
         group.MapPost("/{listId:guid}/items", AddItemAsync);
         group.MapPut("/{listId:guid}/items/{itemId:guid}", UpdateItemAsync);
         group.MapPatch("/{listId:guid}/items/{itemId:guid}/toggle", ToggleItemAsync);
@@ -145,5 +147,14 @@ public static class ShoppingListEndpoints
         return response.Found
             ? Results.Created($"/api/v1/lists/{response.NewListId}", response)
             : Results.NotFound();
+    }
+
+    private static async Task<IResult> DeleteAsync(
+        Guid listId,
+        IHandler<DeleteShoppingListCommand, DeleteShoppingListResponse> handler,
+        CancellationToken ct)
+    {
+        var response = await handler.HandleAsync(new DeleteShoppingListCommand(listId), ct);
+        return response.Deleted ? Results.NoContent() : Results.NotFound();
     }
 }

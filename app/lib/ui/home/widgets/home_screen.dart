@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../domain/models/shopping_models.dart';
+import '../../../utils/result.dart';
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/themes/atlantic_motion.dart';
 import '../view_models/home_viewmodel.dart';
+import 'create_list_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -16,6 +19,76 @@ class HomeScreen extends StatelessWidget {
   final HomeViewModel viewModel;
   final ValueChanged<ShoppingList> onOpenList;
   final ValueChanged<ShoppingList> onContinueMarket;
+
+  void _openCreateListSheet(BuildContext context) {
+    final p = context.atlantic;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => CreateListSheet(
+        onSubmit: (payload) async {
+          await viewModel.createList.execute(payload);
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Lista "${payload.title}" criada!'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openJoinByCodeDialog(BuildContext context) {
+    final codeCtrl = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Entrar por código'),
+        content: TextField(
+          controller: codeCtrl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(
+            labelText: 'Código da lista',
+            hintText: 'Ex.: LST-9421',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final code = codeCtrl.text.trim();
+              if (code.isEmpty) return;
+              Navigator.of(dialogContext).pop();
+              HapticFeedback.lightImpact();
+              await viewModel.joinByShareCode.execute(code);
+              if (!context.mounted) return;
+              final result = viewModel.joinByShareCode.result;
+              final message = switch (result) {
+                Ok<ShoppingList>(value: final joined) => 'Você entrou na lista "${joined.title}"!',
+                Error<ShoppingList>() =>
+                  'Não foi possível encontrar uma lista com o código "$code".',
+                null => 'Código processado.',
+              };
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+            },
+            child: const Text('Entrar'),
+          ),
+        ],
+      ),
+    ).whenComplete(codeCtrl.dispose);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +124,34 @@ class HomeScreen extends StatelessWidget {
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               sliver: SliverToBoxAdapter(
-                child: Text('Suas listas', style: Theme.of(context).textTheme.titleLarge),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Suas listas',
+                        style: Theme.of(context).textTheme.titleLarge,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Entrar por código',
+                      onPressed: () => _openJoinByCodeDialog(context),
+                      icon: Icon(Icons.link_rounded, color: p.primary),
+                    ),
+                    const SizedBox(width: 4),
+                    FilledButton.tonalIcon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: p.surfaceElevated,
+                        foregroundColor: p.primary,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        minimumSize: const Size(44, 40),
+                      ),
+                      onPressed: () => _openCreateListSheet(context),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Nova lista'),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 12)),

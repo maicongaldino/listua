@@ -22,6 +22,24 @@ class AddItemPayload {
   final double? estimatedPrice;
 }
 
+class UpdateItemPayload {
+  const UpdateItemPayload({
+    required this.itemId,
+    required this.name,
+    this.quantity = 1,
+    this.unit = 'un',
+    this.notes,
+    this.estimatedPrice,
+  });
+
+  final String itemId;
+  final String name;
+  final double quantity;
+  final String unit;
+  final String? notes;
+  final double? estimatedPrice;
+}
+
 class ListDetailViewModel extends ChangeNotifier {
   ListDetailViewModel({
     required this.listId,
@@ -30,6 +48,7 @@ class ListDetailViewModel extends ChangeNotifier {
   }) : _shoppingListRepository = shoppingListRepository,
        _preferencesRepository = preferencesRepository {
     addItem = Command1<ShoppingItem, AddItemPayload>(_addItem);
+    updateItem = Command1<ShoppingItem, UpdateItemPayload>(_updateItem);
     toggleItem = Command1<void, String>(_toggleItem);
     removeItem = Command1<void, String>(_removeItem);
     _shoppingListRepository.addListener(notifyListeners);
@@ -41,6 +60,7 @@ class ListDetailViewModel extends ChangeNotifier {
   final PreferencesRepository _preferencesRepository;
 
   late final Command1<ShoppingItem, AddItemPayload> addItem;
+  late final Command1<ShoppingItem, UpdateItemPayload> updateItem;
   late final Command1<void, String> toggleItem;
   late final Command1<void, String> removeItem;
 
@@ -62,6 +82,18 @@ class ListDetailViewModel extends ChangeNotifier {
     );
   }
 
+  Future<Result<ShoppingItem>> _updateItem(UpdateItemPayload payload) {
+    return _shoppingListRepository.updateItem(
+      listId: listId,
+      itemId: payload.itemId,
+      name: payload.name,
+      quantity: payload.quantity,
+      unit: payload.unit,
+      notes: payload.notes,
+      estimatedPrice: payload.estimatedPrice,
+    );
+  }
+
   Future<Result<void>> _toggleItem(String itemId) {
     return _shoppingListRepository.toggleItem(listId: listId, itemId: itemId);
   }
@@ -75,6 +107,7 @@ class ListDetailViewModel extends ChangeNotifier {
     _shoppingListRepository.removeListener(notifyListeners);
     _preferencesRepository.removeListener(notifyListeners);
     addItem.dispose();
+    updateItem.dispose();
     toggleItem.dispose();
     removeItem.dispose();
     super.dispose();

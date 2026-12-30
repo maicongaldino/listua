@@ -112,17 +112,45 @@ class MarketScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(color: p.progress),
                           ),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.celebration_rounded, color: p.progress),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'Compra 100% concluída! Todos os itens estão na cesta.',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: p.textPrimary,
+                              Row(
+                                children: [
+                                  Icon(Icons.celebration_rounded, color: p.progress),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      'Compra 100% concluída! Todos os itens estão na cesta.',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: p.textPrimary,
+                                      ),
+                                    ),
                                   ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                child: FilledButton.icon(
+                                  onPressed: () async {
+                                    HapticFeedback.mediumImpact();
+                                    await viewModel.completeList.execute();
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Compra "${list.title}" salva no Histórico!',
+                                          ),
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                  },
+                                  icon: const Icon(Icons.task_alt_rounded, size: 18),
+                                  label: const Text('Finalizar e salvar no Histórico'),
                                 ),
                               ),
                             ],

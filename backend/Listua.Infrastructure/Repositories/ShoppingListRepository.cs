@@ -33,4 +33,10 @@ public sealed class ShoppingListRepository(ListuaDbContext context) : IShoppingL
     {
         await context.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task DeleteAsync(ShoppingList list, CancellationToken cancellationToken = default)
+    {
+        context.ShoppingLists.Remove(list);
+        await context.SaveChangesAsync(cancellationToken);
+    }
 }
