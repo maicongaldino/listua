@@ -159,6 +159,7 @@ class AuthRepositoryRemote extends AuthRepository {
       final meta = (payload['user_metadata'] as Map<String, dynamic>?) ?? const {};
       final email = payload['email'] as String?;
       final rawName =
+          (meta['display_name'] as String?) ??
           (meta['full_name'] as String?) ??
           (meta['name'] as String?) ??
           (email?.split('@').first) ??

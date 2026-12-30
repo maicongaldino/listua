@@ -128,9 +128,25 @@ class AppDependencies {
       }
 
       final lists = shoppingListRepository;
-      if (lists is ShoppingListRepositoryRemote && auth.isAuthenticated) {
-        lists.startRealtime(accessToken: auth.accessToken);
-        await lists.refresh();
+      if (lists is ShoppingListRepositoryRemote) {
+        Future<void> syncListsForAuthenticatedUser() async {
+          if (!auth.isAuthenticated) return;
+          lists.startRealtime(accessToken: auth.accessToken);
+          await lists.refresh();
+        }
+
+        if (auth.isAuthenticated) {
+          await syncListsForAuthenticatedUser();
+        }
+
+        var wasAuthenticated = auth.isAuthenticated;
+        auth.addListener(() {
+          final isNowAuthenticated = auth.isAuthenticated;
+          if (!wasAuthenticated && isNowAuthenticated) {
+            syncListsForAuthenticatedUser();
+          }
+          wasAuthenticated = isNowAuthenticated;
+        });
       }
     }
   }
