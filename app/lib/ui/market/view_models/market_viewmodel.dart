@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
@@ -19,6 +20,13 @@ class MarketViewModel extends ChangeNotifier {
     completeList = Command0<HistoryEntry>(_completeList);
     _shoppingListRepository.addListener(notifyListeners);
     _preferencesRepository.addListener(notifyListeners);
+    _noticeSub = _shoppingListRepository.itemNotices.listen((notice) {
+      if (notice.listId != activeList.id) return;
+      _activeNotice = notice;
+      _noticeTimer?.cancel();
+      _noticeTimer = Timer(const Duration(milliseconds: 4500), dismissNotice);
+      notifyListeners();
+    });
   }
 
   final ShoppingListRepository _shoppingListRepository;
@@ -26,6 +34,19 @@ class MarketViewModel extends ChangeNotifier {
 
   late final Command1<void, String> toggleItem;
   late final Command0<HistoryEntry> completeList;
+
+  StreamSubscription<InListItemNotice>? _noticeSub;
+  Timer? _noticeTimer;
+  InListItemNotice? _activeNotice;
+
+  InListItemNotice? get activeNotice => _activeNotice;
+
+  void dismissNotice() {
+    if (_activeNotice == null) return;
+    _activeNotice = null;
+    _noticeTimer?.cancel();
+    notifyListeners();
+  }
 
   ShoppingList get activeList => _shoppingListRepository.activeList;
   List<ShoppingList> get allLists => _shoppingListRepository.lists;
@@ -84,6 +105,8 @@ class MarketViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _noticeTimer?.cancel();
+    _noticeSub?.cancel();
     _shoppingListRepository.removeListener(notifyListeners);
     _preferencesRepository.removeListener(notifyListeners);
     toggleItem.dispose();

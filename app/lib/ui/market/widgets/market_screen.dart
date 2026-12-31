@@ -262,6 +262,59 @@ class MarketScreen extends StatelessWidget {
             AnimatedSwitcher(
               duration: dur,
               switchInCurve: AtlanticMotion.easeOut,
+              child: viewModel.activeNotice != null
+                  ? Padding(
+                      key: ValueKey('market-notice-${viewModel.activeNotice!.itemName}'),
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: p.progress.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: p.progress.withValues(alpha: 0.55)),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.notifications_active_outlined,
+                                size: 18,
+                                color: p.progress,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  '${viewModel.activeNotice!.authorName} adicionou "${viewModel.activeNotice!.itemName}" na lista.',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: viewModel.dismissNotice,
+                                borderRadius: BorderRadius.circular(999),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(2),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 16,
+                                    color: p.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(key: ValueKey('market-notice-empty')),
+            ),
+            AnimatedSwitcher(
+              duration: dur,
+              switchInCurve: AtlanticMotion.easeOut,
               transitionBuilder: (child, anim) => SizeTransition(
                 sizeFactor: anim,
                 axisAlignment: -1,

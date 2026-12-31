@@ -280,13 +280,6 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
         for (final item in updated.items) {
           if (prevItemIds.contains(item.id)) continue;
-          final addedByOwner =
-              (updated.ownerAuthUserId != null &&
-                  item.addedByAuthUserId == updated.ownerAuthUserId) ||
-              (item.addedBy != null &&
-                  updated.collaborators.any(
-                    (c) => c.isOwner && c.name.toLowerCase() == item.addedBy!.toLowerCase(),
-                  ));
           final isCurrentUser =
               (currentUserId != null &&
                   item.addedByAuthUserId != null &&
@@ -295,14 +288,14 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
                   item.addedBy != null &&
                   currentActor == item.addedBy!.trim().toLowerCase());
 
-          if (addedByOwner && !isCurrentUser) {
-            final ownerName =
+          if (!isCurrentUser) {
+            final authorName =
                 item.addedBy ??
                 updated.collaborators
                     .firstWhere((c) => c.isOwner, orElse: () => updated.collaborators.first)
                     .name;
             _noticeController.add(
-              InListItemNotice(listId: updated.id, itemName: item.name, authorName: ownerName),
+              InListItemNotice(listId: updated.id, itemName: item.name, authorName: authorName),
             );
           }
         }

@@ -123,15 +123,21 @@
     }
 
     .market-notice {
+      position: fixed;
+      top: calc(86px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(calc(100vw - 24px), 520px);
+      z-index: 65;
       display: none;
-      margin-bottom: 10px;
-      padding: 11px 14px;
-      border-radius: 14px;
-      background: rgba(120, 184, 245, 0.15);
-      border: 1px solid rgba(120, 184, 245, 0.42);
+      padding: 12px 15px;
+      border-radius: 16px;
+      background: rgba(16, 36, 54, 0.96);
+      border: 1.5px solid var(--progress);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
       color: var(--text);
-      font-size: 0.86rem;
-      font-weight: 600;
+      font-size: 0.9rem;
+      font-weight: 700;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
@@ -690,10 +696,11 @@
 
       function showNotice(text) {
         const el = document.getElementById('live-notice');
-        document.getElementById('live-notice-text').textContent = text;
+        document.getElementById('live-notice-text').textContent = '🔔 ' + text;
         el.classList.add('visible');
+        try { if (navigator.vibrate) navigator.vibrate(40); } catch (_) {}
         if (noticeTimeout) clearTimeout(noticeTimeout);
-        noticeTimeout = setTimeout(function () { el.classList.remove('visible'); }, 3500);
+        noticeTimeout = setTimeout(function () { el.classList.remove('visible'); }, 4500);
       }
       document.getElementById('live-notice-close').addEventListener('click', function () {
         document.getElementById('live-notice').classList.remove('visible');
@@ -847,16 +854,14 @@
           if (!resp.ok || inFlightMutations > 0) return;
           const fresh = await resp.json();
           const freshItems = Array.isArray(fresh.items) ? fresh.items : [];
-          if ((fresh.participants || []).length > 1) {
-            freshItems.forEach(function (it) {
-              if (!knownItemIds.has(it.id)) {
-                const author = it.addedBy || fresh.ownerName || 'Dono';
-                if (author.toLowerCase() !== guestName.toLowerCase()) {
-                  showNotice(author + ' adicionou "' + it.name + '" na lista.');
-                }
+          freshItems.forEach(function (it) {
+            if (!knownItemIds.has(it.id)) {
+              const author = it.addedBy || fresh.ownerName || 'Alguém';
+              if (author.toLowerCase() !== guestName.toLowerCase()) {
+                showNotice(author + ' adicionou "' + it.name + '" na lista.');
               }
-            });
-          }
+            }
+          });
           knownItemIds = new Set(freshItems.map(function (i) { return i.id; }));
           currentList = fresh;
           renderBoard();
