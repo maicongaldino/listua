@@ -20,6 +20,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
   late final TextEditingController _unitCtrl;
   late final TextEditingController _notesCtrl;
   late final TextEditingController _priceCtrl;
+  String? _inlineNotice;
 
   bool get _isEditing => widget.initialItem != null;
 
@@ -148,13 +149,10 @@ class _AddItemSheetState extends State<AddItemSheet> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Leitura de código de barras preparada para próxima versão.',
-                          ),
-                        ),
-                      );
+                      setState(() {
+                        _inlineNotice =
+                            'Leitura de código de barras preparada para a próxima versão.';
+                      });
                     },
                     icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
                     label: const Text('Código de barras'),
@@ -164,11 +162,10 @@ class _AddItemSheetState extends State<AddItemSheet> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Captura de foto / preço preparada para próxima versão.'),
-                        ),
-                      );
+                      setState(() {
+                        _inlineNotice =
+                            'Captura de foto e preço preparada para a próxima versão.';
+                      });
                     },
                     icon: const Icon(Icons.photo_camera_outlined, size: 18),
                     label: const Text('Foto / Preço'),
@@ -176,6 +173,44 @@ class _AddItemSheetState extends State<AddItemSheet> {
                 ),
               ],
             ),
+            if (_inlineNotice != null) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: p.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: p.primary.withValues(alpha: 0.30)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline_rounded, size: 17, color: p.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _inlineNotice!,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => setState(() => _inlineNotice = null),
+                        borderRadius: BorderRadius.circular(999),
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: Icon(Icons.close_rounded, size: 16, color: p.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,

@@ -81,6 +81,20 @@ class AtlanticTheme {
           borderSide: BorderSide(color: p.primary, width: 1.8),
         ),
       ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: p.surfaceElevated,
+        contentTextStyle: TextStyle(
+          color: p.textPrimary,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: p.borderSubtle),
+        ),
+        elevation: 6,
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: p.surface,
         indicatorColor: p.surfaceElevated,
