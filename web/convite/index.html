@@ -4,9 +4,218 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Convite de Lista — Listua</title>
-  <meta name="description" content="Entre na lista compartilhada no Listua sem precisar criar conta." />
+  <meta name="description" content="Entre na lista compartilhada no Listua em Modo Mercado ao vivo, sem precisar criar conta." />
   <link rel="stylesheet" href="/assets/atlantic.css" />
   <script src="/assets/atlantic.js"></script>
+  <style>
+    .market-shell {
+      padding: 0;
+      overflow: hidden;
+    }
+    .market-top-bar {
+      height: 3.5px;
+      background: linear-gradient(90deg, var(--primary), var(--progress));
+    }
+    .market-header {
+      padding: 20px 22px 18px;
+      background: linear-gradient(135deg, var(--elevated-solid) 0%, var(--surface) 60%, rgba(98, 214, 184, 0.12) 100%);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .market-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--progress);
+      text-transform: uppercase;
+    }
+    .market-ring {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+    }
+    .market-ring svg {
+      transform: rotate(-90deg);
+      width: 64px;
+      height: 64px;
+    }
+    .market-ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .market-body {
+      padding: 16px 20px 22px;
+    }
+    .market-celebration {
+      display: none;
+      margin-bottom: 14px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(98, 214, 184, 0.14);
+      border: 1px solid var(--progress);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.92rem;
+      align-items: center;
+      gap: 10px;
+    }
+    .market-celebration.visible {
+      display: flex;
+    }
+    .market-notice {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(120, 184, 245, 0.14);
+      border: 1px solid rgba(120, 184, 245, 0.42);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .market-notice.visible {
+      display: flex;
+    }
+    .market-filter-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      margin-bottom: 14px;
+      border-radius: 14px;
+      background: var(--elevated-solid);
+      border: 1px solid var(--border);
+    }
+    .market-filter-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .market-filter-btn.active {
+      background: var(--progress);
+      color: #061820;
+    }
+    .market-item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .market-item {
+      width: 100%;
+      min-height: 70px;
+      padding: 13px 16px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--elevated-solid);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      cursor: pointer;
+      font: inherit;
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+    .market-item:active {
+      transform: scale(0.985);
+    }
+    .market-item.done {
+      background: rgba(98, 214, 184, 0.08);
+      border-color: var(--progress);
+      border-width: 1.5px;
+      opacity: 0.82;
+    }
+    .market-check {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.2px solid var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #061820;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, border-color 0.2s ease;
+    }
+    .market-item.done .market-check {
+      background: var(--progress);
+      border-color: var(--progress);
+      transform: scale(1.06);
+      box-shadow: 0 0 12px rgba(98, 214, 184, 0.38);
+    }
+    .market-thumb {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+    .market-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .market-item-name {
+      font-size: 1.04rem;
+      font-weight: 700;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .market-item.done .market-item-name {
+      color: var(--text-secondary);
+      text-decoration: line-through;
+    }
+    .market-item-meta {
+      margin-top: 2px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+    .market-item-price {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .market-item.done .market-item-price {
+      color: var(--progress);
+    }
+    @media (max-width: 520px) {
+      .market-header {
+        padding: 16px 16px 14px;
+      }
+      .market-body {
+        padding: 14px 14px 18px;
+      }
+      .market-item {
+        padding: 12px 14px;
+      }
+    }
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo principal</a>
@@ -16,7 +225,7 @@
   <header class="micro-header">
     <div class="micro-header-inner">
       <a class="brand-link" href="/" aria-label="Listua — Voltar à página inicial">
-        <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <svg width="24" height="24" viewBox="8 8 48 48" fill="none" aria-hidden="true">
           <path d="M19 25L25.5 14.5C28.3 10.5 35.7 10.5 38.5 14.5L45 25" stroke="var(--primary)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M11 26.5H53L48.6 46.8C47.8 50.4 44.6 53 40.9 53H23.1C19.4 53 16.2 50.4 15.4 46.8L11 26.5Z" stroke="var(--text)" stroke-width="4.4" stroke-linejoin="round"/>
           <path d="M22 36.5H34.5" stroke="var(--primary-soft)" stroke-width="3.8" stroke-linecap="round"/>
@@ -66,7 +275,7 @@
       <p class="lead" style="margin-bottom:18px;">
         Lista: <strong id="invite-list-title" style="color:var(--text);">...</strong> •
         Código: <strong id="invite-code" class="tabular" style="color:var(--primary);">...</strong>.
-        Informe apenas como o grupo te chama para colaborar em tempo real.
+        Informe apenas como o grupo te chama para colaborar em tempo real no Modo Mercado.
       </p>
 
       <div id="gate-participants" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;"></div>
@@ -75,7 +284,7 @@
         <label for="guest-name" style="font-size:0.85rem; font-weight:700;">Seu apelido na lista</label>
         <input id="guest-name" class="input" type="text" maxlength="32" required placeholder="Ex.: Ana, Lucas, Mãe" autocomplete="nickname" />
         <div class="btn-row" style="margin-top:4px;">
-          <button id="guest-submit-btn" type="submit" class="btn btn-progress">Entrar na lista como convidado</button>
+          <button id="guest-submit-btn" type="submit" class="btn btn-progress">Entrar no Modo Mercado</button>
           <a id="web-app-btn" class="btn btn-primary" href="https://app.listua.app">Abrir no Listua Web</a>
           <a id="deep-link-btn" class="btn btn-secondary" href="listua://convite/">Abrir no app</a>
         </div>
@@ -88,32 +297,57 @@
       </p>
     </section>
 
-    <!-- Quadro colaborativo real conectado à Listua.API -->
-    <section id="guest-board" class="card-hero" style="display:none;" aria-live="polite">
-      <div id="live-notice" style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:12px; background:rgba(98,214,184,0.16); border:1px solid rgba(98,214,184,0.45); color:var(--text); font-size:0.86rem; font-weight:600;"></div>
+    <!-- Quadro colaborativo real em Modo Mercado Atlântico -->
+    <section id="guest-board" class="card-hero market-shell" style="display:none;" aria-live="polite">
+      <div class="market-top-bar" aria-hidden="true"></div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-        <div>
-          <div style="font-size:0.75rem; font-weight:700; color:var(--progress); letter-spacing:0.06em;">COLABORANDO AO VIVO</div>
-          <h2 id="board-title" class="wordmark" style="margin:4px 0 0; font-size:1.5rem;">Lista</h2>
-          <p id="board-actor" style="margin:2px 0 0; font-size:0.84rem; color:var(--text-secondary);"></p>
+      <div class="market-header">
+        <div style="min-width:0; flex:1;">
+          <div class="market-badge">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>MODO MERCADO • AO VIVO</span>
+          </div>
+          <h2 id="board-title" class="wordmark" style="margin:5px 0 0; font-size:1.5rem; line-height:1.2;">Lista</h2>
+          <p id="board-summary" class="tabular" style="margin:4px 0 0; font-size:0.84rem; color:var(--text-secondary);"></p>
+          <p id="board-actor" style="margin:2px 0 0; font-size:0.78rem; color:var(--text-secondary);"></p>
         </div>
-        <span id="board-pct" class="tabular" style="font-weight:800; color:var(--progress); font-size:1.2rem;">0%</span>
+
+        <div class="market-ring" aria-label="Progresso da compra">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(120,184,245,0.18)" stroke-width="5.5"></circle>
+            <circle id="ring-progress" cx="32" cy="32" r="26" fill="none" stroke="var(--progress)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition:stroke-dashoffset 0.35s ease;"></circle>
+          </svg>
+          <span id="board-pct" class="market-ring-label tabular">0%</span>
+        </div>
       </div>
 
-      <div id="board-participants" style="display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 10px;"></div>
+      <div class="market-body">
+        <div id="live-notice" class="market-notice" role="status">
+          <span id="live-notice-text"></span>
+          <button id="live-notice-close" type="button" aria-label="Fechar aviso" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:1rem;padding:0 4px;">✕</button>
+        </div>
 
-      <div class="progress-track">
-        <div id="board-bar" class="progress-fill" style="width:0%;"></div>
+        <div id="market-celebration" class="market-celebration" role="status">
+          <span aria-hidden="true" style="font-size:1.2rem;">🎉</span>
+          <span>Compra 100% concluída! Todos os itens estão na cesta.</span>
+        </div>
+
+        <div id="board-participants" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;"></div>
+
+        <form id="quick-add-form" style="display:flex; gap:8px; margin-bottom:12px;">
+          <label for="quick-add-input" class="skip-link">Adicionar produto</label>
+          <input id="quick-add-input" class="input" type="text" placeholder="Adicionar item rápido..." />
+          <button id="quick-add-btn" type="submit" class="btn btn-primary" aria-label="Adicionar produto">+</button>
+        </form>
+
+        <div class="market-filter-bar" role="tablist" aria-label="Filtrar itens">
+          <button type="button" class="market-filter-btn active" data-filter="all" id="filter-all">Todos (0)</button>
+          <button type="button" class="market-filter-btn" data-filter="pending" id="filter-pending">Pendentes (0)</button>
+          <button type="button" class="market-filter-btn" data-filter="done" id="filter-done">Na cesta (0)</button>
+        </div>
+
+        <div id="board-items" class="market-item-list"></div>
       </div>
-
-      <form id="quick-add-form" style="display:flex; gap:8px; margin-bottom:14px;">
-        <label for="quick-add-input" class="skip-link">Adicionar produto</label>
-        <input id="quick-add-input" class="input" type="text" placeholder="Adicionar produto rápido..." />
-        <button id="quick-add-btn" type="submit" class="btn btn-primary" aria-label="Adicionar produto">+</button>
-      </form>
-
-      <div id="board-items"></div>
     </section>
   </main>
 
@@ -147,9 +381,14 @@
 
       let currentList = null;
       let guestName = '';
+      let activeFilter = 'all';
       let knownItemIds = new Set();
       let pollHandle = null;
       let noticeTimeout = null;
+      let inFlightMutations = 0;
+      let lastLocalMutationAt = 0;
+      const togglingIds = new Set();
+      const ringCircumference = 2 * Math.PI * 26;
 
       function escapeHtml(str) {
         return String(str || '')
@@ -159,15 +398,29 @@
           .replace(/"/g, '&quot;');
       }
 
+      function formatQty(it) {
+        const q = Number(it.quantity || 1);
+        const formatted = Math.round(q) === q ? String(q) : q.toFixed(1).replace('.', ',');
+        return formatted + ' ' + (it.unit || 'un');
+      }
+
+      function formatCurrency(val) {
+        return 'R$ ' + Number(val || 0).toFixed(2).replace('.', ',');
+      }
+
       function showNotice(text) {
         const el = document.getElementById('live-notice');
-        el.textContent = text;
-        el.style.display = 'block';
+        document.getElementById('live-notice-text').textContent = text;
+        el.classList.add('visible');
         if (noticeTimeout) clearTimeout(noticeTimeout);
         noticeTimeout = setTimeout(function () {
-          el.style.display = 'none';
+          el.classList.remove('visible');
         }, 4500);
       }
+
+      document.getElementById('live-notice-close').addEventListener('click', function () {
+        document.getElementById('live-notice').classList.remove('visible');
+      });
 
       function renderParticipants(containerId, participants) {
         const el = document.getElementById(containerId);
@@ -181,7 +434,7 @@
           const isOwner = p.role === 'owner';
           const badge = isOwner ? ' • Dono' : '';
           const borderColor = isOwner ? 'rgba(120,184,245,0.45)' : 'rgba(98,214,184,0.40)';
-          return '<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:0.78rem;font-weight:700;background:var(--elevated-solid);border:1px solid ' + borderColor + ';color:var(--text);">'
+          return '<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:0.76rem;font-weight:700;background:var(--elevated-solid);border:1px solid ' + borderColor + ';color:var(--text);">'
             + '<span style="width:7px;height:7px;border-radius:50%;background:' + (isOwner ? 'var(--primary)' : 'var(--progress)') + ';"></span>'
             + escapeHtml(p.displayName) + badge + '</span>';
         }).join('');
@@ -198,39 +451,88 @@
       function renderBoard() {
         if (!currentList) return;
         const rawItems = Array.isArray(currentList.items) ? currentList.items : [];
-        const items = rawItems.filter(function (i) { return !i.isPurchased; })
-          .concat(rawItems.filter(function (i) { return i.isPurchased; }));
+        const pending = rawItems.filter(function (i) { return !i.isPurchased; });
+        const purchased = rawItems.filter(function (i) { return i.isPurchased; });
+        const ordered = pending.concat(purchased);
 
-        const doneCount = items.filter(function (i) { return i.isPurchased; }).length;
-        const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
+        const purchasedTotal = purchased.reduce(function (sum, i) {
+          return sum + Number(i.estimatedPrice || 0) * Number(i.quantity || 1);
+        }, 0);
+
+        const pct = rawItems.length ? Math.round((purchased.length / rawItems.length) * 100) : 0;
+        const ringOffset = ringCircumference * (1 - pct / 100);
+
         document.getElementById('board-title').textContent = currentList.title || 'Lista';
+        document.getElementById('board-summary').textContent = pending.length + ' pendentes • ' + formatCurrency(purchasedTotal) + ' na cesta';
         document.getElementById('board-pct').textContent = pct + '%';
-        document.getElementById('board-bar').style.width = pct + '%';
+        document.getElementById('ring-progress').style.strokeDashoffset = String(ringOffset);
+
+        const cel = document.getElementById('market-celebration');
+        if (rawItems.length > 0 && pending.length === 0) {
+          cel.classList.add('visible');
+        } else {
+          cel.classList.remove('visible');
+        }
+
+        document.getElementById('filter-all').textContent = 'Todos (' + rawItems.length + ')';
+        document.getElementById('filter-pending').textContent = 'Pendentes (' + pending.length + ')';
+        document.getElementById('filter-done').textContent = 'Na cesta (' + purchased.length + ')';
+
         renderParticipants('board-participants', currentList.participants);
 
+        const visibleItems = activeFilter === 'pending'
+          ? pending
+          : activeFilter === 'done'
+            ? purchased
+            : ordered;
+
         const container = document.getElementById('board-items');
-        if (!items.length) {
-          container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.9rem;text-align:center;padding:16px 0;">Nenhum item na lista ainda. Adicione o primeiro produto acima!</p>';
+        if (!visibleItems.length) {
+          const emptyMsg = rawItems.length === 0
+            ? 'Nenhum item na lista ainda. Adicione o primeiro produto acima!'
+            : activeFilter === 'pending'
+              ? 'Nenhum item pendente — tudo na cesta!'
+              : 'Nenhum item marcado na cesta ainda.';
+          container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.9rem;text-align:center;padding:22px 0;">' + emptyMsg + '</p>';
           return;
         }
 
-        container.innerHTML = items.map(function (it) {
-          const qtyText = (it.quantity || 1) + ' ' + (it.unit || 'un');
-          const byText = it.isPurchased && it.purchasedBy ? ' • por ' + escapeHtml(it.purchasedBy) : '';
-          return '<button type="button" class="demo-item ' + (it.isPurchased ? 'done' : '') + '" data-id="' + escapeHtml(it.id) + '" aria-pressed="' + Boolean(it.isPurchased) + '">'
-            + '<span style="display:flex;align-items:center;gap:10px;">'
-            + '<span class="check-circle" aria-hidden="true">' + (it.isPurchased ? '✓' : '') + '</span>'
-            + '<span style="font-weight:700;text-decoration:' + (it.isPurchased ? 'line-through' : 'none') + ';">' + escapeHtml(it.name) + '</span>'
+        container.innerHTML = visibleItems.map(function (it) {
+          const qtyText = formatQty(it);
+          const metaParts = [qtyText];
+          if (it.isPurchased) {
+            metaParts.push(it.purchasedBy ? 'Na cesta • por ' + it.purchasedBy : 'Na cesta');
+          } else if (it.notes) {
+            metaParts.push(it.notes);
+          }
+          const thumbHtml = it.photoUrl
+            ? '<img class="market-thumb" src="' + escapeHtml(it.photoUrl) + '" alt="" loading="lazy" />'
+            : '';
+          const priceHtml = it.estimatedPrice != null
+            ? '<span class="market-item-price tabular">' + formatCurrency(Number(it.estimatedPrice) * Number(it.quantity || 1)) + '</span>'
+            : '';
+
+          return '<button type="button" class="market-item ' + (it.isPurchased ? 'done' : '') + '" data-id="' + escapeHtml(it.id) + '" aria-pressed="' + Boolean(it.isPurchased) + '">'
+            + '<span class="market-check" aria-hidden="true">' + (it.isPurchased ? '✓' : '') + '</span>'
+            + thumbHtml
+            + '<span class="market-item-info">'
+            + '<span class="market-item-name">' + escapeHtml(it.name) + '</span>'
+            + '<div class="market-item-meta">' + escapeHtml(metaParts.join(' • ')) + '</div>'
             + '</span>'
-            + '<span style="font-size:0.78rem;color:var(--text-secondary);">' + escapeHtml(qtyText) + byText + '</span>'
+            + priceHtml
             + '</button>';
         }).join('');
 
-        container.querySelectorAll('.demo-item').forEach(function (btn) {
+        container.querySelectorAll('.market-item').forEach(function (btn) {
           btn.addEventListener('click', async function () {
             const id = btn.getAttribute('data-id');
+            if (!id || togglingIds.has(id)) return;
             const item = (currentList.items || []).find(function (x) { return x.id === id; });
             if (!item) return;
+
+            togglingIds.add(id);
+            inFlightMutations += 1;
+            lastLocalMutationAt = Date.now();
 
             const prevDone = item.isPurchased;
             const prevBy = item.purchasedBy;
@@ -250,16 +552,36 @@
               item.purchasedBy = prevBy;
               renderBoard();
               showNotice('Não foi possível atualizar o item agora. Tente novamente.');
+            } finally {
+              togglingIds.delete(id);
+              inFlightMutations = Math.max(0, inFlightMutations - 1);
+              lastLocalMutationAt = Date.now();
             }
           });
         });
       }
 
-      async function pollList() {
+      document.querySelectorAll('.market-filter-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeFilter = btn.getAttribute('data-filter') || 'all';
+          document.querySelectorAll('.market-filter-btn').forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          renderBoard();
+        });
+      });
+
+      async function pollList(force) {
         if (!safeCode || !currentList) return;
+        if (!force && document.hidden) return;
+        if (inFlightMutations > 0) return;
+        if (!force && Date.now() - lastLocalMutationAt < 1500) return;
+
         try {
           const resp = await fetch(apiBaseUrl + '/api/v1/lists/invite/' + encodeURIComponent(safeCode));
           if (!resp.ok) return;
+          if (inFlightMutations > 0) return;
+
           const fresh = await resp.json();
           const freshItems = Array.isArray(fresh.items) ? fresh.items : [];
           const hasMultipleParticipants = (fresh.participants || []).length > 1;
@@ -278,6 +600,12 @@
           renderBoard();
         } catch (_) {}
       }
+
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && currentList && guestName) {
+          pollList(true);
+        }
+      });
 
       async function loadInvite() {
         if (!safeCode) {
@@ -337,7 +665,7 @@
         renderBoard();
 
         if (!pollHandle) {
-          pollHandle = setInterval(pollList, 4000);
+          pollHandle = setInterval(function () { pollList(false); }, 3000);
         }
       });
 
@@ -349,6 +677,8 @@
         if (!name || !currentList) return;
 
         btn.disabled = true;
+        inFlightMutations += 1;
+        lastLocalMutationAt = Date.now();
         try {
           const resp = await fetch(apiBaseUrl + '/api/v1/lists/' + encodeURIComponent(currentList.id) + '/items', {
             method: 'POST',
@@ -373,6 +703,8 @@
           showNotice('Não foi possível adicionar o produto agora.');
         } finally {
           btn.disabled = false;
+          inFlightMutations = Math.max(0, inFlightMutations - 1);
+          lastLocalMutationAt = Date.now();
         }
       });
 

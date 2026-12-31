@@ -35,6 +35,10 @@ class SupabaseRealtimeService {
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _subscription;
   Timer? _heartbeatTimer;
+  Timer? _reconnectTimer;
+  String? _lastAccessToken;
+  bool _shouldStayConnected = false;
+  int _reconnectAttempts = 0;
   int _ref = 0;
 
   Stream<RealtimeChangeEvent> get events => _controller.stream;
@@ -50,26 +54,74 @@ class SupabaseRealtimeService {
     );
   }
 
-  /// Conecta ao Supabase Realtime e assina alterações de `shopping_lists` e `shopping_items`.
+  /// Conecta ao Supabase Realtime e assina alterações de listas, itens e participantes,
+  /// com reconexão automática exponencial em quedas de rede (ex.: 4G/Wi-Fi no mercado).
   void connect({String? accessToken}) {
+    _lastAccessToken = accessToken ?? _lastAccessToken;
+    _shouldStayConnected = true;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+
     if (_channel != null) return;
+    _openChannel();
+  }
 
-    final channel = _channelFactory(buildSocketUri());
-    _channel = channel;
+  void _openChannel() {
+    if (!_shouldStayConnected || _controller.isClosed) return;
 
-    _subscription = channel.stream.listen(
-      _handleRawMessage,
-      onError: (_) => disconnect(),
-      onDone: () => disconnect(),
-    );
+    try {
+      final channel = _channelFactory(buildSocketUri());
+      _channel = channel;
 
-    _sendJoin('realtime:public:shopping_items', accessToken: accessToken);
-    _sendJoin('realtime:public:shopping_lists', accessToken: accessToken);
+      _subscription = channel.stream.listen(
+        (raw) {
+          _reconnectAttempts = 0;
+          _handleRawMessage(raw);
+        },
+        onError: (_) => _handleSocketClosed(),
+        onDone: _handleSocketClosed,
+      );
 
+      final token = _lastAccessToken;
+      _sendJoin('realtime:public:shopping_items', accessToken: token);
+      _sendJoin('realtime:public:shopping_lists', accessToken: token);
+      _sendJoin('realtime:public:shopping_list_participants', accessToken: token);
+
+      _heartbeatTimer?.cancel();
+      _heartbeatTimer = Timer.periodic(const Duration(seconds: 25), (_) {
+        _sendFrame(topic: 'phoenix', event: 'heartbeat', payload: const {});
+      });
+    } catch (_) {
+      _handleSocketClosed();
+    }
+  }
+
+  void _handleSocketClosed() {
+    _cleanupSocket();
+    if (!_shouldStayConnected || _controller.isClosed) return;
+
+    _reconnectAttempts += 1;
+    final delaySeconds = (_reconnectAttempts <= 1)
+        ? 2
+        : (_reconnectAttempts == 2)
+        ? 4
+        : (_reconnectAttempts == 3)
+        ? 8
+        : 15;
+
+    _reconnectTimer?.cancel();
+    _reconnectTimer = Timer(Duration(seconds: delaySeconds), _openChannel);
+  }
+
+  void _cleanupSocket() {
     _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 25), (_) {
-      _sendFrame(topic: 'phoenix', event: 'heartbeat', payload: const {});
-    });
+    _heartbeatTimer = null;
+    _subscription?.cancel();
+    _subscription = null;
+    try {
+      _channel?.sink.close();
+    } catch (_) {}
+    _channel = null;
   }
 
   void _sendJoin(String topic, {String? accessToken}) {
@@ -142,12 +194,11 @@ class SupabaseRealtimeService {
   }
 
   void disconnect() {
-    _heartbeatTimer?.cancel();
-    _heartbeatTimer = null;
-    _subscription?.cancel();
-    _subscription = null;
-    _channel?.sink.close();
-    _channel = null;
+    _shouldStayConnected = false;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _reconnectAttempts = 0;
+    _cleanupSocket();
   }
 
   void dispose() {

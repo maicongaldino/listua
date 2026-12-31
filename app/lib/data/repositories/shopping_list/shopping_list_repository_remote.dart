@@ -28,17 +28,12 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
        _activeListId = '' {
     if (_realtime != null) {
       _realtimeSub = _realtime.events.listen((_) {
-        if (_shouldIgnoreSelfEcho()) return;
-        _debounceTimer?.cancel();
-        _debounceTimer = Timer(const Duration(milliseconds: 300), () {
-          if (_shouldIgnoreSelfEcho()) return;
-          refresh();
-        });
+        _scheduleRealtimeSync();
       });
     }
   }
 
-  static const _selfEchoWindow = Duration(milliseconds: 1800);
+  static const _selfEchoWindow = Duration(milliseconds: 1200);
 
   final ListuaApiClient _api;
   final SupabaseRealtimeService? _realtime;
@@ -56,6 +51,20 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   int _inFlightMutations = 0;
   DateTime? _lastLocalMutationAt;
   final Set<String> _togglingItemIds = <String>{};
+
+  void _scheduleRealtimeSync() {
+    _debounceTimer?.cancel();
+    final delay = _shouldIgnoreSelfEcho()
+        ? const Duration(milliseconds: 1350)
+        : const Duration(milliseconds: 280);
+    _debounceTimer = Timer(delay, () {
+      if (_inFlightMutations > 0) {
+        _scheduleRealtimeSync();
+        return;
+      }
+      refresh(includeHistory: false);
+    });
+  }
 
   bool _shouldIgnoreSelfEcho() {
     if (_inFlightMutations > 0) return true;
@@ -134,16 +143,21 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     notifyListeners();
   }
 
-  /// Sincroniza listas e histórico diretamente do backend ASP.NET Core.
-  Future<Result<List<ShoppingList>>> refresh() async {
+  /// Sincroniza listas (e opcionalmente histórico) diretamente do backend ASP.NET Core.
+  Future<Result<List<ShoppingList>>> refresh({bool includeHistory = true}) async {
     _isLoading = true;
     notifyListeners();
     try {
-      final results = await Future.wait([_api.getAllLists(), _api.getHistory()]);
-      final listsRes = results[0];
-      final historyRes = results[1];
-      if (historyRes case Ok(:final value)) {
-        _applyRemoteHistory(value);
+      final Result<Map<String, dynamic>> listsRes;
+      if (includeHistory) {
+        final results = await Future.wait([_api.getAllLists(), _api.getHistory()]);
+        listsRes = results[0];
+        final historyRes = results[1];
+        if (historyRes case Ok(:final value)) {
+          _applyRemoteHistory(value);
+        }
+      } else {
+        listsRes = await _api.getAllLists();
       }
       return switch (listsRes) {
         Ok(:final value) => _applyRemoteLists(value),
