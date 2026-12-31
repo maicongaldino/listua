@@ -21,6 +21,9 @@ public sealed class CompleteShoppingListHandler(
         if (list is null)
             return new CompleteShoppingListResponse(false, null);
 
+        if (!list.HasAccess(command.AuthUserId))
+            return new CompleteShoppingListResponse(false, null, Forbidden: true);
+
         var purchasedItems = list.Items.Where(i => i.IsPurchased).ToList();
         var itemsForTotal = purchasedItems.Count > 0 ? purchasedItems : list.Items.ToList();
         var totalSpent = itemsForTotal.Sum(i => (i.EstimatedPrice ?? 0m) * i.QuantityValue);

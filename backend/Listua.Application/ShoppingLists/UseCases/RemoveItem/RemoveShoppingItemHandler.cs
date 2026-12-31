@@ -14,6 +14,9 @@ public sealed class RemoveShoppingItemHandler(IShoppingListRepository repository
         if (list is null)
             return new RemoveShoppingItemResponse(false);
 
+        if (!list.HasAccess(command.AuthUserId))
+            return new RemoveShoppingItemResponse(false, Forbidden: true);
+
         var removed = list.RemoveItem(command.ItemId);
         if (!removed)
             return new RemoveShoppingItemResponse(false);

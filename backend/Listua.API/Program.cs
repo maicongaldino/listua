@@ -8,6 +8,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.AddListuaCors();
+builder.AddListuaRateLimiting();
 builder.AddListuaSupabaseAuth();
 builder.AddListuaUseCases();
 builder.Services.AddListuaInfrastructure(builder.Configuration);
@@ -21,6 +22,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors(ApiCorsConfiguration.DefaultPolicyName);
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

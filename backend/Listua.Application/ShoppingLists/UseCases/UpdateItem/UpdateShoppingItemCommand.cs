@@ -10,4 +10,5 @@ public sealed record UpdateShoppingItemCommand(
     string Unit,
     string? Notes,
     decimal? EstimatedPrice,
-    string? PhotoUrl) : ICommand;
+    string? PhotoUrl,
+    string? AuthUserId = null) : ICommand;

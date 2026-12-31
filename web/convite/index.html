@@ -312,6 +312,7 @@
           <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-secondary);">
             <span id="board-actor"></span>
             <button id="change-name-btn" type="button" style="background:none;border:none;color:var(--primary);font:inherit;font-weight:700;cursor:pointer;padding:0 0 0 8px;text-decoration:underline;">Trocar apelido</button>
+            <button id="share-invite-btn" type="button" style="background:none;border:none;color:var(--progress);font:inherit;font-weight:700;cursor:pointer;padding:0 0 0 10px;text-decoration:underline;">Copiar convite</button>
           </p>
         </div>
 
@@ -583,10 +584,16 @@
             try {
               const resp = await fetch(apiBaseUrl + '/api/v1/lists/' + encodeURIComponent(currentList.id) + '/items/' + encodeURIComponent(id) + '/toggle', {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Share-Code': currentList.shareCode || safeCode
+                },
                 body: JSON.stringify({ actorName: guestName })
               });
               if (!resp.ok) throw new Error('HTTP ' + resp.status);
+              if (item.isPurchased) {
+                showNotice(item.name + ' na cesta!');
+              }
             } catch (_) {
               item.isPurchased = prevDone;
               item.purchasedBy = prevBy;
@@ -668,6 +675,24 @@
         document.getElementById('guest-name').focus();
       });
 
+      document.getElementById('share-invite-btn').addEventListener('click', async function () {
+        const shareUrl = window.location.href;
+        try {
+          if (navigator.share) {
+            await navigator.share({
+              title: (currentList && currentList.title ? currentList.title + ' — ' : '') + 'Listua',
+              text: 'Entre na nossa lista de compras ao vivo no Listua:',
+              url: shareUrl
+            });
+            return;
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareUrl);
+            showNotice('Link do convite copiado!');
+          }
+        } catch (_) {}
+      });
+
       async function loadInvite() {
         if (!safeCode) {
           showError('Nenhum código de convite informado na URL.');
@@ -744,7 +769,10 @@
         try {
           const resp = await fetch(apiBaseUrl + '/api/v1/lists/' + encodeURIComponent(currentList.id) + '/items', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Share-Code': currentList.shareCode || safeCode
+            },
             body: JSON.stringify({ name: name, quantity: 1, unit: 'un', addedBy: guestName })
           });
           if (!resp.ok) throw new Error('HTTP ' + resp.status);

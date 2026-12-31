@@ -29,4 +29,19 @@ public sealed class ShoppingHistoryRepository(ListuaDbContext context) : IShoppi
         await context.ShoppingHistory.AddAsync(entry, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task DeleteAllForUserAsync(string authUserId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(authUserId)) return;
+
+        var entries = await context.ShoppingHistory
+            .Where(h => h.OwnerAuthUserId == authUserId)
+            .ToListAsync(cancellationToken);
+
+        if (entries.Count > 0)
+        {
+            context.ShoppingHistory.RemoveRange(entries);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+    }
 }

@@ -17,6 +17,9 @@ public sealed class ToggleShoppingItemHandler(
         if (list is null)
             return new ToggleShoppingItemResponse(false, null, false, false, 0);
 
+        if (!list.HasAccess(command.AuthUserId, command.ShareCode))
+            return new ToggleShoppingItemResponse(false, null, false, false, 0, Forbidden: true);
+
         var item = list.ToggleItem(command.ItemId, command.ActorName);
         if (item is null)
             return new ToggleShoppingItemResponse(false, null, false, false, 0);

@@ -14,7 +14,10 @@ public sealed class DuplicateShoppingListHandler(IShoppingListRepository reposit
         if (source is null)
             return new DuplicateShoppingListResponse(false, null, null, 0);
 
-        var clone = source.Duplicate(command.NewTitle);
+        if (!source.HasAccess(command.AuthUserId))
+            return new DuplicateShoppingListResponse(false, null, null, 0, Forbidden: true);
+
+        var clone = source.Duplicate(command.NewTitle, command.AuthUserId);
         await repository.AddAsync(clone, cancellationToken);
 
         return new DuplicateShoppingListResponse(true, clone.Id, clone.Title, clone.Items.Count);

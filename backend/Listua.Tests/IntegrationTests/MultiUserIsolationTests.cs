@@ -84,4 +84,72 @@ public sealed class MultiUserIsolationTests : IClassFixture<WebApplicationFactor
         var ownerDelete = await clientA.DeleteAsync($"/api/v1/lists/{listId}");
         ownerDelete.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
+
+    [Fact]
+    public async Task Security_ShouldBlockIdorAcrossUsers_AllowGuestWithShareCode_AndWipeAllDataOnLgpdDelete()
+    {
+        var userA = $"sec-a-{Guid.NewGuid():N}";
+        var userB = $"sec-b-{Guid.NewGuid():N}";
+        using var clientA = CreateClientForUser(userA);
+        using var clientB = CreateClientForUser(userB);
+        using var guestClient = _factory.CreateClient();
+
+        // 1. Usuário A cria perfil + lista + item
+        (await clientA.PutAsJsonAsync("/api/v1/users/me", new { displayName = "Maicon", authProvider = "google" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var createResp = await clientA.PostAsJsonAsync("/api/v1/lists", new
+        {
+            title = "Lista Privada A",
+            category = "Mercado",
+            ownerName = "Maicon"
+        });
+        var created = await createResp.Content.ReadFromJsonAsync<JsonElement>();
+        var listId = created.GetProperty("id").GetGuid();
+        var shareCode = created.GetProperty("shareCode").GetString()!;
+
+        var addResp = await clientA.PostAsJsonAsync($"/api/v1/lists/{listId}/items", new
+        {
+            name = "Arroz",
+            quantity = 1,
+            unit = "kg"
+        });
+        var itemId = (await addResp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("itemId").GetGuid();
+
+        // 2. Usuário B (não participante) é bloqueado (403) em todas as mutações na lista de A
+        (await clientB.PostAsJsonAsync($"/api/v1/lists/{listId}/items", new { name = "Intruso", quantity = 1, unit = "un" }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await clientB.PatchAsJsonAsync($"/api/v1/lists/{listId}/items/{itemId}/toggle", new { actorName = "B" }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await clientB.PutAsJsonAsync($"/api/v1/lists/{listId}/items/{itemId}", new { name = "Hack", quantity = 1, unit = "un" }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await clientB.DeleteAsync($"/api/v1/lists/{listId}/items/{itemId}"))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await clientB.PostAsync($"/api/v1/lists/{listId}/complete", null))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await clientB.PostAsJsonAsync($"/api/v1/lists/{listId}/duplicate", new { newTitle = "Roubada" }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // 3. Convidado SEM X-Share-Code é bloqueado (403), mas COM X-Share-Code válido consegue marcar e adicionar
+        (await guestClient.PatchAsJsonAsync($"/api/v1/lists/{listId}/items/{itemId}/toggle", new { actorName = "SemCodigo" }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        guestClient.DefaultRequestHeaders.Add("X-Share-Code", shareCode);
+        (await guestClient.PatchAsJsonAsync($"/api/v1/lists/{listId}/items/{itemId}/toggle", new { actorName = "Convidado" }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        (await guestClient.PostAsJsonAsync($"/api/v1/lists/{listId}/items", new { name = "Feijão", quantity = 1, unit = "kg", addedBy = "Convidado" }))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // 4. Usuário A finaliza compra (gera histórico) e depois exclui conta LGPD -> listas e histórico somem
+        (await clientA.PostAsync($"/api/v1/lists/{listId}/complete", null))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+        (await clientA.DeleteAsync("/api/v1/users/me"))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var listsAfter = await clientA.GetFromJsonAsync<JsonElement>("/api/v1/lists");
+        listsAfter.GetProperty("lists").EnumerateArray().Should().BeEmpty();
+
+        var historyAfter = await clientA.GetFromJsonAsync<JsonElement>("/api/v1/history");
+        historyAfter.GetProperty("entries").EnumerateArray().Should().BeEmpty();
+    }
 }

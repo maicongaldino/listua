@@ -11,4 +11,6 @@ public interface IShoppingHistoryRepository
     Task<ShoppingHistoryEntry?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task AddAsync(ShoppingHistoryEntry entry, CancellationToken cancellationToken = default);
+
+    Task DeleteAllForUserAsync(string authUserId, CancellationToken cancellationToken = default);
 }

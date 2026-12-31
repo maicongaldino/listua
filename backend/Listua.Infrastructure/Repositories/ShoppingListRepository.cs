@@ -58,4 +58,28 @@ public sealed class ShoppingListRepository(ListuaDbContext context) : IShoppingL
         context.ShoppingLists.Remove(list);
         await context.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task DeleteAllOwnedByUserAndRemoveParticipationsAsync(
+        string authUserId,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(authUserId)) return;
+
+        var ownedLists = await context.ShoppingLists
+            .Where(l => l.OwnerAuthUserId == authUserId)
+            .ToListAsync(cancellationToken);
+
+        if (ownedLists.Count > 0)
+            context.ShoppingLists.RemoveRange(ownedLists);
+
+        var participations = await context.ShoppingListParticipants
+            .Where(p => p.AuthUserId == authUserId)
+            .ToListAsync(cancellationToken);
+
+        if (participations.Count > 0)
+            context.ShoppingListParticipants.RemoveRange(participations);
+
+        if (ownedLists.Count > 0 || participations.Count > 0)
+            await context.SaveChangesAsync(cancellationToken);
+    }
 }

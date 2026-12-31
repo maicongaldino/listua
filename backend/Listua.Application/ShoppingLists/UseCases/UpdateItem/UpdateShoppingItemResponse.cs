@@ -9,4 +9,5 @@ public sealed record UpdateShoppingItemResponse(
     decimal Quantity,
     string Unit,
     string? Notes,
-    decimal? EstimatedPrice) : IResponse;
+    decimal? EstimatedPrice,
+    bool Forbidden = false) : IResponse;

@@ -8,4 +8,5 @@ public sealed record AddShoppingItemResponse(
     string? Name,
     decimal Quantity,
     string Unit,
-    decimal? EstimatedPrice) : IResponse;
+    decimal? EstimatedPrice,
+    bool Forbidden = false) : IResponse;

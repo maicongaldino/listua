@@ -15,6 +15,9 @@ public sealed class UpdateShoppingItemHandler(IShoppingListRepository repository
         if (list is null)
             return new UpdateShoppingItemResponse(false, null, null, 0, string.Empty, null, null);
 
+        if (!list.HasAccess(command.AuthUserId))
+            return new UpdateShoppingItemResponse(false, null, null, 0, string.Empty, null, null, Forbidden: true);
+
         var price = command.EstimatedPrice.HasValue ? Money.Create(command.EstimatedPrice.Value) : (Money?)null;
         var updated = list.UpdateItem(
             command.ItemId,

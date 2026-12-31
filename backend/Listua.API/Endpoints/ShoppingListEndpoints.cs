@@ -23,8 +23,10 @@ public static class ShoppingListEndpoints
         var group = app.MapGroup("/api/v1/lists").WithTags("Listas");
 
         group.MapGet("/", GetAllAsync);
-        group.MapGet("/invite/{shareCode}", GetByShareCodeAsync);
-        group.MapPost("/invite/{shareCode}/join", JoinByShareCodeAsync);
+        group.MapGet("/invite/{shareCode}", GetByShareCodeAsync)
+            .RequireRateLimiting(ApiRateLimitConfiguration.InvitePolicyName);
+        group.MapPost("/invite/{shareCode}/join", JoinByShareCodeAsync)
+            .RequireRateLimiting(ApiRateLimitConfiguration.InvitePolicyName);
         group.MapPost("/", CreateAsync);
         group.MapDelete("/{listId:guid}", DeleteAsync);
         group.MapPost("/{listId:guid}/items", AddItemAsync);
@@ -115,6 +117,7 @@ public static class ShoppingListEndpoints
         CancellationToken ct)
     {
         var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        var shareCode = http.Request.Headers["X-Share-Code"].FirstOrDefault();
         var command = new AddShoppingItemCommand(
             listId,
             request.Name,
@@ -125,13 +128,19 @@ public static class ShoppingListEndpoints
             request.PhotoUrl,
             request.Barcode,
             request.AddedBy,
-            authUserId);
+            authUserId,
+            shareCode);
 
         var validation = await validator.ValidateAsync(command, ct);
         if (!validation.IsValid)
             return Results.ValidationProblem(validation.ToDictionary());
 
         var response = await handler.HandleAsync(command, ct);
+        if (response.Forbidden)
+            return Results.Problem(
+                title: "Você não tem permissão para adicionar itens nesta lista.",
+                statusCode: StatusCodes.Status403Forbidden);
+
         return response.Found
             ? Results.Created($"/api/v1/lists/{listId}/items/{response.ItemId}", response)
             : Results.NotFound();
@@ -140,11 +149,17 @@ public static class ShoppingListEndpoints
     private static async Task<IResult> UpdateItemAsync(
         Guid listId,
         Guid itemId,
+        HttpContext http,
+        IConfiguration configuration,
         UpdateItemRequest request,
         IValidator<UpdateShoppingItemCommand> validator,
         IHandler<UpdateShoppingItemCommand, UpdateShoppingItemResponse> handler,
         CancellationToken ct)
     {
+        var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        if (SupabaseAuthConfiguration.IsJwtConfigured(configuration) && string.IsNullOrWhiteSpace(authUserId))
+            return Results.Unauthorized();
+
         var command = new UpdateShoppingItemCommand(
             listId,
             itemId,
@@ -153,34 +168,62 @@ public static class ShoppingListEndpoints
             request.Unit,
             request.Notes,
             request.EstimatedPrice,
-            request.PhotoUrl);
+            request.PhotoUrl,
+            authUserId);
 
         var validation = await validator.ValidateAsync(command, ct);
         if (!validation.IsValid)
             return Results.ValidationProblem(validation.ToDictionary());
 
         var response = await handler.HandleAsync(command, ct);
+        if (response.Forbidden)
+            return Results.Problem(
+                title: "Você não tem permissão para editar itens nesta lista.",
+                statusCode: StatusCodes.Status403Forbidden);
+
         return response.Found ? Results.Ok(response) : Results.NotFound();
     }
 
     private static async Task<IResult> ToggleItemAsync(
         Guid listId,
         Guid itemId,
+        HttpContext http,
+        IConfiguration configuration,
         ToggleItemRequest? request,
         IHandler<ToggleShoppingItemCommand, ToggleShoppingItemResponse> handler,
         CancellationToken ct)
     {
-        var response = await handler.HandleAsync(new ToggleShoppingItemCommand(listId, itemId, request?.ActorName), ct);
+        var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        var shareCode = http.Request.Headers["X-Share-Code"].FirstOrDefault();
+        var response = await handler.HandleAsync(
+            new ToggleShoppingItemCommand(listId, itemId, request?.ActorName, authUserId, shareCode),
+            ct);
+        if (response.Forbidden)
+            return Results.Problem(
+                title: "Você não tem permissão para atualizar itens nesta lista.",
+                statusCode: StatusCodes.Status403Forbidden);
+
         return response.Found ? Results.Ok(response) : Results.NotFound();
     }
 
     private static async Task<IResult> RemoveItemAsync(
         Guid listId,
         Guid itemId,
+        HttpContext http,
+        IConfiguration configuration,
         IHandler<RemoveShoppingItemCommand, RemoveShoppingItemResponse> handler,
         CancellationToken ct)
     {
-        var response = await handler.HandleAsync(new RemoveShoppingItemCommand(listId, itemId), ct);
+        var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        if (SupabaseAuthConfiguration.IsJwtConfigured(configuration) && string.IsNullOrWhiteSpace(authUserId))
+            return Results.Unauthorized();
+
+        var response = await handler.HandleAsync(new RemoveShoppingItemCommand(listId, itemId, authUserId), ct);
+        if (response.Forbidden)
+            return Results.Problem(
+                title: "Você não tem permissão para remover itens nesta lista.",
+                statusCode: StatusCodes.Status403Forbidden);
+
         return response.Found ? Results.NoContent() : Results.NotFound();
     }
 
@@ -196,6 +239,11 @@ public static class ShoppingListEndpoints
             return Results.Unauthorized();
 
         var response = await handler.HandleAsync(new CompleteShoppingListCommand(listId, authUserId), ct);
+        if (response.Forbidden)
+            return Results.Problem(
+                title: "Você não tem permissão para finalizar esta lista.",
+                statusCode: StatusCodes.Status403Forbidden);
+
         return response.Found && response.Entry is not null
             ? Results.Created($"/api/v1/history/{response.Entry.Id}", response.Entry)
             : Results.NotFound();
@@ -203,11 +251,24 @@ public static class ShoppingListEndpoints
 
     private static async Task<IResult> DuplicateAsync(
         Guid listId,
+        HttpContext http,
+        IConfiguration configuration,
         DuplicateListRequest? request,
         IHandler<DuplicateShoppingListCommand, DuplicateShoppingListResponse> handler,
         CancellationToken ct)
     {
-        var response = await handler.HandleAsync(new DuplicateShoppingListCommand(listId, request?.NewTitle), ct);
+        var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        if (SupabaseAuthConfiguration.IsJwtConfigured(configuration) && string.IsNullOrWhiteSpace(authUserId))
+            return Results.Unauthorized();
+
+        var response = await handler.HandleAsync(
+            new DuplicateShoppingListCommand(listId, request?.NewTitle, authUserId),
+            ct);
+        if (response.Forbidden)
+            return Results.Problem(
+                title: "Você não tem permissão para duplicar esta lista.",
+                statusCode: StatusCodes.Status403Forbidden);
+
         return response.Found
             ? Results.Created($"/api/v1/lists/{response.NewListId}", response)
             : Results.NotFound();

@@ -7,4 +7,5 @@ public sealed record ToggleShoppingItemResponse(
     Guid? ItemId,
     bool IsPurchased,
     bool ListCompleted,
-    double CompletionRatio) : IResponse;
+    double CompletionRatio,
+    bool Forbidden = false) : IResponse;

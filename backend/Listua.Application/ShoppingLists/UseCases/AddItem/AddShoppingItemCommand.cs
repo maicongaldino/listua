@@ -12,4 +12,5 @@ public sealed record AddShoppingItemCommand(
     string? PhotoUrl,
     string? Barcode,
     string? AddedBy = null,
-    string? AddedByAuthUserId = null) : ICommand;
+    string? AddedByAuthUserId = null,
+    string? ShareCode = null) : ICommand;

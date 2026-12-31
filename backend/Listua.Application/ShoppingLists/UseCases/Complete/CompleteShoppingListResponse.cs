@@ -5,4 +5,5 @@ namespace Listua.Application.ShoppingLists.UseCases.Complete;
 
 public sealed record CompleteShoppingListResponse(
     bool Found,
-    ShoppingHistoryEntryDto? Entry) : IResponse;
+    ShoppingHistoryEntryDto? Entry,
+    bool Forbidden = false) : IResponse;

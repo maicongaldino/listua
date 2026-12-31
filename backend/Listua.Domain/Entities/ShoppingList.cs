@@ -51,6 +51,29 @@ public sealed class ShoppingList
         string.IsNullOrWhiteSpace(OwnerAuthUserId)
         || string.Equals(OwnerAuthUserId, authUserId, StringComparison.Ordinal);
 
+    public bool HasAccess(string? authUserId, string? shareCode = null)
+    {
+        if (string.IsNullOrWhiteSpace(OwnerAuthUserId))
+            return true;
+
+        if (!string.IsNullOrWhiteSpace(authUserId))
+        {
+            if (string.Equals(OwnerAuthUserId, authUserId, StringComparison.Ordinal))
+                return true;
+
+            if (_participants.Any(p => string.Equals(p.AuthUserId, authUserId, StringComparison.Ordinal)))
+                return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(shareCode)
+            && string.Equals(ShareCodeValue, shareCode.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     public ShoppingListParticipant AddParticipant(
         string displayName,
         string? authUserId = null,

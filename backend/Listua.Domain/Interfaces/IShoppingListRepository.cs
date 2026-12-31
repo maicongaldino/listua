@@ -11,4 +11,5 @@ public interface IShoppingListRepository
     Task AddAsync(ShoppingList list, CancellationToken cancellationToken = default);
     Task UpdateAsync(ShoppingList list, CancellationToken cancellationToken = default);
     Task DeleteAsync(ShoppingList list, CancellationToken cancellationToken = default);
+    Task DeleteAllOwnedByUserAndRemoveParticipationsAsync(string authUserId, CancellationToken cancellationToken = default);
 }

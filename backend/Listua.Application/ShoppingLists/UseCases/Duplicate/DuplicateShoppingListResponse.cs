@@ -6,4 +6,5 @@ public sealed record DuplicateShoppingListResponse(
     bool Found,
     Guid? NewListId,
     string? Title,
-    int CopiedItemsCount) : IResponse;
+    int CopiedItemsCount,
+    bool Forbidden = false) : IResponse;

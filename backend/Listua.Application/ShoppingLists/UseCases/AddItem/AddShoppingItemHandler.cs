@@ -15,6 +15,9 @@ public sealed class AddShoppingItemHandler(IShoppingListRepository repository)
         if (list is null)
             return new AddShoppingItemResponse(false, null, null, 0, string.Empty, null);
 
+        if (!list.HasAccess(command.AddedByAuthUserId, command.ShareCode))
+            return new AddShoppingItemResponse(false, null, null, 0, string.Empty, null, Forbidden: true);
+
         var price = command.EstimatedPrice.HasValue ? Money.Create(command.EstimatedPrice.Value) : (Money?)null;
         var item = list.AddItem(
             command.Name,
