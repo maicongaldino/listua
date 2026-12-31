@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Listua — Sua lista, feita junto.</title>
   <meta name="description" content="Aplicativo de compras colaborativas para famílias e grupos. Planeje em casa, compre com uma mão no Modo Mercado e acompanhe em tempo real." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Listua" />
+  <meta property="og:title" content="Listua — Sua lista, feita junto." />
+  <meta property="og:description" content="Planeje em casa, compartilhe pelo WhatsApp sem exigir cadastro e compre em tempo real no Modo Mercado." />
+  <meta property="og:image" content="/assets/og-listua.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Listua — Sua lista, feita junto." />
+  <meta name="twitter:description" content="Compras colaborativas em tempo real para famílias e grupos." />
+  <meta name="twitter:image" content="/assets/og-listua.png" />
   <link rel="stylesheet" href="/assets/atlantic.css" />
   <script src="/assets/atlantic.js"></script>
 </head>
@@ -28,7 +39,7 @@
 
       <nav class="nav-links" aria-label="Navegação principal">
         <a class="hide-mobile" href="#recursos">Recursos</a>
-        <a class="hide-mobile" href="/convite/?code=LST-8A4F2C">Convite</a>
+        <a class="hide-mobile" href="#entrar-codigo">Entrar com código</a>
         <a class="hide-mobile" href="/privacidade/">Privacidade</a>
         <button id="theme-toggle" class="theme-btn" type="button" aria-label="Alternar tema"></button>
       </nav>
@@ -48,8 +59,14 @@
         </p>
         <div class="btn-row">
           <a class="btn btn-primary" href="https://app.listua.app" data-listua-app-link>Abrir Listua Web →</a>
-          <a class="btn btn-secondary" href="/convite/?code=LST-8A4F2C">Testar entrada por convite</a>
+          <a class="btn btn-secondary" href="#entrar-codigo">Tenho um código de convite</a>
         </div>
+
+        <form id="entrar-codigo" style="display:flex; gap:8px; margin-top:16px; max-width:420px; flex-wrap:wrap;" aria-label="Entrar com código de convite">
+          <label for="home-invite-code" class="skip-link">Código do convite (ex.: LST-65C00AB2)</label>
+          <input id="home-invite-code" class="input" type="text" maxlength="20" placeholder="Código do convite (ex.: LST-65C00AB2)" style="flex:1; min-width:210px; text-transform:uppercase;" />
+          <button type="submit" class="btn btn-progress" style="min-height:46px;">Entrar na lista</button>
+        </form>
       </div>
 
       <!-- Mini demonstração interativa fiel à experiência Atlântico -->
@@ -120,7 +137,7 @@
         <a href="/privacidade/">Privacidade (LGPD)</a>
         <a href="/termos/">Termos de Serviço</a>
         <a href="/cookies/">Cookies &amp; Reembolso</a>
-        <a href="/convite/?code=LST-8A4F2C">Entrar por convite</a>
+        <a href="#entrar-codigo">Entrar por convite</a>
       </div>
     </div>
   </footer>
@@ -184,6 +201,20 @@
       });
 
       renderDemo();
+
+      const homeInviteForm = document.getElementById('entrar-codigo');
+      if (homeInviteForm) {
+        homeInviteForm.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          const inp = document.getElementById('home-invite-code');
+          const code = (inp.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+          if (code.length < 4) {
+            inp.focus();
+            return;
+          }
+          window.location.href = '/convite/' + encodeURIComponent(code);
+        });
+      }
     })();
   </script>
 </body>

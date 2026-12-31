@@ -1,6 +1,6 @@
 ---
 id: LISTUA-0012
-status: planejada
+status: implementada
 fase: experiencia
 dependencias: [LISTUA-0008, LISTUA-0011]
 ---
@@ -26,18 +26,18 @@ Especificação completa em [experiencia-avancada/INDEX.md](../features/experien
 Alteração de contratos da API backend (os endpoints já suportam quantidade, unidade, preço e observação).
 
 ## Critérios de aceite
-- [ ] Convidado consegue adicionar item com quantidade, unidade e preço estimado no convite Web.
-- [ ] Toque na miniatura abre a foto ampliada com fechamento por botão ou tecla ESC.
-- [ ] Convidado consegue migrar para o PWA ou sair da lista em 1 clique.
-- [ ] Links do site e de convite exibem metadados Open Graph Atlântico.
-- [ ] Home do site permite digitar um código `LST-XXXXXX` e abrir `/convite/LST-XXXXXX`.
-- [ ] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md).
+- [x] Convidado consegue adicionar item com quantidade, unidade e preço estimado no convite Web.
+- [x] Toque na miniatura abre a foto ampliada com fechamento por botão ou tecla ESC.
+- [x] Convidado consegue migrar para o PWA ou sair da lista em 1 clique.
+- [x] Links do site e de convite exibem metadados Open Graph Atlântico.
+- [x] Home do site permite digitar um código `LST-XXXXXX` e abrir `/convite/LST-XXXXXX`.
+- [x] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md).
 
 ## Testes
 `node tools/brain/validate.mjs` e `node --test tests/brain.test.mjs`.
 
 ## Resultado
-Pendente de implementação.
+Implementado em `web/assets/og-listua.png`, `web/index.html` e `web/convite/index.html`.
 
 ## Registro de continuidade
-Iniciar imediatamente no Lote A.
+Prosseguir para `LISTUA-0013` (Lote B).
