@@ -2,11 +2,32 @@ import 'package:flutter/material.dart';
 
 @immutable
 class Collaborator {
-  const Collaborator({required this.name, required this.initials, required this.isShoppingNow});
+  const Collaborator({
+    required this.name,
+    required this.initials,
+    required this.isShoppingNow,
+    this.role = 'participant',
+  });
 
   final String name;
   final String initials;
   final bool isShoppingNow;
+  final String role;
+
+  bool get isOwner => role == 'owner';
+}
+
+@immutable
+class InListItemNotice {
+  const InListItemNotice({
+    required this.listId,
+    required this.itemName,
+    required this.authorName,
+  });
+
+  final String listId;
+  final String itemName;
+  final String authorName;
 }
 
 @immutable
@@ -21,6 +42,8 @@ class ShoppingItem {
     this.icon = Icons.shopping_bag_outlined,
     this.isPurchased = false,
     this.purchasedBy,
+    this.addedBy,
+    this.addedByAuthUserId,
   });
 
   final String id;
@@ -32,6 +55,8 @@ class ShoppingItem {
   final IconData icon;
   final bool isPurchased;
   final String? purchasedBy;
+  final String? addedBy;
+  final String? addedByAuthUserId;
 
   String get quantityLabel {
     final formatted = quantity == quantity.roundToDouble()
@@ -59,6 +84,8 @@ class ShoppingItem {
       icon: icon,
       isPurchased: isPurchased ?? this.isPurchased,
       purchasedBy: purchasedBy,
+      addedBy: addedBy,
+      addedByAuthUserId: addedByAuthUserId,
     );
   }
 }
@@ -76,6 +103,7 @@ class ShoppingList {
     required this.recentActivity,
     this.budget,
     this.isPlanned = false,
+    this.ownerAuthUserId,
   });
 
   final String id;
@@ -88,6 +116,7 @@ class ShoppingList {
   final String recentActivity;
   final double? budget;
   final bool isPlanned;
+  final String? ownerAuthUserId;
 
   int get totalItems => items.length;
   int get purchasedItems => items.where((i) => i.isPurchased).length;
@@ -113,6 +142,7 @@ class ShoppingList {
       recentActivity: recentActivity ?? this.recentActivity,
       budget: budget,
       isPlanned: isPlanned ?? this.isPlanned,
+      ownerAuthUserId: ownerAuthUserId,
     );
   }
 }

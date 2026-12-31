@@ -53,8 +53,17 @@
     });
   }
 
+  function getApiBaseUrl() {
+    const host = (window.location && window.location.hostname || '').toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return 'http://localhost:5000';
+    }
+    return 'https://p01--listua-api-homologacao--cv7v5bkxv95g.code.run';
+  }
+
   window.ListuaUrls = {
-    getAppBaseUrl: getAppBaseUrl
+    getAppBaseUrl: getAppBaseUrl,
+    getApiBaseUrl: getApiBaseUrl
   };
 
   window.ListuaTheme = {

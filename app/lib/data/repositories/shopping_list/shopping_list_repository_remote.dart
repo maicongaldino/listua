@@ -15,6 +15,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     required ListuaApiClient apiClient,
     SupabaseRealtimeService? realtimeService,
     this.actorNameProvider,
+    this.currentAuthUserIdProvider,
   }) : _api = apiClient,
        _realtime = realtimeService,
        _lists = <ShoppingList>[],
@@ -38,6 +39,12 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   final ListuaApiClient _api;
   final SupabaseRealtimeService? _realtime;
   final String? Function()? actorNameProvider;
+  final String? Function()? currentAuthUserIdProvider;
+  final StreamController<InListItemNotice> _noticeController =
+      StreamController<InListItemNotice>.broadcast();
+
+  @override
+  Stream<InListItemNotice> get itemNotices => _noticeController.stream;
 
   StreamSubscription<RealtimeChangeEvent>? _realtimeSub;
   Timer? _debounceTimer;
@@ -82,6 +89,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     _debounceTimer?.cancel();
     _realtimeSub?.cancel();
     _realtime?.disconnect();
+    _noticeController.close();
     super.dispose();
   }
 
@@ -139,8 +147,52 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   }
 
   Result<List<ShoppingList>> _applyRemoteLists(Map<String, dynamic> payload) {
+    final previousById = {for (final l in _lists) l.id: l};
     final rawLists = (payload['lists'] as List<dynamic>?) ?? const [];
     final parsed = rawLists.whereType<Map<String, dynamic>>().map(_mapList).toList();
+
+    // Emite notificação curta in-list para participantes quando o dono adiciona produto novo
+    if (_hasLoadedOnce) {
+      final currentUserId = currentAuthUserIdProvider?.call();
+      final currentActor = (actorNameProvider?.call() ?? '').trim().toLowerCase();
+
+      for (final updated in parsed) {
+        if (updated.collaborators.length <= 1) continue;
+        final prev = previousById[updated.id];
+        if (prev == null) continue;
+        final prevItemIds = prev.items.map((i) => i.id).toSet();
+
+        for (final item in updated.items) {
+          if (prevItemIds.contains(item.id)) continue;
+          final addedByOwner =
+              (updated.ownerAuthUserId != null &&
+                  item.addedByAuthUserId == updated.ownerAuthUserId) ||
+              (item.addedBy != null &&
+                  updated.collaborators.any(
+                    (c) => c.isOwner && c.name.toLowerCase() == item.addedBy!.toLowerCase(),
+                  ));
+          final isCurrentUser =
+              (currentUserId != null &&
+                  item.addedByAuthUserId != null &&
+                  currentUserId == item.addedByAuthUserId) ||
+              (currentActor.isNotEmpty &&
+                  item.addedBy != null &&
+                  currentActor == item.addedBy!.trim().toLowerCase());
+
+          if (addedByOwner && !isCurrentUser) {
+            final ownerName =
+                item.addedBy ??
+                updated.collaborators
+                    .firstWhere((c) => c.isOwner, orElse: () => updated.collaborators.first)
+                    .name;
+            _noticeController.add(
+              InListItemNotice(listId: updated.id, itemName: item.name, authorName: ownerName),
+            );
+          }
+        }
+      }
+    }
+
     _lists = parsed;
     if (_lists.isEmpty) {
       _activeListId = '';
@@ -155,7 +207,23 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     final rawItems = (json['items'] as List<dynamic>?) ?? const [];
     final items = rawItems.whereType<Map<String, dynamic>>().map(_mapItem).toList();
     final ownerName = (json['ownerName'] as String?) ?? 'Você';
+    final ownerAuthUserId = json['ownerAuthUserId'] as String?;
     final category = (json['category'] as String?) ?? 'Mercado';
+
+    final rawParticipants = (json['participants'] as List<dynamic>?) ?? const [];
+    final participants = rawParticipants
+        .whereType<Map<String, dynamic>>()
+        .map((p) {
+          final name = (p['displayName'] as String?) ?? 'Participante';
+          final role = (p['role'] as String?) ?? 'participant';
+          return Collaborator(
+            name: name,
+            initials: _initials(name),
+            isShoppingNow: true,
+            role: role,
+          );
+        })
+        .toList();
 
     return ShoppingList(
       id: json['id'].toString(),
@@ -164,14 +232,22 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
       icon: _iconForCategory(category),
       shareCode: (json['shareCode'] as String?) ?? 'LST-000000',
       budget: (json['budgetAmount'] as num?)?.toDouble(),
+      ownerAuthUserId: ownerAuthUserId,
       isPlanned:
           (json['isCompleted'] as bool?) == false &&
           items.every((i) => !i.isPurchased) &&
           items.isEmpty,
       recentActivity: 'Sincronizado com o servidor',
-      collaborators: [
-        Collaborator(name: ownerName, initials: _initials(ownerName), isShoppingNow: true),
-      ],
+      collaborators: participants.isNotEmpty
+          ? participants
+          : [
+              Collaborator(
+                name: ownerName,
+                initials: _initials(ownerName),
+                isShoppingNow: true,
+                role: 'owner',
+              ),
+            ],
       items: items,
     );
   }
@@ -186,6 +262,8 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
       estimatedPrice: (json['estimatedPrice'] as num?)?.toDouble(),
       isPurchased: (json['isPurchased'] as bool?) ?? false,
       purchasedBy: json['purchasedBy'] as String?,
+      addedBy: json['addedBy'] as String?,
+      addedByAuthUserId: json['addedByAuthUserId'] as String?,
     );
   }
 
@@ -256,6 +334,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
     _markMutationStart();
     try {
+      final actor = actorNameProvider?.call();
       final res = await _api.addItem(
         listId: listId,
         name: trimmed,
@@ -263,6 +342,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
         unit: unit,
         notes: notes,
         estimatedPrice: estimatedPrice,
+        addedBy: actor,
       );
 
       return switch (res) {
@@ -482,10 +562,14 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     return Result.ok(entry);
   }
 
-  /// Carrega uma lista compartilhada pelo código de convite do WhatsApp (`GET /api/v1/lists/invite/{code}`).
+  /// Registra participação via código de convite (`POST /api/v1/lists/invite/{code}/join`) com fallback para GET.
   @override
   Future<Result<ShoppingList>> joinByShareCode(String shareCode) async {
-    final res = await _api.getListByShareCode(shareCode);
+    final displayName = actorNameProvider?.call() ?? 'Convidado';
+    var res = await _api.joinListByShareCode(shareCode: shareCode, displayName: displayName);
+    if (res is Error<Map<String, dynamic>>) {
+      res = await _api.getListByShareCode(shareCode);
+    }
     return switch (res) {
       Ok(:final value) => () {
         final invited = _mapList(value);

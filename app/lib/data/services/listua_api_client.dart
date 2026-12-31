@@ -74,6 +74,7 @@ class ListuaApiClient {
     double? estimatedPrice,
     String? photoUrl,
     String? barcode,
+    String? addedBy,
   }) async {
     return _send(
       () => _http.post(
@@ -87,6 +88,7 @@ class ListuaApiClient {
           if (estimatedPrice != null) 'estimatedPrice': estimatedPrice,
           if (photoUrl != null) 'photoUrl': photoUrl,
           if (barcode != null) 'barcode': barcode,
+          if (addedBy != null) 'addedBy': addedBy,
         }),
       ),
     );
@@ -154,6 +156,20 @@ class ListuaApiClient {
     final normalized = Uri.encodeComponent(shareCode.trim().toUpperCase());
     return _send(
       () => _http.get(Uri.parse('$_baseUrl/api/v1/lists/invite/$normalized'), headers: _headers()),
+    );
+  }
+
+  Future<Result<Map<String, dynamic>>> joinListByShareCode({
+    required String shareCode,
+    required String displayName,
+  }) async {
+    final normalized = Uri.encodeComponent(shareCode.trim().toUpperCase());
+    return _send(
+      () => _http.post(
+        Uri.parse('$_baseUrl/api/v1/lists/invite/$normalized/join'),
+        headers: _headers(),
+        body: jsonEncode({'displayName': displayName}),
+      ),
     );
   }
 

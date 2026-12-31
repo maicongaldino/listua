@@ -1,6 +1,6 @@
 ---
 id: LISTUA-0008
-status: planejada
+status: implementada
 fase: experiencia
 dependencias: [LISTUA-0005, LISTUA-0010]
 ---
@@ -32,17 +32,17 @@ Especificação detalhada em [colaboracao-e-pendencias/INDEX.md](../features/col
 Push notifications nativas em segundo plano (FCM/APNs) fora do aplicativo aberto.
 
 ## Critérios de aceite
-- [ ] `web/convite/<CODIGO>` carrega lista real do PostgreSQL, permite entrada só com apelido e persiste marcações/adições no banco.
-- [ ] `/convite/<CODIGO>` no PWA preserva o código quando o usuário não está logado e abre a lista após login.
-- [ ] Lista de participantes exibe dono e convidados reais com atualização ao vivo.
-- [ ] Quando o dono adiciona um produto em uma lista com participantes, os participantes recebem notificação curta dentro da própria lista (sem travar a tela e respeitando movimento reduzido).
-- [ ] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md).
+- [x] `web/convite/<CODIGO>` carrega lista real do PostgreSQL, permite entrada só com apelido e persiste marcações/adições no banco.
+- [x] `/convite/<CODIGO>` no PWA preserva o código quando o usuário não está logado e abre a lista após login.
+- [x] Lista de participantes exibe dono e convidados reais com atualização ao vivo.
+- [x] Quando o dono adiciona um produto em uma lista com participantes, os participantes recebem notificação curta dentro da própria lista (sem travar a tela e respeitando movimento reduzido).
+- [x] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md).
 
 ## Testes
 `node tools/brain/validate.mjs`, `node --test tests/brain.test.mjs`, `dotnet test backend/Listua.sln`, `cd app && flutter test` e teste ao vivo com 2 sessões (dono + participante) em homologação.
 
 ## Resultado
-Pendente de implementação.
+Implementada com sucesso no Lote 2 (`web/convite/index.html` 100% real sem mocks, preservação de `/convite/:code` no `go_router`, modal de Participantes reais e notificação curta in-list via Realtime quando o dono adiciona produto).
 
 ## Registro de continuidade
 Aguardando aprovação para iniciar implementação após `LISTUA-0010` (ou em conjunto na mesma migration SQL).

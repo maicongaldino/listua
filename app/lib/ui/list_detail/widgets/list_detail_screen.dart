@@ -135,6 +135,150 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
       ..showSnackBar(SnackBar(content: Text('Lista "${list.title}" excluída.')));
   }
 
+  void _openParticipantsModal(ShoppingList list) {
+    final p = context.atlantic;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isWide = MediaQuery.sizeOf(context).width >= 640;
+
+    Widget buildContent(BuildContext sheetCtx) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 3.5,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [p.primary, p.progress]),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.group_outlined, color: p.primary, size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Participantes (${list.collaborators.length})',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(sheetCtx).pop(),
+                      tooltip: 'Fechar',
+                      icon: Icon(Icons.close_rounded, color: p.textSecondary),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ...list.collaborators.map((c) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: p.surfaceElevated,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.borderSubtle),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 18,
+                            backgroundColor: c.isOwner ? p.primary : p.progress,
+                            foregroundColor: p.onPrimary,
+                            child: Text(
+                              c.initials,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              c.name,
+                              style: Theme.of(context).textTheme.titleMedium,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: (c.isOwner ? p.primary : p.progress).withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              c.isOwner ? 'Dono' : 'Participante',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: c.isOwner ? p.primary : p.progress,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(sheetCtx).pop();
+                      ShareListSheet.show(context, list: list);
+                    },
+                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 19),
+                    label: const Text('Convidar mais pessoas'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (isWide) {
+      showDialog<void>(
+        context: context,
+        barrierColor: Colors.black.withValues(alpha: isDark ? 0.65 : 0.40),
+        builder: (dialogCtx) => Dialog(
+          backgroundColor: Colors.transparent,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Container(
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: p.primary.withValues(alpha: 0.22)),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(27),
+                child: buildContent(dialogCtx),
+              ),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      builder: buildContent,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.atlantic;
@@ -205,6 +349,62 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
           ),
           body: Column(
             children: [
+              AnimatedSwitcher(
+                duration: AtlanticMotion.duration(
+                  context,
+                  normalMs: 220,
+                  userPrefersReduced: widget.viewModel.reducedMotion,
+                ),
+                child: widget.viewModel.activeNotice != null
+                    ? Padding(
+                        key: ValueKey(widget.viewModel.activeNotice!.itemName),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 2),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: p.progress.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: p.progress.withValues(alpha: 0.45)),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.notifications_active_outlined,
+                                  size: 18,
+                                  color: p.progress,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    '${widget.viewModel.activeNotice!.authorName} adicionou "${widget.viewModel.activeNotice!.itemName}" na lista.',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: p.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                InkWell(
+                                  onTap: widget.viewModel.dismissNotice,
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(2),
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 16,
+                                      color: p.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                 child: Semantics(
@@ -264,11 +464,41 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            if (list.budget != null)
+                            const SizedBox(width: 8),
+                            InkWell(
+                              onTap: () => _openParticipantsModal(list),
+                              borderRadius: BorderRadius.circular(999),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: p.surfaceElevated,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: p.borderSubtle),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.group_outlined, size: 14, color: p.primary),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      '${list.collaborators.length} ${list.collaborators.length == 1 ? 'participante' : 'participantes'}',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: p.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (list.budget != null) ...[
+                              const SizedBox(width: 8),
                               Text(
                                 'R\$ ${list.purchasedTotal.toStringAsFixed(0)} / R\$ ${list.budget!.toStringAsFixed(0)}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
+                            ],
                           ],
                         ),
                       ],

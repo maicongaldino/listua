@@ -34,51 +34,83 @@
   </header>
 
   <main id="conteudo" class="container container-narrow">
-    <section id="invite-gate" class="card-hero" aria-labelledby="invite-title">
+    <!-- Estado de carregamento inicial -->
+    <section id="invite-loading" class="card-hero" aria-live="polite">
+      <span class="pill-live">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Carregando convite...</span>
+      </span>
+      <h1 class="wordmark" style="font-size:clamp(1.5rem,3.2vw,2rem); margin-bottom:8px;">Buscando lista compartilhada</h1>
+      <p class="lead" style="margin:0;">Verificando código <strong id="loading-code" class="tabular" style="color:var(--primary);">...</strong> no servidor Listua.</p>
+    </section>
+
+    <!-- Estado de convite não encontrado -->
+    <section id="invite-error" class="card-hero" style="display:none;" aria-live="assertive">
+      <h1 class="wordmark" style="font-size:clamp(1.5rem,3.2vw,2rem); margin-top:0;">Convite não encontrado</h1>
+      <p id="error-message" class="lead" style="margin-bottom:18px;">
+        Não encontramos uma lista ativa com este código. Peça um novo link ao dono da lista.
+      </p>
+      <div class="btn-row">
+        <a id="error-app-btn" class="btn btn-primary" href="https://app.listua.app">Abrir Listua Web</a>
+        <a class="btn btn-secondary" href="/">Voltar à página inicial</a>
+      </div>
+    </section>
+
+    <!-- Portão de entrada por apelido (LGPD — sem cadastro obrigatório) -->
+    <section id="invite-gate" class="card-hero" style="display:none;" aria-labelledby="invite-title">
       <span class="pill-live">
         <span class="live-dot" aria-hidden="true"></span>
         <span>Convite colaborativo • sem cadastro obrigatório</span>
       </span>
       <h1 id="invite-title" class="wordmark" style="font-size:clamp(1.7rem,3.6vw,2.3rem);">Você foi convidado para uma lista</h1>
       <p class="lead" style="margin-bottom:18px;">
-        Código da lista: <strong id="invite-code" class="tabular" style="color:var(--primary);">LST-8A4F2C</strong>. Informe apenas como o grupo te chama para começar a marcar itens juntos.
+        Lista: <strong id="invite-list-title" style="color:var(--text);">...</strong> •
+        Código: <strong id="invite-code" class="tabular" style="color:var(--primary);">...</strong>.
+        Informe apenas como o grupo te chama para colaborar em tempo real.
       </p>
 
-      <form id="guest-form" style="display:flex; flex-direction:column; gap:12px; max-width:420px;">
+      <div id="gate-participants" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;"></div>
+
+      <form id="guest-form" style="display:flex; flex-direction:column; gap:12px; max-width:440px;">
         <label for="guest-name" style="font-size:0.85rem; font-weight:700;">Seu apelido na lista</label>
         <input id="guest-name" class="input" type="text" maxlength="32" required placeholder="Ex.: Ana, Lucas, Mãe" autocomplete="nickname" />
         <div class="btn-row" style="margin-top:4px;">
-          <button type="submit" class="btn btn-progress">Entrar na lista como convidado</button>
-          <a id="web-app-btn" class="btn btn-primary" href="https://app.listua.app/?convite=LST-8A4F2C">Abrir no Listua Web</a>
-          <a id="deep-link-btn" class="btn btn-secondary" href="listua://convite/LST-8A4F2C">Abrir no app</a>
+          <button id="guest-submit-btn" type="submit" class="btn btn-progress">Entrar na lista como convidado</button>
+          <a id="web-app-btn" class="btn btn-primary" href="https://app.listua.app">Abrir no Listua Web</a>
+          <a id="deep-link-btn" class="btn btn-secondary" href="listua://convite/">Abrir no app</a>
         </div>
       </form>
 
       <p style="margin-top:18px; font-size:0.8rem; color:var(--text-secondary);">
-        Ao entrar como convidado, usamos apenas o apelido escolhido para identificar quem marcou cada item. Leia nossa
+        Ao entrar como convidado, usamos apenas o apelido escolhido para identificar quem marcou ou adicionou cada item. Leia nossa
         <a href="/privacidade/" style="color:var(--primary); font-weight:700;">Política de Privacidade</a> e os
         <a href="/termos/" style="color:var(--primary); font-weight:700;">Termos de Serviço</a>.
       </p>
     </section>
 
+    <!-- Quadro colaborativo real conectado à Listua.API -->
     <section id="guest-board" class="card-hero" style="display:none;" aria-live="polite">
+      <div id="live-notice" style="display:none; margin-bottom:14px; padding:10px 14px; border-radius:12px; background:rgba(98,214,184,0.16); border:1px solid rgba(98,214,184,0.45); color:var(--text); font-size:0.86rem; font-weight:600;"></div>
+
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
         <div>
-          <div style="font-size:0.75rem; font-weight:700; color:var(--progress); letter-spacing:0.06em;">COLABORANDO COMO CONVIDADO</div>
-          <h2 id="board-title" class="wordmark" style="margin:4px 0 0; font-size:1.5rem;">Compras da Semana</h2>
+          <div style="font-size:0.75rem; font-weight:700; color:var(--progress); letter-spacing:0.06em;">COLABORANDO AO VIVO</div>
+          <h2 id="board-title" class="wordmark" style="margin:4px 0 0; font-size:1.5rem;">Lista</h2>
           <p id="board-actor" style="margin:2px 0 0; font-size:0.84rem; color:var(--text-secondary);"></p>
         </div>
-        <span id="board-pct" class="tabular" style="font-weight:800; color:var(--progress); font-size:1.2rem;">40%</span>
+        <span id="board-pct" class="tabular" style="font-weight:800; color:var(--progress); font-size:1.2rem;">0%</span>
       </div>
 
+      <div id="board-participants" style="display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 10px;"></div>
+
       <div class="progress-track">
-        <div id="board-bar" class="progress-fill" style="width:40%;"></div>
+        <div id="board-bar" class="progress-fill" style="width:0%;"></div>
       </div>
 
       <form id="quick-add-form" style="display:flex; gap:8px; margin-bottom:14px;">
         <label for="quick-add-input" class="skip-link">Adicionar produto</label>
         <input id="quick-add-input" class="input" type="text" placeholder="Adicionar produto rápido..." />
-        <button type="submit" class="btn btn-primary" aria-label="Adicionar produto">+</button>
+        <button id="quick-add-btn" type="submit" class="btn btn-primary" aria-label="Adicionar produto">+</button>
       </form>
 
       <div id="board-items"></div>
@@ -100,75 +132,251 @@
     (function () {
       const params = new URLSearchParams(window.location.search);
       const pathMatch = window.location.pathname.match(/\/convite\/([A-Za-z0-9_-]+)/);
-      const rawCode = (params.get('code') || (pathMatch && pathMatch[1]) || 'LST-8A4F2C').toUpperCase();
-      const safeCode = rawCode.replace(/[^A-Z0-9_-]/g, '') || 'LST-8A4F2C';
+      const rawCode = (params.get('code') || (pathMatch && pathMatch[1]) || '').toUpperCase();
+      const safeCode = rawCode.replace(/[^A-Z0-9_-]/g, '');
 
       const appBaseUrl = (window.ListuaUrls && window.ListuaUrls.getAppBaseUrl)
         ? window.ListuaUrls.getAppBaseUrl()
         : 'https://app.listua.app';
+      const apiBaseUrl = (window.ListuaUrls && window.ListuaUrls.getApiBaseUrl)
+        ? window.ListuaUrls.getApiBaseUrl()
+        : 'https://p01--listua-api-homologacao--cv7v5bkxv95g.code.run';
 
-      document.getElementById('invite-code').textContent = safeCode;
-      document.getElementById('web-app-btn').setAttribute('href', appBaseUrl + '/?convite=' + safeCode);
-      document.getElementById('deep-link-btn').setAttribute('href', 'listua://convite/' + safeCode);
+      document.getElementById('loading-code').textContent = safeCode || '(sem código)';
+      document.getElementById('error-app-btn').setAttribute('href', appBaseUrl);
 
+      let currentList = null;
       let guestName = '';
-      const items = [
-        { id: '1', name: 'Café em grãos especial', qty: '1 pct', done: true, by: 'Maicon' },
-        { id: '2', name: 'Leite integral', qty: '3 un', done: true, by: 'Ana' },
-        { id: '3', name: 'Abacate Hass maduro', qty: '2 un', done: false, by: null },
-        { id: '4', name: 'Azeite extravirgem', qty: '1 un', done: false, by: null },
-        { id: '5', name: 'Pão de fermentação natural', qty: '1 un', done: false, by: null }
-      ];
+      let knownItemIds = new Set();
+      let pollHandle = null;
+      let noticeTimeout = null;
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showNotice(text) {
+        const el = document.getElementById('live-notice');
+        el.textContent = text;
+        el.style.display = 'block';
+        if (noticeTimeout) clearTimeout(noticeTimeout);
+        noticeTimeout = setTimeout(function () {
+          el.style.display = 'none';
+        }, 4500);
+      }
+
+      function renderParticipants(containerId, participants) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const list = Array.isArray(participants) ? participants : [];
+        if (!list.length) {
+          el.innerHTML = '';
+          return;
+        }
+        el.innerHTML = list.map(function (p) {
+          const isOwner = p.role === 'owner';
+          const badge = isOwner ? ' • Dono' : '';
+          const borderColor = isOwner ? 'rgba(120,184,245,0.45)' : 'rgba(98,214,184,0.40)';
+          return '<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:0.78rem;font-weight:700;background:var(--elevated-solid);border:1px solid ' + borderColor + ';color:var(--text);">'
+            + '<span style="width:7px;height:7px;border-radius:50%;background:' + (isOwner ? 'var(--primary)' : 'var(--progress)') + ';"></span>'
+            + escapeHtml(p.displayName) + badge + '</span>';
+        }).join('');
+      }
+
+      function showError(msg) {
+        document.getElementById('invite-loading').style.display = 'none';
+        document.getElementById('invite-gate').style.display = 'none';
+        document.getElementById('guest-board').style.display = 'none';
+        document.getElementById('error-message').textContent = msg;
+        document.getElementById('invite-error').style.display = 'block';
+      }
 
       function renderBoard() {
-        const doneCount = items.filter(i => i.done).length;
+        if (!currentList) return;
+        const rawItems = Array.isArray(currentList.items) ? currentList.items : [];
+        const items = rawItems.filter(function (i) { return !i.isPurchased; })
+          .concat(rawItems.filter(function (i) { return i.isPurchased; }));
+
+        const doneCount = items.filter(function (i) { return i.isPurchased; }).length;
         const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
+        document.getElementById('board-title').textContent = currentList.title || 'Lista';
         document.getElementById('board-pct').textContent = pct + '%';
         document.getElementById('board-bar').style.width = pct + '%';
+        renderParticipants('board-participants', currentList.participants);
 
         const container = document.getElementById('board-items');
-        container.innerHTML = items.map(it => `
-          <button type="button" class="demo-item ${it.done ? 'done' : ''}" data-id="${it.id}" aria-pressed="${it.done}">
-            <span style="display:flex; align-items:center; gap:10px;">
-              <span class="check-circle" aria-hidden="true">${it.done ? '✓' : ''}</span>
-              <span style="font-weight:700; text-decoration:${it.done ? 'line-through' : 'none'};">${it.name}</span>
-            </span>
-            <span style="font-size:0.78rem; color:var(--text-secondary);">${it.qty}${it.done && it.by ? ' • por ' + it.by : ''}</span>
-          </button>
-        `).join('');
+        if (!items.length) {
+          container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.9rem;text-align:center;padding:16px 0;">Nenhum item na lista ainda. Adicione o primeiro produto acima!</p>';
+          return;
+        }
 
-        container.querySelectorAll('.demo-item').forEach(btn => {
-          btn.addEventListener('click', function () {
+        container.innerHTML = items.map(function (it) {
+          const qtyText = (it.quantity || 1) + ' ' + (it.unit || 'un');
+          const byText = it.isPurchased && it.purchasedBy ? ' • por ' + escapeHtml(it.purchasedBy) : '';
+          return '<button type="button" class="demo-item ' + (it.isPurchased ? 'done' : '') + '" data-id="' + escapeHtml(it.id) + '" aria-pressed="' + Boolean(it.isPurchased) + '">'
+            + '<span style="display:flex;align-items:center;gap:10px;">'
+            + '<span class="check-circle" aria-hidden="true">' + (it.isPurchased ? '✓' : '') + '</span>'
+            + '<span style="font-weight:700;text-decoration:' + (it.isPurchased ? 'line-through' : 'none') + ';">' + escapeHtml(it.name) + '</span>'
+            + '</span>'
+            + '<span style="font-size:0.78rem;color:var(--text-secondary);">' + escapeHtml(qtyText) + byText + '</span>'
+            + '</button>';
+        }).join('');
+
+        container.querySelectorAll('.demo-item').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
             const id = btn.getAttribute('data-id');
-            const item = items.find(x => x.id === id);
+            const item = (currentList.items || []).find(function (x) { return x.id === id; });
             if (!item) return;
-            item.done = !item.done;
-            item.by = item.done ? guestName : null;
+
+            const prevDone = item.isPurchased;
+            const prevBy = item.purchasedBy;
+            item.isPurchased = !prevDone;
+            item.purchasedBy = item.isPurchased ? guestName : null;
             renderBoard();
+
+            try {
+              const resp = await fetch(apiBaseUrl + '/api/v1/lists/' + encodeURIComponent(currentList.id) + '/items/' + encodeURIComponent(id) + '/toggle', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ actorName: guestName })
+              });
+              if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            } catch (_) {
+              item.isPurchased = prevDone;
+              item.purchasedBy = prevBy;
+              renderBoard();
+              showNotice('Não foi possível atualizar o item agora. Tente novamente.');
+            }
           });
         });
       }
 
-      document.getElementById('guest-form').addEventListener('submit', function (ev) {
+      async function pollList() {
+        if (!safeCode || !currentList) return;
+        try {
+          const resp = await fetch(apiBaseUrl + '/api/v1/lists/invite/' + encodeURIComponent(safeCode));
+          if (!resp.ok) return;
+          const fresh = await resp.json();
+          const freshItems = Array.isArray(fresh.items) ? fresh.items : [];
+          const hasMultipleParticipants = (fresh.participants || []).length > 1;
+          if (hasMultipleParticipants) {
+            freshItems.forEach(function (it) {
+              if (!knownItemIds.has(it.id)) {
+                const author = it.addedBy || fresh.ownerName || 'Dono';
+                if (author.toLowerCase() !== guestName.toLowerCase()) {
+                  showNotice(author + ' adicionou "' + it.name + '" na lista.');
+                }
+              }
+            });
+          }
+          knownItemIds = new Set(freshItems.map(function (i) { return i.id; }));
+          currentList = fresh;
+          renderBoard();
+        } catch (_) {}
+      }
+
+      async function loadInvite() {
+        if (!safeCode) {
+          showError('Nenhum código de convite informado na URL.');
+          return;
+        }
+        try {
+          const resp = await fetch(apiBaseUrl + '/api/v1/lists/invite/' + encodeURIComponent(safeCode));
+          if (resp.status === 404) {
+            showError('Não encontramos uma lista ativa com o código ' + safeCode + '.');
+            return;
+          }
+          if (!resp.ok) {
+            showError('Erro ao carregar o convite (HTTP ' + resp.status + ').');
+            return;
+          }
+          currentList = await resp.json();
+          knownItemIds = new Set((currentList.items || []).map(function (i) { return i.id; }));
+
+          document.getElementById('invite-list-title').textContent = currentList.title || 'Lista compartilhada';
+          document.getElementById('invite-code').textContent = currentList.shareCode || safeCode;
+          document.getElementById('web-app-btn').setAttribute('href', appBaseUrl + '/convite/' + encodeURIComponent(currentList.shareCode || safeCode));
+          document.getElementById('deep-link-btn').setAttribute('href', 'listua://convite/' + encodeURIComponent(currentList.shareCode || safeCode));
+          renderParticipants('gate-participants', currentList.participants);
+
+          document.getElementById('invite-loading').style.display = 'none';
+          document.getElementById('invite-gate').style.display = 'block';
+        } catch (_) {
+          showError('Não foi possível conectar ao servidor Listua agora. Tente novamente em instantes.');
+        }
+      }
+
+      document.getElementById('guest-form').addEventListener('submit', async function (ev) {
         ev.preventDefault();
         const val = (document.getElementById('guest-name').value || '').trim();
         if (val.length < 2) return;
+        const submitBtn = document.getElementById('guest-submit-btn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Entrando...';
+
+        try {
+          const resp = await fetch(apiBaseUrl + '/api/v1/lists/invite/' + encodeURIComponent(safeCode) + '/join', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ displayName: val })
+          });
+          if (resp.ok) {
+            currentList = await resp.json();
+            knownItemIds = new Set((currentList.items || []).map(function (i) { return i.id; }));
+          }
+        } catch (_) {}
+
         guestName = val;
         document.getElementById('invite-gate').style.display = 'none';
         document.getElementById('guest-board').style.display = 'block';
-        document.getElementById('board-actor').textContent = `Você entrou como ${guestName} • Lista ${safeCode}`;
+        document.getElementById('board-actor').textContent = 'Você entrou como ' + guestName + ' • Código ' + (currentList.shareCode || safeCode);
         renderBoard();
+
+        if (!pollHandle) {
+          pollHandle = setInterval(pollList, 4000);
+        }
       });
 
-      document.getElementById('quick-add-form').addEventListener('submit', function (ev) {
+      document.getElementById('quick-add-form').addEventListener('submit', async function (ev) {
         ev.preventDefault();
         const inp = document.getElementById('quick-add-input');
+        const btn = document.getElementById('quick-add-btn');
         const name = (inp.value || '').trim();
-        if (!name) return;
-        items.unshift({ id: String(Date.now()), name, qty: '1 un', done: false, by: null });
-        inp.value = '';
-        renderBoard();
+        if (!name || !currentList) return;
+
+        btn.disabled = true;
+        try {
+          const resp = await fetch(apiBaseUrl + '/api/v1/lists/' + encodeURIComponent(currentList.id) + '/items', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name, quantity: 1, unit: 'un', addedBy: guestName })
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const created = await resp.json();
+          const newItem = {
+            id: created.itemId || String(Date.now()),
+            name: created.name || name,
+            quantity: created.quantity || 1,
+            unit: created.unit || 'un',
+            isPurchased: false,
+            addedBy: guestName
+          };
+          knownItemIds.add(newItem.id);
+          currentList.items = [newItem].concat(currentList.items || []);
+          inp.value = '';
+          renderBoard();
+        } catch (_) {
+          showNotice('Não foi possível adicionar o produto agora.');
+        } finally {
+          btn.disabled = false;
+        }
       });
+
+      loadInvite();
     })();
   </script>
 </body>

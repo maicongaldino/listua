@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/preferences/preferences_repository.dart';
@@ -56,6 +58,13 @@ class ListDetailViewModel extends ChangeNotifier {
     deleteList.addListener(notifyListeners);
     _shoppingListRepository.addListener(notifyListeners);
     _preferencesRepository.addListener(notifyListeners);
+    _noticeSub = _shoppingListRepository.itemNotices.listen((notice) {
+      if (notice.listId != listId) return;
+      _activeNotice = notice;
+      _noticeTimer?.cancel();
+      _noticeTimer = Timer(const Duration(milliseconds: 4500), dismissNotice);
+      notifyListeners();
+    });
   }
 
   final String listId;
@@ -70,6 +79,18 @@ class ListDetailViewModel extends ChangeNotifier {
 
   final Set<String> _updatingItemIds = <String>{};
   final Set<String> _removingItemIds = <String>{};
+  StreamSubscription<InListItemNotice>? _noticeSub;
+  Timer? _noticeTimer;
+  InListItemNotice? _activeNotice;
+
+  InListItemNotice? get activeNotice => _activeNotice;
+
+  void dismissNotice() {
+    if (_activeNotice == null) return;
+    _activeNotice = null;
+    _noticeTimer?.cancel();
+    notifyListeners();
+  }
 
   ShoppingList get list => _shoppingListRepository.lists.firstWhere(
     (l) => l.id == listId,
@@ -136,6 +157,8 @@ class ListDetailViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _noticeTimer?.cancel();
+    _noticeSub?.cancel();
     addItem.removeListener(notifyListeners);
     deleteList.removeListener(notifyListeners);
     _shoppingListRepository.removeListener(notifyListeners);

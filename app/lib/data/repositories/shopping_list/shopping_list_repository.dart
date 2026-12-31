@@ -11,6 +11,7 @@ abstract class ShoppingListRepository extends ChangeNotifier {
   String get activeListId;
   ShoppingList get activeList;
   bool get isLoading => false;
+  Stream<InListItemNotice> get itemNotices => const Stream.empty();
 
   void selectActiveList(String id);
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../config/dependencies.dart';
+import '../utils/result.dart';
 import '../ui/auth/view_models/login_viewmodel.dart';
 import '../ui/auth/widgets/login_screen.dart';
 import '../ui/core/ui/atlantic_backdrop.dart';
@@ -54,6 +55,7 @@ GoRouter buildListuaRouter({
   final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'listua-root');
   final authRepo = dependencies.authRepository;
   final prefsRepo = dependencies.preferencesRepository;
+  String? pendingInviteCode = dependencies.initialUri?.queryParameters['convite'];
 
   return GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -63,8 +65,25 @@ GoRouter buildListuaRouter({
       final isAuth = authRepo.isAuthenticated;
       final loc = state.matchedLocation;
 
+      if (loc.startsWith('/convite/')) {
+        final code = state.pathParameters['code'];
+        if (code != null && code.isNotEmpty) {
+          pendingInviteCode = code;
+        }
+      }
+      final queryInvite = state.uri.queryParameters['convite'];
+      if (queryInvite != null && queryInvite.isNotEmpty) {
+        pendingInviteCode = queryInvite;
+      }
+
       if (!isAuth) {
         return loc == Routes.login ? null : Routes.login;
+      }
+
+      if (pendingInviteCode != null && pendingInviteCode!.isNotEmpty) {
+        final codeToJoin = pendingInviteCode!;
+        pendingInviteCode = null;
+        return Routes.invite(codeToJoin);
       }
 
       if (loc == '/' || loc == Routes.login) {
@@ -80,12 +99,9 @@ GoRouter buildListuaRouter({
       ),
       GoRoute(
         path: '/convite/:code',
-        redirect: (context, state) {
-          final code = state.pathParameters['code'];
-          if (code != null && code.isNotEmpty && authRepo.isAuthenticated) {
-            dependencies.shoppingListRepository.joinByShareCode(code);
-          }
-          return Routes.lists;
+        builder: (context, state) {
+          final code = state.pathParameters['code'] ?? '';
+          return _InviteJoinRoutePage(code: code, dependencies: dependencies);
         },
       ),
       GoRoute(
@@ -260,6 +276,53 @@ class _ListDetailRoutePageState extends State<_ListDetailRoutePage> {
     return ListDetailScreen(
       viewModel: _detailVm,
       onEnterMarketMode: widget.onEnterMarketMode,
+    );
+  }
+}
+
+class _InviteJoinRoutePage extends StatefulWidget {
+  const _InviteJoinRoutePage({required this.code, required this.dependencies});
+
+  final String code;
+  final AppDependencies dependencies;
+
+  @override
+  State<_InviteJoinRoutePage> createState() => _InviteJoinRoutePageState();
+}
+
+class _InviteJoinRoutePageState extends State<_InviteJoinRoutePage> {
+  @override
+  void initState() {
+    super.initState();
+    _join();
+  }
+
+  Future<void> _join() async {
+    final res = await widget.dependencies.shoppingListRepository.joinByShareCode(widget.code);
+    if (!mounted) return;
+    switch (res) {
+      case Ok(value: final joined):
+        context.go(Routes.listDetail(joined.id));
+      case Error():
+        context.go(Routes.lists);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: AtlanticBackdrop(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 14),
+              Text('Entrando na lista compartilhada...'),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

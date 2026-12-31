@@ -93,6 +93,7 @@ class AppDependencies {
       apiClient: apiClient,
       realtimeService: realtimeService,
       actorNameProvider: () => authRepository.currentUser?.displayName,
+      currentAuthUserIdProvider: () => authRepository.currentUser?.id,
     );
 
     return AppDependencies(
