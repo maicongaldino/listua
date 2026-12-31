@@ -1,8 +1,11 @@
-/// Rotas nomeadas centralizadas do Listua (padrão routing/routes.dart).
+/// Rotas nomeadas centralizadas do Listua (`go_router` + `PathUrlStrategy`).
 abstract final class Routes {
-  static const home = '/';
-  static const market = '/market';
-  static const history = '/history';
-  static const profile = '/profile';
-  static String listDetail(String id) => '/lists/$id';
+  static const login = '/login';
+  static const lists = '/listas';
+  static const market = '/mercado';
+  static const history = '/historico';
+  static const profile = '/perfil';
+
+  static String listDetail(String id) => '/lista/$id';
+  static String invite(String code) => '/convite/$code';
 }

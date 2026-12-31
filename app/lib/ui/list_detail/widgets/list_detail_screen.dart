@@ -125,7 +125,11 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     if (!mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      widget.onEnterMarketMode();
+    }
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('Lista "${list.title}" excluída.')));
@@ -179,10 +183,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                     backgroundColor: p.progressSoft,
                     foregroundColor: p.progress,
                   ),
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    widget.onEnterMarketMode();
-                  },
+                  onPressed: widget.onEnterMarketMode,
                   icon: const Icon(Icons.storefront_rounded, size: 18),
                   label: const Text('Mercado'),
                 ),
