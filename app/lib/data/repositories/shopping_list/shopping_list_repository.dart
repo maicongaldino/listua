@@ -18,6 +18,8 @@ abstract class ShoppingListRepository extends ChangeNotifier {
 
   void selectActiveList(String id);
 
+  Future<Result<void>> refreshData() async => const Result.ok(null);
+
   Future<Result<ShoppingList>> getListById(String id);
 
   Future<Result<ShoppingList>> createList({

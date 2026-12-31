@@ -722,9 +722,14 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                             ),
                           ),
                         )
-                      : ListView.separated(
+                      : RefreshIndicator(
                           key: ValueKey('filled-list-${_filter.name}'),
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 88),
+                          color: p.primary,
+                          backgroundColor: p.surfaceElevated,
+                          onRefresh: widget.viewModel.refresh,
+                          child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 88),
                           itemCount: filteredItems.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 10),
                           itemBuilder: (context, index) {
@@ -749,6 +754,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                               ),
                             );
                           },
+                          ),
                         ),
                 ),
               ),

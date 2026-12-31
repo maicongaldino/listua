@@ -20,6 +20,10 @@ class HistoryViewModel extends ChangeNotifier {
   List<HistoryEntry> get history => _shoppingListRepository.history;
   bool isDuplicating(String historyId) => _duplicatingHistoryId == historyId;
 
+  Future<void> refresh() async {
+    await _shoppingListRepository.refreshData();
+  }
+
   Future<Result<ShoppingList>> _duplicateList(HistoryEntry entry) async {
     _duplicatingHistoryId = entry.id;
     notifyListeners();

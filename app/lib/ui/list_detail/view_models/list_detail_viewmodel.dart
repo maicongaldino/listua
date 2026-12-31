@@ -177,6 +177,10 @@ class ListDetailViewModel extends ChangeNotifier {
     return _shoppingListRepository.deleteList(listId);
   }
 
+  Future<void> refresh() async {
+    await _shoppingListRepository.refreshData();
+  }
+
   @override
   void dispose() {
     _noticeTimer?.cancel();

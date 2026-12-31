@@ -20,8 +20,13 @@ class HistoryScreen extends StatelessWidget {
       builder: (context, _) {
         final entries = viewModel.history;
 
-        return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+        return RefreshIndicator(
+          color: p.primary,
+          backgroundColor: p.surfaceElevated,
+          onRefresh: viewModel.refresh,
+          child: ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
           itemCount: entries.isEmpty ? 2 : entries.length + 1,
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
@@ -149,6 +154,7 @@ class HistoryScreen extends StatelessWidget {
               ),
             );
           },
+          ),
         );
       },
     );

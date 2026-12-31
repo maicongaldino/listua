@@ -151,6 +151,15 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     notifyListeners();
   }
 
+  @override
+  Future<Result<void>> refreshData() async {
+    final res = await refresh();
+    return switch (res) {
+      Ok() => const Result.ok(null),
+      Error(:final error) => Result.error(error),
+    };
+  }
+
   /// Sincroniza listas (e opcionalmente histórico) diretamente do backend ASP.NET Core.
   /// Antes de buscar, tenta reenviar eventuais marcações feitas offline.
   Future<Result<List<ShoppingList>>> refresh({bool includeHistory = true}) async {

@@ -47,6 +47,10 @@ class MarketViewModel extends ChangeNotifier {
     return _shoppingListRepository.completeList(activeList.id);
   }
 
+  Future<void> refresh() async {
+    await _shoppingListRepository.refreshData();
+  }
+
   @override
   void dispose() {
     _shoppingListRepository.removeListener(notifyListeners);

@@ -69,6 +69,10 @@ class HomeViewModel extends ChangeNotifier {
 
   void selectList(String id) => _shoppingListRepository.selectActiveList(id);
 
+  Future<void> refresh() async {
+    await _shoppingListRepository.refreshData();
+  }
+
   Future<Result<ShoppingItem>> _addSuggestion(ProductSuggestion suggestion) {
     return _shoppingListRepository.addItem(
       listId: _shoppingListRepository.activeList.id,

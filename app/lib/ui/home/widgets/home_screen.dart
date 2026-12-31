@@ -99,8 +99,13 @@ class HomeScreen extends StatelessWidget {
         final activeLists = viewModel.activeLists;
         final plannedLists = viewModel.plannedLists;
 
-        return CustomScrollView(
-          slivers: [
+        return RefreshIndicator(
+          color: p.primary,
+          backgroundColor: p.surfaceElevated,
+          onRefresh: viewModel.refresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
               sliver: SliverToBoxAdapter(
@@ -445,6 +450,7 @@ class HomeScreen extends StatelessWidget {
             ],
             const SliverToBoxAdapter(child: SizedBox(height: 28)),
           ],
+          ),
         );
       },
     );

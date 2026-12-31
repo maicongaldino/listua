@@ -280,8 +280,13 @@ class MarketScreen extends StatelessWidget {
                 ),
               ),
             Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+              child: RefreshIndicator(
+                color: p.primary,
+                backgroundColor: p.surfaceElevated,
+                onRefresh: viewModel.refresh,
+                child: ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
                 itemCount: ordered.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
@@ -435,6 +440,7 @@ class MarketScreen extends StatelessWidget {
                     ),
                   );
                 },
+                ),
               ),
             ),
           ],
