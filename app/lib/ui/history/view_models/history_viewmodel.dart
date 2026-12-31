@@ -15,10 +15,20 @@ class HistoryViewModel extends ChangeNotifier {
   final ShoppingListRepository _shoppingListRepository;
   late final Command1<ShoppingList, HistoryEntry> duplicateList;
 
-  List<HistoryEntry> get history => _shoppingListRepository.history;
+  String? _duplicatingHistoryId;
 
-  Future<Result<ShoppingList>> _duplicateList(HistoryEntry entry) {
-    return _shoppingListRepository.duplicateFromHistory(entry);
+  List<HistoryEntry> get history => _shoppingListRepository.history;
+  bool isDuplicating(String historyId) => _duplicatingHistoryId == historyId;
+
+  Future<Result<ShoppingList>> _duplicateList(HistoryEntry entry) async {
+    _duplicatingHistoryId = entry.id;
+    notifyListeners();
+    try {
+      return await _shoppingListRepository.duplicateFromHistory(entry);
+    } finally {
+      _duplicatingHistoryId = null;
+      notifyListeners();
+    }
   }
 
   @override

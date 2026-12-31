@@ -143,10 +143,24 @@ public sealed class ShoppingList
         return item;
     }
 
-    public ShoppingList Duplicate(string? newTitle = null)
+    public void ResetPurchasedItems()
+    {
+        foreach (var item in _items)
+            item.ResetPurchased();
+
+        IsCompleted = false;
+        UpdatedAtUtc = DateTimeOffset.UtcNow;
+    }
+
+    public ShoppingList Duplicate(string? newTitle = null, string? ownerAuthUserId = null, string? ownerName = null)
     {
         var budget = BudgetAmount.HasValue ? Money.Create(BudgetAmount.Value) : (Money?)null;
-        var clone = new ShoppingList(newTitle ?? $"{Title} (Cópia)", Category, budget, OwnerName);
+        var clone = new ShoppingList(
+            newTitle ?? $"{Title} (Cópia)",
+            Category,
+            budget,
+            string.IsNullOrWhiteSpace(ownerName) ? OwnerName : ownerName,
+            string.IsNullOrWhiteSpace(ownerAuthUserId) ? OwnerAuthUserId : ownerAuthUserId);
         foreach (var item in _items)
         {
             var price = item.EstimatedPrice.HasValue ? Money.Create(item.EstimatedPrice.Value) : (Money?)null;

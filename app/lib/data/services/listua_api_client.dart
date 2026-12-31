@@ -186,6 +186,33 @@ class ListuaApiClient {
     );
   }
 
+  Future<Result<Map<String, dynamic>>> completeList(String listId) async {
+    return _send(
+      () => _http.post(Uri.parse('$_baseUrl/api/v1/lists/$listId/complete'), headers: _headers()),
+    );
+  }
+
+  Future<Result<Map<String, dynamic>>> getHistory() async {
+    return _send(() => _http.get(Uri.parse('$_baseUrl/api/v1/history'), headers: _headers()));
+  }
+
+  Future<Result<Map<String, dynamic>>> duplicateFromHistory({
+    required String historyId,
+    String? newTitle,
+    String? ownerName,
+  }) async {
+    return _send(
+      () => _http.post(
+        Uri.parse('$_baseUrl/api/v1/history/$historyId/duplicate'),
+        headers: _headers(),
+        body: jsonEncode({
+          if (newTitle != null) 'newTitle': newTitle,
+          if (ownerName != null) 'ownerName': ownerName,
+        }),
+      ),
+    );
+  }
+
   Future<Result<Map<String, dynamic>>> getMyProfile() async {
     return _send(() => _http.get(Uri.parse('$_baseUrl/api/v1/users/me'), headers: _headers()));
   }

@@ -27,6 +27,7 @@ public static class DependencyInjection
         }
 
         services.AddScoped<IShoppingListRepository, ShoppingListRepository>();
+        services.AddScoped<IShoppingHistoryRepository, ShoppingHistoryRepository>();
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         return services;
     }

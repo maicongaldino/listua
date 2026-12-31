@@ -58,6 +58,13 @@ public sealed class ShoppingItem
         PurchasedAtUtc = IsPurchased ? DateTimeOffset.UtcNow : null;
     }
 
+    public void ResetPurchased()
+    {
+        IsPurchased = false;
+        PurchasedBy = null;
+        PurchasedAtUtc = null;
+    }
+
     public void UpdateDetails(string name, Quantity quantity, string? notes, Money? estimatedPrice, string? photoUrl)
     {
         if (string.IsNullOrWhiteSpace(name))

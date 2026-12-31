@@ -1,6 +1,9 @@
 using FluentValidation;
+using Listua.Application.History.UseCases.Duplicate;
+using Listua.Application.History.UseCases.GetAll;
 using Listua.Application.Shared.UseCases.Abstractions;
 using Listua.Application.ShoppingLists.UseCases.AddItem;
+using Listua.Application.ShoppingLists.UseCases.Complete;
 using Listua.Application.ShoppingLists.UseCases.Create;
 using Listua.Application.ShoppingLists.UseCases.Delete;
 using Listua.Application.ShoppingLists.UseCases.Duplicate;
@@ -33,7 +36,11 @@ public static class UseCasesConfiguration
         builder.Services.AddScoped<IHandler<UpdateShoppingItemCommand, UpdateShoppingItemResponse>, UpdateShoppingItemHandler>();
         builder.Services.AddScoped<IHandler<ToggleShoppingItemCommand, ToggleShoppingItemResponse>, ToggleShoppingItemHandler>();
         builder.Services.AddScoped<IHandler<RemoveShoppingItemCommand, RemoveShoppingItemResponse>, RemoveShoppingItemHandler>();
+        builder.Services.AddScoped<IHandler<CompleteShoppingListCommand, CompleteShoppingListResponse>, CompleteShoppingListHandler>();
         builder.Services.AddScoped<IHandler<DuplicateShoppingListCommand, DuplicateShoppingListResponse>, DuplicateShoppingListHandler>();
+
+        builder.Services.AddScoped<IHandler<GetShoppingHistoryCommand, GetShoppingHistoryResponse>, GetShoppingHistoryHandler>();
+        builder.Services.AddScoped<IHandler<DuplicateFromHistoryCommand, DuplicateFromHistoryResponse>, DuplicateFromHistoryHandler>();
 
         builder.Services.AddScoped<IHandler<GetUserProfileCommand, GetUserProfileResponse>, GetUserProfileHandler>();
         builder.Services.AddScoped<IHandler<UpsertUserProfileCommand, UpsertUserProfileResponse>, UpsertUserProfileHandler>();

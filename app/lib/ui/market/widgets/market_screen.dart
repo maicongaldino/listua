@@ -162,24 +162,48 @@ class MarketScreen extends StatelessWidget {
                               const SizedBox(height: 12),
                               SizedBox(
                                 width: double.infinity,
-                                child: FilledButton.icon(
-                                  onPressed: () async {
-                                    HapticFeedback.mediumImpact();
-                                    await viewModel.completeList.execute();
-                                    if (!context.mounted) return;
-                                    ScaffoldMessenger.of(context)
-                                      ..hideCurrentSnackBar()
-                                      ..showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Compra "${list.title}" salva no Histórico!',
-                                          ),
-                                          behavior: SnackBarBehavior.floating,
-                                        ),
-                                      );
+                                child: ListenableBuilder(
+                                  listenable: viewModel.completeList,
+                                  builder: (context, _) {
+                                    final saving = viewModel.completeList.running;
+                                    return FilledButton.icon(
+                                      onPressed: saving
+                                          ? null
+                                          : () async {
+                                              HapticFeedback.mediumImpact();
+                                              await viewModel.completeList.execute();
+                                              if (!context.mounted) return;
+                                              final failed = viewModel.completeList.error;
+                                              ScaffoldMessenger.of(context)
+                                                ..hideCurrentSnackBar()
+                                                ..showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      failed
+                                                          ? 'Não foi possível salvar no Histórico. Tente novamente.'
+                                                          : 'Compra "${list.title}" salva no Histórico!',
+                                                    ),
+                                                    behavior: SnackBarBehavior.floating,
+                                                  ),
+                                                );
+                                            },
+                                      icon: saving
+                                          ? SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: p.onPrimary,
+                                              ),
+                                            )
+                                          : const Icon(Icons.task_alt_rounded, size: 18),
+                                      label: Text(
+                                        saving
+                                            ? 'Salvando no Histórico...'
+                                            : 'Finalizar e salvar no Histórico',
+                                      ),
+                                    );
                                   },
-                                  icon: const Icon(Icons.task_alt_rounded, size: 18),
-                                  label: const Text('Finalizar e salvar no Histórico'),
                                 ),
                               ),
                             ],

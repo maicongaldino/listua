@@ -71,7 +71,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
   List<ShoppingList> _lists;
   final List<ProductSuggestion> _suggestions;
-  final List<HistoryEntry> _history;
+  List<HistoryEntry> _history;
   String _activeListId;
   bool _isLoading = false;
   bool _hasLoadedOnce = false;
@@ -129,13 +129,18 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     notifyListeners();
   }
 
-  /// Sincroniza a lista de compras diretamente do backend ASP.NET Core.
+  /// Sincroniza listas e histórico diretamente do backend ASP.NET Core.
   Future<Result<List<ShoppingList>>> refresh() async {
     _isLoading = true;
     notifyListeners();
     try {
-      final res = await _api.getAllLists();
-      return switch (res) {
+      final results = await Future.wait([_api.getAllLists(), _api.getHistory()]);
+      final listsRes = results[0];
+      final historyRes = results[1];
+      if (historyRes case Ok(:final value)) {
+        _applyRemoteHistory(value);
+      }
+      return switch (listsRes) {
         Ok(:final value) => _applyRemoteLists(value),
         Error(:final error) => Result.error(error),
       };
@@ -144,6 +149,73 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
       _hasLoadedOnce = true;
       notifyListeners();
     }
+  }
+
+  /// Sincroniza apenas o histórico de compras do usuário autenticado.
+  Future<Result<List<HistoryEntry>>> refreshHistory() async {
+    final res = await _api.getHistory();
+    return switch (res) {
+      Ok(:final value) => () {
+        _applyRemoteHistory(value);
+        notifyListeners();
+        return Result.ok(history);
+      }(),
+      Error(:final error) => Result.error(error),
+    };
+  }
+
+  void _applyRemoteHistory(Map<String, dynamic> payload) {
+    final rawEntries = (payload['entries'] as List<dynamic>?) ?? const [];
+    _history = rawEntries.whereType<Map<String, dynamic>>().map(_mapHistoryEntry).toList();
+  }
+
+  HistoryEntry _mapHistoryEntry(Map<String, dynamic> json) {
+    final rawItems = (json['items'] as List<dynamic>?) ?? const [];
+    final items = rawItems
+        .whereType<Map<String, dynamic>>()
+        .map(
+          (i) => ShoppingItem(
+            id: (i['id'] ?? '${i['name']}-${i['quantity']}').toString(),
+            name: (i['name'] as String?) ?? '',
+            quantity: (i['quantity'] as num?)?.toDouble() ?? 1,
+            unit: (i['unit'] as String?) ?? 'un',
+            notes: i['notes'] as String?,
+            estimatedPrice: (i['estimatedPrice'] as num?)?.toDouble(),
+          ),
+        )
+        .toList();
+
+    final completedAtRaw = json['completedAtUtc'] as String?;
+    final completedAt = completedAtRaw != null
+        ? DateTime.tryParse(completedAtRaw)?.toLocal() ?? DateTime.now()
+        : DateTime.now();
+
+    return HistoryEntry(
+      id: json['id'].toString(),
+      title: (json['title'] as String?) ?? 'Compra',
+      dateLabel: _formatDateLabel(completedAt),
+      totalSpent: (json['totalSpent'] as num?)?.toDouble() ?? 0,
+      itemsCount: (json['itemsCount'] as num?)?.toInt() ?? items.length,
+      items: items,
+    );
+  }
+
+  static String _formatDateLabel(DateTime dt) {
+    const months = [
+      'jan',
+      'fev',
+      'mar',
+      'abr',
+      'mai',
+      'jun',
+      'jul',
+      'ago',
+      'set',
+      'out',
+      'nov',
+      'dez',
+    ];
+    return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
   }
 
   Result<List<ShoppingList>> _applyRemoteLists(Map<String, dynamic> payload) {
@@ -521,45 +593,33 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
   @override
   Future<Result<HistoryEntry>> completeList(String listId) async {
-    final idx = _lists.indexWhere((l) => l.id == listId);
-    if (idx == -1) return Result.error(Exception('Lista não encontrada'));
+    if (!_lists.any((l) => l.id == listId)) {
+      return Result.error(Exception('Lista não encontrada'));
+    }
 
-    final list = _lists[idx];
-    final now = DateTime.now();
-    const months = [
-      'jan',
-      'fev',
-      'mar',
-      'abr',
-      'mai',
-      'jun',
-      'jul',
-      'ago',
-      'set',
-      'out',
-      'nov',
-      'dez',
-    ];
-    final dateLabel = '${now.day} ${months[now.month - 1]} ${now.year}';
-    final entry = HistoryEntry(
-      id: 'hist-${now.microsecondsSinceEpoch}',
-      title: list.title,
-      dateLabel: dateLabel,
-      totalSpent: list.purchasedTotal,
-      itemsCount: list.purchasedItems,
-      items: list.items,
-    );
-    _history.insert(0, entry);
-    _lists = _lists.map((l) {
-      if (l.id != listId) return l;
-      return l.copyWith(
-        items: l.items.map((i) => i.copyWith(isPurchased: false)).toList(),
-        isPlanned: true,
-        recentActivity: 'Finalizada em $dateLabel',
-      );
-    }).toList();
-    notifyListeners();
-    return Result.ok(entry);
+    _markMutationStart();
+    try {
+      final res = await _api.completeList(listId);
+      return switch (res) {
+        Ok(:final value) => () {
+          final entry = _mapHistoryEntry(value);
+          _history = [entry, ..._history.where((h) => h.id != entry.id)];
+          _lists = _lists.map((l) {
+            if (l.id != listId) return l;
+            return l.copyWith(
+              items: l.items.map((i) => i.copyWith(isPurchased: false, purchasedBy: null)).toList(),
+              isPlanned: true,
+              recentActivity: 'Finalizada em ${entry.dateLabel}',
+            );
+          }).toList();
+          notifyListeners();
+          return Result.ok(entry);
+        }(),
+        Error(:final error) => Result.error(error),
+      };
+    } finally {
+      _markMutationEnd();
+    }
   }
 
   /// Registra participação via código de convite (`POST /api/v1/lists/invite/{code}/join`) com fallback para GET.
@@ -584,33 +644,27 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
   @override
   Future<Result<ShoppingList>> duplicateFromHistory(HistoryEntry entry) async {
-    final res = await _api.createList(
-      title: '${entry.title} (Nova)',
-      category: 'Mercado',
-      budgetAmount: entry.totalSpent,
-      ownerName: actorNameProvider?.call(),
-    );
+    _markMutationStart();
+    try {
+      final res = await _api.duplicateFromHistory(
+        historyId: entry.id,
+        newTitle: '${entry.title} (Nova)',
+        ownerName: actorNameProvider?.call(),
+      );
 
-    return switch (res) {
-      Ok(:final value) => () {
-        final created = ShoppingList(
-          id: (value['id'] ?? DateTime.now().millisecondsSinceEpoch).toString(),
-          title: (value['title'] as String?) ?? '${entry.title} (Nova)',
-          category: 'Mercado',
-          icon: Icons.shopping_cart_outlined,
-          shareCode: (value['shareCode'] as String?) ?? 'LST-000000',
-          budget: entry.totalSpent,
-          recentActivity: 'Lista duplicada do histórico',
-          collaborators: const [Collaborator(name: 'Você', initials: 'VC', isShoppingNow: true)],
-          items: entry.items.map((item) => item.copyWith(isPurchased: false)).toList(),
-        );
-        _lists = [created, ..._lists];
-        _activeListId = created.id;
-        notifyListeners();
-        return Result.ok(created);
-      }(),
-      Error(:final error) => Result.error(error),
-    };
+      return switch (res) {
+        Ok(:final value) => () {
+          final created = _mapList(value);
+          _lists = [created, ..._lists.where((l) => l.id != created.id)];
+          _activeListId = created.id;
+          notifyListeners();
+          return Result.ok(created);
+        }(),
+        Error(:final error) => Result.error(error),
+      };
+    } finally {
+      _markMutationEnd();
+    }
   }
 
   static IconData _iconForCategory(String category) {

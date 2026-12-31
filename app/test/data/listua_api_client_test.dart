@@ -168,6 +168,106 @@ void main() {
       },
     );
 
+    test(
+      'ShoppingListRepositoryRemote persiste histórico em /complete, carrega /history e duplica via API',
+      () async {
+        final mockHttp = MockClient((request) async {
+          if (request.url.path == '/api/v1/lists' && request.method == 'GET') {
+            return http.Response(
+              jsonEncode({
+                'lists': [
+                  {
+                    'id': 'list-1',
+                    'title': 'Feira Sábado',
+                    'category': 'Mercado',
+                    'ownerName': 'Maicon',
+                    'shareCode': 'LST-111222',
+                    'isCompleted': false,
+                    'items': [
+                      {
+                        'id': 'item-1',
+                        'name': 'Café',
+                        'quantity': 2,
+                        'unit': 'pct',
+                        'estimatedPrice': 15.0,
+                        'isPurchased': true,
+                      },
+                    ],
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/api/v1/history' && request.method == 'GET') {
+            return http.Response(jsonEncode({'entries': []}), 200);
+          }
+          if (request.url.path == '/api/v1/lists/list-1/complete' && request.method == 'POST') {
+            return http.Response(
+              jsonEncode({
+                'id': 'hist-99',
+                'sourceListId': 'list-1',
+                'title': 'Feira Sábado',
+                'category': 'Mercado',
+                'totalSpent': 30.0,
+                'itemsCount': 1,
+                'completedAtUtc': '2026-12-30T22:00:00Z',
+                'items': [
+                  {'name': 'Café', 'quantity': 2, 'unit': 'pct', 'estimatedPrice': 15.0},
+                ],
+              }),
+              201,
+            );
+          }
+          if (request.url.path == '/api/v1/history/hist-99/duplicate' && request.method == 'POST') {
+            return http.Response(
+              jsonEncode({
+                'id': 'list-dup-1',
+                'title': 'Feira Sábado (Nova)',
+                'category': 'Mercado',
+                'ownerName': 'Maicon',
+                'shareCode': 'LST-777888',
+                'isCompleted': false,
+                'items': [
+                  {
+                    'id': 'item-dup-1',
+                    'name': 'Café',
+                    'quantity': 2,
+                    'unit': 'pct',
+                    'estimatedPrice': 15.0,
+                    'isPurchased': false,
+                  },
+                ],
+              }),
+              201,
+            );
+          }
+          return http.Response('not found', 404);
+        });
+
+        final apiClient = ListuaApiClient(
+          baseUrl: 'https://api.listua.app',
+          httpClient: mockHttp,
+          tokenProvider: () => 'jwt-token',
+        );
+
+        final repo = ShoppingListRepositoryRemote(apiClient: apiClient);
+        await repo.refresh();
+
+        final completeRes = await repo.completeList('list-1');
+        expect(completeRes, isA<Ok>());
+        expect(repo.history, hasLength(1));
+        expect(repo.history.first.id, 'hist-99');
+        expect(repo.lists.first.items.first.isPurchased, isFalse);
+
+        final dupRes = await repo.duplicateFromHistory(repo.history.first);
+        expect(dupRes, isA<Ok>());
+        expect(repo.activeList.id, 'list-dup-1');
+        expect(repo.activeList.title, 'Feira Sábado (Nova)');
+        expect(repo.activeList.items.first.name, 'Café');
+      },
+    );
+
     test('SupabaseRealtimeService gera URI wss correta e faz parse de postgres_changes', () {
       final service = SupabaseRealtimeService(
         supabaseUrl: 'https://abc.supabase.co',

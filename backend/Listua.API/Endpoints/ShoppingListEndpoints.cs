@@ -3,6 +3,7 @@ using Listua.API.Configurations;
 using Listua.API.Endpoints.Contracts;
 using Listua.Application.Shared.UseCases.Abstractions;
 using Listua.Application.ShoppingLists.UseCases.AddItem;
+using Listua.Application.ShoppingLists.UseCases.Complete;
 using Listua.Application.ShoppingLists.UseCases.Create;
 using Listua.Application.ShoppingLists.UseCases.Delete;
 using Listua.Application.ShoppingLists.UseCases.Duplicate;
@@ -30,6 +31,7 @@ public static class ShoppingListEndpoints
         group.MapPut("/{listId:guid}/items/{itemId:guid}", UpdateItemAsync);
         group.MapPatch("/{listId:guid}/items/{itemId:guid}/toggle", ToggleItemAsync);
         group.MapDelete("/{listId:guid}/items/{itemId:guid}", RemoveItemAsync);
+        group.MapPost("/{listId:guid}/complete", CompleteAsync);
         group.MapPost("/{listId:guid}/duplicate", DuplicateAsync);
 
         return app;
@@ -177,6 +179,23 @@ public static class ShoppingListEndpoints
     {
         var response = await handler.HandleAsync(new RemoveShoppingItemCommand(listId, itemId), ct);
         return response.Found ? Results.NoContent() : Results.NotFound();
+    }
+
+    private static async Task<IResult> CompleteAsync(
+        Guid listId,
+        HttpContext http,
+        IConfiguration configuration,
+        IHandler<CompleteShoppingListCommand, CompleteShoppingListResponse> handler,
+        CancellationToken ct)
+    {
+        var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        if (SupabaseAuthConfiguration.IsJwtConfigured(configuration) && string.IsNullOrWhiteSpace(authUserId))
+            return Results.Unauthorized();
+
+        var response = await handler.HandleAsync(new CompleteShoppingListCommand(listId, authUserId), ct);
+        return response.Found && response.Entry is not null
+            ? Results.Created($"/api/v1/history/{response.Entry.Id}", response.Entry)
+            : Results.NotFound();
     }
 
     private static async Task<IResult> DuplicateAsync(

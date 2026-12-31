@@ -102,19 +102,47 @@ class HistoryScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     OutlinedButton.icon(
-                      onPressed: () {
-                        HapticFeedback.selectionClick();
-                        viewModel.duplicateList.execute(entry);
-                        onListDuplicated();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            content: Text('Lista "${entry.title}" duplicada para suas listas!'),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                      label: const Text('Duplicar lista'),
+                      onPressed: viewModel.isDuplicating(entry.id)
+                          ? null
+                          : () async {
+                              HapticFeedback.selectionClick();
+                              await viewModel.duplicateList.execute(entry);
+                              if (!context.mounted) return;
+                              if (viewModel.duplicateList.error) {
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    const SnackBar(
+                                      behavior: SnackBarBehavior.floating,
+                                      content: Text(
+                                        'Não foi possível duplicar a lista. Tente novamente.',
+                                      ),
+                                    ),
+                                  );
+                                return;
+                              }
+                              onListDuplicated();
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    behavior: SnackBarBehavior.floating,
+                                    content: Text(
+                                      'Lista "${entry.title}" duplicada para suas listas!',
+                                    ),
+                                  ),
+                                );
+                            },
+                      icon: viewModel.isDuplicating(entry.id)
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: p.primary),
+                            )
+                          : const Icon(Icons.copy_rounded, size: 18),
+                      label: Text(
+                        viewModel.isDuplicating(entry.id) ? 'Duplicando...' : 'Duplicar lista',
+                      ),
                     ),
                   ],
                 ),

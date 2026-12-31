@@ -1,6 +1,6 @@
 ---
 id: LISTUA-0009
-status: planejada
+status: implementada
 fase: confiabilidade
 dependencias: [LISTUA-0005, LISTUA-0010]
 ---
@@ -27,16 +27,16 @@ Atualmente `ShoppingListRepositoryRemote.completeList` mantém o histórico apen
 Relatórios financeiros avançados ou gráficos de inflação mensal.
 
 ## Critérios de aceite
-- [ ] Finalizar compra no Modo Mercado persiste o registro no PostgreSQL e sobrevive a `F5`/novo login.
-- [ ] Aba `/historico` exibe somente o histórico real do usuário autenticado.
-- [ ] Botão "Duplicar lista" cria uma lista nova real no PostgreSQL com os itens desmarcados.
-- [ ] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md).
+- [x] Finalizar compra no Modo Mercado persiste o registro no PostgreSQL e sobrevive a `F5`/novo login.
+- [x] Aba `/historico` exibe somente o histórico real do usuário autenticado.
+- [x] Botão "Duplicar lista" cria uma lista nova real no PostgreSQL com os itens desmarcados.
+- [x] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md).
 
 ## Testes
-`node tools/brain/validate.mjs`, `dotnet test backend/Listua.sln` e `cd app && flutter test`.
+`node tools/brain/validate.mjs`, `node --test tests/brain.test.mjs`, `dotnet test backend/Listua.sln` e `cd app && flutter analyze && flutter test`.
 
 ## Resultado
-Pendente de implementação.
+Implementado no backend (`supabase/migrations/20261230000003_shopping_history.sql`, `ShoppingHistoryEntry`, `CompleteShoppingList`, `GetShoppingHistory`, `DuplicateFromHistory`, `HistoryEndpoints`) e no app Flutter (`ListuaApiClient`, `ShoppingListRepositoryRemote`, loading granular em `MarketScreen` e `HistoryScreen`).
 
 ## Registro de continuidade
-Iniciar após isolamento multiusuário (`LISTUA-0010`).
+Homologar em ambiente real (`homologacao`) e avançar para `LISTUA-0011` (Lote 4).

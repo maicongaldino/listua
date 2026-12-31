@@ -27,6 +27,7 @@ app.UseAuthorization();
 app.MapHealthEndpoints(app.Configuration);
 app.MapUserEndpoints();
 app.MapShoppingListEndpoints();
+app.MapHistoryEndpoints();
 
 app.Run();
 
