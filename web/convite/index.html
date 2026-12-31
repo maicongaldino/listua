@@ -309,7 +309,10 @@
           </div>
           <h2 id="board-title" class="wordmark" style="margin:5px 0 0; font-size:1.5rem; line-height:1.2;">Lista</h2>
           <p id="board-summary" class="tabular" style="margin:4px 0 0; font-size:0.84rem; color:var(--text-secondary);"></p>
-          <p id="board-actor" style="margin:2px 0 0; font-size:0.78rem; color:var(--text-secondary);"></p>
+          <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-secondary);">
+            <span id="board-actor"></span>
+            <button id="change-name-btn" type="button" style="background:none;border:none;color:var(--primary);font:inherit;font-weight:700;cursor:pointer;padding:0 0 0 8px;text-decoration:underline;">Trocar apelido</button>
+          </p>
         </div>
 
         <div class="market-ring" aria-label="Progresso da compra">
@@ -379,6 +382,43 @@
       document.getElementById('loading-code').textContent = safeCode || '(sem código)';
       document.getElementById('error-app-btn').setAttribute('href', appBaseUrl);
 
+      const guestIdStorageKey = 'listua_guest_id';
+      const guestNameStorageKey = 'listua_guest_name_' + safeCode;
+
+      function getOrCreateGuestId() {
+        try {
+          let id = localStorage.getItem(guestIdStorageKey);
+          if (!id) {
+            id = (window.crypto && window.crypto.randomUUID)
+              ? window.crypto.randomUUID()
+              : ('g-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
+            localStorage.setItem(guestIdStorageKey, id);
+          }
+          return id;
+        } catch (_) {
+          return 'g-session';
+        }
+      }
+
+      function readSavedGuestName() {
+        try {
+          return (localStorage.getItem(guestNameStorageKey) || '').trim();
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function saveGuestName(name) {
+        try {
+          if (name) {
+            localStorage.setItem(guestNameStorageKey, name);
+          } else {
+            localStorage.removeItem(guestNameStorageKey);
+          }
+        } catch (_) {}
+      }
+
+      const guestId = getOrCreateGuestId();
       let currentList = null;
       let guestName = '';
       let activeFilter = 'all';
@@ -607,6 +647,27 @@
         }
       });
 
+      function enterBoard(name) {
+        guestName = name;
+        saveGuestName(name);
+        document.getElementById('invite-loading').style.display = 'none';
+        document.getElementById('invite-gate').style.display = 'none';
+        document.getElementById('guest-board').style.display = 'block';
+        document.getElementById('board-actor').textContent = 'Você entrou como ' + guestName + ' • Código ' + (currentList.shareCode || safeCode);
+        renderBoard();
+
+        if (!pollHandle) {
+          pollHandle = setInterval(function () { pollList(false); }, 3000);
+        }
+      }
+
+      document.getElementById('change-name-btn').addEventListener('click', function () {
+        document.getElementById('guest-name').value = guestName;
+        document.getElementById('guest-board').style.display = 'none';
+        document.getElementById('invite-gate').style.display = 'block';
+        document.getElementById('guest-name').focus();
+      });
+
       async function loadInvite() {
         if (!safeCode) {
           showError('Nenhum código de convite informado na URL.');
@@ -631,6 +692,12 @@
           document.getElementById('deep-link-btn').setAttribute('href', 'listua://convite/' + encodeURIComponent(currentList.shareCode || safeCode));
           renderParticipants('gate-participants', currentList.participants);
 
+          const savedName = readSavedGuestName();
+          if (savedName.length >= 2) {
+            enterBoard(savedName);
+            return;
+          }
+
           document.getElementById('invite-loading').style.display = 'none';
           document.getElementById('invite-gate').style.display = 'block';
         } catch (_) {
@@ -650,23 +717,18 @@
           const resp = await fetch(apiBaseUrl + '/api/v1/lists/invite/' + encodeURIComponent(safeCode) + '/join', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ displayName: val })
+            body: JSON.stringify({ displayName: val, guestId: guestId })
           });
           if (resp.ok) {
             currentList = await resp.json();
             knownItemIds = new Set((currentList.items || []).map(function (i) { return i.id; }));
           }
-        } catch (_) {}
-
-        guestName = val;
-        document.getElementById('invite-gate').style.display = 'none';
-        document.getElementById('guest-board').style.display = 'block';
-        document.getElementById('board-actor').textContent = 'Você entrou como ' + guestName + ' • Código ' + (currentList.shareCode || safeCode);
-        renderBoard();
-
-        if (!pollHandle) {
-          pollHandle = setInterval(function () { pollList(false); }, 3000);
+        } catch (_) {} finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Entrar no Modo Mercado';
         }
+
+        enterBoard(val);
       });
 
       document.getElementById('quick-add-form').addEventListener('submit', async function (ev) {

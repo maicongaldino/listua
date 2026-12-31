@@ -75,8 +75,11 @@ public static class ShoppingListEndpoints
             });
 
         var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        var effectiveParticipantId = !string.IsNullOrWhiteSpace(authUserId)
+            ? authUserId
+            : (!string.IsNullOrWhiteSpace(request.GuestId) ? $"guest:{request.GuestId.Trim()}" : null);
         var response = await handler.HandleAsync(
-            new JoinShoppingListCommand(shareCode, request.DisplayName, authUserId),
+            new JoinShoppingListCommand(shareCode, request.DisplayName, effectiveParticipantId),
             ct);
         return response.Found ? Results.Ok(response.List) : Results.NotFound();
     }
