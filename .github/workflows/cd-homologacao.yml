@@ -31,7 +31,10 @@ jobs:
         run: |
           if [[ -z "$SUPABASE_MIGRATOR_DB" ]]; then exit 0; fi
           command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
-          psql "$SUPABASE_MIGRATOR_DB" -v ON_ERROR_STOP=1 -f supabase/migrations/20261229000001_initial_listua_schema.sql
+          for migration in supabase/migrations/*.sql; do
+            echo "Aplicando migration: $migration"
+            psql "$SUPABASE_MIGRATOR_DB" -v ON_ERROR_STOP=1 -f "$migration"
+          done
 
       - name: Publicar Backend (.NET 10) no Northflank
         shell: bash

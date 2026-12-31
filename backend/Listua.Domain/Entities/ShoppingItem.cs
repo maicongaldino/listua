@@ -13,7 +13,9 @@ public sealed class ShoppingItem
         string? notes = null,
         Money? estimatedPrice = null,
         string? photoUrl = null,
-        string? barcode = null)
+        string? barcode = null,
+        string? addedBy = null,
+        string? addedByAuthUserId = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("O nome do produto é obrigatório.", nameof(name));
@@ -27,6 +29,8 @@ public sealed class ShoppingItem
         EstimatedPrice = estimatedPrice?.Amount;
         PhotoUrl = string.IsNullOrWhiteSpace(photoUrl) ? null : photoUrl.Trim();
         Barcode = string.IsNullOrWhiteSpace(barcode) ? null : barcode.Trim();
+        AddedBy = string.IsNullOrWhiteSpace(addedBy) ? null : addedBy.Trim();
+        AddedByAuthUserId = string.IsNullOrWhiteSpace(addedByAuthUserId) ? null : addedByAuthUserId.Trim();
         IsPurchased = false;
         CreatedAtUtc = DateTimeOffset.UtcNow;
     }
@@ -40,6 +44,8 @@ public sealed class ShoppingItem
     public decimal? EstimatedPrice { get; private set; }
     public string? PhotoUrl { get; private set; }
     public string? Barcode { get; private set; }
+    public string? AddedBy { get; private set; }
+    public string? AddedByAuthUserId { get; private set; }
     public bool IsPurchased { get; private set; }
     public string? PurchasedBy { get; private set; }
     public DateTimeOffset? PurchasedAtUtc { get; private set; }

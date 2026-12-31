@@ -16,5 +16,7 @@ public sealed class ShoppingItemConfiguration : IEntityTypeConfiguration<Shoppin
         builder.Property(x => x.Notes).HasMaxLength(300);
         builder.Property(x => x.PhotoUrl).HasMaxLength(500);
         builder.Property(x => x.Barcode).HasMaxLength(64);
+        builder.Property(x => x.AddedBy).HasMaxLength(80);
+        builder.Property(x => x.AddedByAuthUserId).HasMaxLength(128);
     }
 }

@@ -1,4 +1,5 @@
 using FluentValidation;
+using Listua.API.Configurations;
 using Listua.API.Endpoints.Contracts;
 using Listua.Application.Shared.UseCases.Abstractions;
 using Listua.Application.ShoppingLists.UseCases.AddItem;
@@ -7,6 +8,7 @@ using Listua.Application.ShoppingLists.UseCases.Delete;
 using Listua.Application.ShoppingLists.UseCases.Duplicate;
 using Listua.Application.ShoppingLists.UseCases.GetAll;
 using Listua.Application.ShoppingLists.UseCases.GetByShareCode;
+using Listua.Application.ShoppingLists.UseCases.JoinByShareCode;
 using Listua.Application.ShoppingLists.UseCases.RemoveItem;
 using Listua.Application.ShoppingLists.UseCases.ToggleItem;
 using Listua.Application.ShoppingLists.UseCases.UpdateItem;
@@ -21,6 +23,7 @@ public static class ShoppingListEndpoints
 
         group.MapGet("/", GetAllAsync);
         group.MapGet("/invite/{shareCode}", GetByShareCodeAsync);
+        group.MapPost("/invite/{shareCode}/join", JoinByShareCodeAsync);
         group.MapPost("/", CreateAsync);
         group.MapDelete("/{listId:guid}", DeleteAsync);
         group.MapPost("/{listId:guid}/items", AddItemAsync);
@@ -33,10 +36,16 @@ public static class ShoppingListEndpoints
     }
 
     private static async Task<IResult> GetAllAsync(
+        HttpContext http,
+        IConfiguration configuration,
         IHandler<GetAllShoppingListsCommand, GetAllShoppingListsResponse> handler,
         CancellationToken ct)
     {
-        var response = await handler.HandleAsync(new GetAllShoppingListsCommand(), ct);
+        var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        if (SupabaseAuthConfiguration.IsJwtConfigured(configuration) && string.IsNullOrWhiteSpace(authUserId))
+            return Results.Unauthorized();
+
+        var response = await handler.HandleAsync(new GetAllShoppingListsCommand(authUserId), ct);
         return Results.Ok(response);
     }
 
@@ -49,27 +58,58 @@ public static class ShoppingListEndpoints
         return response.Found ? Results.Ok(response.List) : Results.NotFound();
     }
 
+    private static async Task<IResult> JoinByShareCodeAsync(
+        string shareCode,
+        HttpContext http,
+        IConfiguration configuration,
+        JoinListRequest request,
+        IHandler<JoinShoppingListCommand, JoinShoppingListResponse> handler,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.DisplayName) || request.DisplayName.Trim().Length < 2)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["displayName"] = ["Informe um apelido com pelo menos 2 caracteres."]
+            });
+
+        var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        var response = await handler.HandleAsync(
+            new JoinShoppingListCommand(shareCode, request.DisplayName, authUserId),
+            ct);
+        return response.Found ? Results.Ok(response.List) : Results.NotFound();
+    }
+
     private static async Task<IResult> CreateAsync(
+        HttpContext http,
+        IConfiguration configuration,
         CreateShoppingListCommand command,
         IValidator<CreateShoppingListCommand> validator,
         IHandler<CreateShoppingListCommand, CreateShoppingListResponse> handler,
         CancellationToken ct)
     {
-        var validation = await validator.ValidateAsync(command, ct);
+        var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        if (SupabaseAuthConfiguration.IsJwtConfigured(configuration) && string.IsNullOrWhiteSpace(authUserId))
+            return Results.Unauthorized();
+
+        var enriched = command with { OwnerAuthUserId = authUserId ?? command.OwnerAuthUserId };
+        var validation = await validator.ValidateAsync(enriched, ct);
         if (!validation.IsValid)
             return Results.ValidationProblem(validation.ToDictionary());
 
-        var response = await handler.HandleAsync(command, ct);
+        var response = await handler.HandleAsync(enriched, ct);
         return Results.Created($"/api/v1/lists/{response.Id}", response);
     }
 
     private static async Task<IResult> AddItemAsync(
         Guid listId,
+        HttpContext http,
+        IConfiguration configuration,
         AddItemRequest request,
         IValidator<AddShoppingItemCommand> validator,
         IHandler<AddShoppingItemCommand, AddShoppingItemResponse> handler,
         CancellationToken ct)
     {
+        var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
         var command = new AddShoppingItemCommand(
             listId,
             request.Name,
@@ -78,7 +118,9 @@ public static class ShoppingListEndpoints
             request.Notes,
             request.EstimatedPrice,
             request.PhotoUrl,
-            request.Barcode);
+            request.Barcode,
+            request.AddedBy,
+            authUserId);
 
         var validation = await validator.ValidateAsync(command, ct);
         if (!validation.IsValid)
@@ -151,10 +193,21 @@ public static class ShoppingListEndpoints
 
     private static async Task<IResult> DeleteAsync(
         Guid listId,
+        HttpContext http,
+        IConfiguration configuration,
         IHandler<DeleteShoppingListCommand, DeleteShoppingListResponse> handler,
         CancellationToken ct)
     {
-        var response = await handler.HandleAsync(new DeleteShoppingListCommand(listId), ct);
+        var authUserId = SupabaseAuthConfiguration.ResolveAuthUserId(http, configuration);
+        if (SupabaseAuthConfiguration.IsJwtConfigured(configuration) && string.IsNullOrWhiteSpace(authUserId))
+            return Results.Unauthorized();
+
+        var response = await handler.HandleAsync(new DeleteShoppingListCommand(listId, authUserId), ct);
+        if (response.Forbidden)
+            return Results.Problem(
+                title: "Apenas o dono pode excluir esta lista.",
+                statusCode: StatusCodes.Status403Forbidden);
+
         return response.Deleted ? Results.NoContent() : Results.NotFound();
     }
 }

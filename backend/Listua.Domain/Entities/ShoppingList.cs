@@ -5,10 +5,16 @@ namespace Listua.Domain.Entities;
 public sealed class ShoppingList
 {
     private readonly List<ShoppingItem> _items = [];
+    private readonly List<ShoppingListParticipant> _participants = [];
 
     private ShoppingList() { }
 
-    public ShoppingList(string title, string category, Money? budget = null, string? ownerName = null)
+    public ShoppingList(
+        string title,
+        string category,
+        Money? budget = null,
+        string? ownerName = null,
+        string? ownerAuthUserId = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("O título da lista é obrigatório.", nameof(title));
@@ -18,10 +24,13 @@ public sealed class ShoppingList
         Category = string.IsNullOrWhiteSpace(category) ? "Mercado" : category.Trim();
         BudgetAmount = budget?.Amount;
         OwnerName = string.IsNullOrWhiteSpace(ownerName) ? "Você" : ownerName.Trim();
+        OwnerAuthUserId = string.IsNullOrWhiteSpace(ownerAuthUserId) ? null : ownerAuthUserId.Trim();
         ShareCodeValue = ShareCode.Generate().Value;
         IsCompleted = false;
         CreatedAtUtc = DateTimeOffset.UtcNow;
         UpdatedAtUtc = CreatedAtUtc;
+
+        _participants.Add(new ShoppingListParticipant(Id, OwnerName, OwnerAuthUserId, "owner"));
     }
 
     public Guid Id { get; private set; }
@@ -29,12 +38,47 @@ public sealed class ShoppingList
     public string Category { get; private set; } = "Mercado";
     public decimal? BudgetAmount { get; private set; }
     public string OwnerName { get; private set; } = "Você";
+    public string? OwnerAuthUserId { get; private set; }
     public string ShareCodeValue { get; private set; } = string.Empty;
     public bool IsCompleted { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
 
     public IReadOnlyCollection<ShoppingItem> Items => _items.AsReadOnly();
+    public IReadOnlyCollection<ShoppingListParticipant> Participants => _participants.AsReadOnly();
+
+    public bool IsOwnedBy(string? authUserId) =>
+        string.IsNullOrWhiteSpace(OwnerAuthUserId)
+        || string.Equals(OwnerAuthUserId, authUserId, StringComparison.Ordinal);
+
+    public ShoppingListParticipant AddParticipant(
+        string displayName,
+        string? authUserId = null,
+        string role = "participant")
+    {
+        var trimmedName = displayName.Trim();
+        var trimmedAuthId = string.IsNullOrWhiteSpace(authUserId) ? null : authUserId.Trim();
+
+        ShoppingListParticipant? existing = null;
+        if (trimmedAuthId is not null)
+        {
+            existing = _participants.FirstOrDefault(p =>
+                string.Equals(p.AuthUserId, trimmedAuthId, StringComparison.Ordinal));
+        }
+        existing ??= _participants.FirstOrDefault(p =>
+            string.Equals(p.DisplayName, trimmedName, StringComparison.OrdinalIgnoreCase));
+
+        if (existing is not null)
+        {
+            existing.UpdateDisplayName(trimmedName);
+            return existing;
+        }
+
+        var participant = new ShoppingListParticipant(Id, trimmedName, trimmedAuthId, role);
+        _participants.Add(participant);
+        UpdatedAtUtc = DateTimeOffset.UtcNow;
+        return participant;
+    }
 
     public ShoppingItem AddItem(
         string name,
@@ -42,9 +86,20 @@ public sealed class ShoppingList
         string? notes = null,
         Money? estimatedPrice = null,
         string? photoUrl = null,
-        string? barcode = null)
+        string? barcode = null,
+        string? addedBy = null,
+        string? addedByAuthUserId = null)
     {
-        var item = new ShoppingItem(Id, name, quantity, notes, estimatedPrice, photoUrl, barcode);
+        var item = new ShoppingItem(
+            Id,
+            name,
+            quantity,
+            notes,
+            estimatedPrice,
+            photoUrl,
+            barcode,
+            addedBy,
+            addedByAuthUserId);
         _items.Add(item);
         UpdatedAtUtc = DateTimeOffset.UtcNow;
         return item;

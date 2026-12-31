@@ -12,4 +12,7 @@ public sealed record ShoppingListSummaryDto(
     double CompletionRatio,
     decimal EstimatedTotal,
     decimal PurchasedTotal,
-    IReadOnlyList<ShoppingItemDto> Items);
+    IReadOnlyList<ShoppingItemDto> Items,
+    string OwnerName = "Você",
+    string? OwnerAuthUserId = null,
+    IReadOnlyList<ShoppingParticipantDto>? Participants = null);

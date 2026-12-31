@@ -6,4 +6,5 @@ public sealed record CreateShoppingListCommand(
     string Title,
     string Category,
     decimal? BudgetAmount,
-    string? OwnerName) : ICommand;
+    string? OwnerName,
+    string? OwnerAuthUserId = null) : ICommand;

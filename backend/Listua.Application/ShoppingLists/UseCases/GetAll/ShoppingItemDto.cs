@@ -9,4 +9,6 @@ public sealed record ShoppingItemDto(
     decimal? EstimatedPrice,
     string? PhotoUrl,
     bool IsPurchased,
-    string? PurchasedBy);
+    string? PurchasedBy,
+    string? AddedBy = null,
+    string? AddedByAuthUserId = null);

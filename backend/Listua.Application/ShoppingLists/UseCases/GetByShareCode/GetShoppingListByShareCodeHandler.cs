@@ -32,7 +32,20 @@ public sealed class GetShoppingListByShareCodeHandler(
             i.EstimatedPrice,
             i.PhotoUrl,
             i.IsPurchased,
-            i.PurchasedBy)).ToList();
+            i.PurchasedBy,
+            i.AddedBy,
+            i.AddedByAuthUserId)).ToList();
+
+        var participants = list.Participants
+            .OrderBy(p => p.Role == "owner" ? 0 : 1)
+            .ThenBy(p => p.JoinedAtUtc)
+            .Select(p => new ShoppingParticipantDto(
+                p.Id,
+                p.DisplayName,
+                p.Role,
+                p.AuthUserId,
+                p.JoinedAtUtc))
+            .ToList();
 
         var summary = new ShoppingListSummaryDto(
             list.Id,
@@ -46,7 +59,10 @@ public sealed class GetShoppingListByShareCodeHandler(
             progress.CompletionRatio,
             progress.EstimatedTotal,
             progress.PurchasedTotal,
-            items);
+            items,
+            list.OwnerName,
+            list.OwnerAuthUserId,
+            participants);
 
         return new GetShoppingListByShareCodeResponse(true, summary);
     }

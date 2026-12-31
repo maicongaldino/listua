@@ -10,4 +10,6 @@ public sealed record AddShoppingItemCommand(
     string? Notes,
     decimal? EstimatedPrice,
     string? PhotoUrl,
-    string? Barcode) : ICommand;
+    string? Barcode,
+    string? AddedBy = null,
+    string? AddedByAuthUserId = null) : ICommand;

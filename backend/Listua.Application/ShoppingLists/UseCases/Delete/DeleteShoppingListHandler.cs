@@ -14,6 +14,9 @@ public sealed class DeleteShoppingListHandler(IShoppingListRepository repository
         if (list is null)
             return new DeleteShoppingListResponse(false);
 
+        if (!string.IsNullOrWhiteSpace(command.AuthUserId) && !list.IsOwnedBy(command.AuthUserId))
+            return new DeleteShoppingListResponse(false, Forbidden: true);
+
         await repository.DeleteAsync(list, cancellationToken);
         return new DeleteShoppingListResponse(true);
     }

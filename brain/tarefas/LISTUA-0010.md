@@ -1,6 +1,6 @@
 ---
 id: LISTUA-0010
-status: planejada
+status: implementada
 fase: confiabilidade
 dependencias: [LISTUA-0005, LISTUA-0006]
 ---
@@ -30,16 +30,16 @@ Na auditoria de homologação identificou-se que `GET /api/v1/lists` retorna tod
 Papéis corporativos complexos (RBAC empresarial).
 
 ## Critérios de aceite
-- [ ] Usuário A nunca vê listas privadas do Usuário B em `GET /api/v1/lists`.
-- [ ] Participante convidado vê e colabora na lista compartilhada, mas recebe `403` ao tentar excluir a lista do dono.
-- [ ] Exclusão de conta LGPD (`DELETE /api/v1/users/me`) remove ou desvincula dados do titular conforme [conformidade-e-lgpd.md](../produto/conformidade-e-lgpd.md).
-- [ ] Todos os testes `.NET` e Flutter passando.
+- [x] Usuário A nunca vê listas privadas do Usuário B em `GET /api/v1/lists`.
+- [x] Participante convidado vê e colabora na lista compartilhada, mas recebe `403` ao tentar excluir a lista do dono.
+- [x] Exclusão de conta LGPD (`DELETE /api/v1/users/me`) remove ou desvincula dados do titular conforme [conformidade-e-lgpd.md](../produto/conformidade-e-lgpd.md).
+- [x] Todos os testes `.NET` e Flutter passando.
 
 ## Testes
 `node tools/brain/validate.mjs`, `dotnet test backend/Listua.sln` e `cd app && flutter test`.
 
 ## Resultado
-Pendente de implementação.
+Implementada com sucesso no Lote 1 (`OwnerAuthUserId`, tabela `shopping_list_participants`, filtro em `GET /api/v1/lists`, guarda `403 Forbidden` em `DELETE` e endpoint `POST /api/v1/lists/invite/{shareCode}/join`).
 
 ## Registro de continuidade
 Prioridade máxima — desbloqueia `LISTUA-0008` e `LISTUA-0009` com segurança real.

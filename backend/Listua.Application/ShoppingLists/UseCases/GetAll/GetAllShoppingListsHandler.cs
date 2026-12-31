@@ -13,7 +13,9 @@ public sealed class GetAllShoppingListsHandler(
         GetAllShoppingListsCommand command,
         CancellationToken cancellationToken = default)
     {
-        var lists = await repository.GetAllAsync(cancellationToken);
+        var lists = string.IsNullOrWhiteSpace(command.AuthUserId)
+            ? await repository.GetAllAsync(cancellationToken)
+            : await repository.GetAllForUserAsync(command.AuthUserId, cancellationToken);
 
         var summaries = lists.Select(list =>
         {
@@ -27,7 +29,20 @@ public sealed class GetAllShoppingListsHandler(
                 i.EstimatedPrice,
                 i.PhotoUrl,
                 i.IsPurchased,
-                i.PurchasedBy)).ToList();
+                i.PurchasedBy,
+                i.AddedBy,
+                i.AddedByAuthUserId)).ToList();
+
+            var participants = list.Participants
+                .OrderBy(p => p.Role == "owner" ? 0 : 1)
+                .ThenBy(p => p.JoinedAtUtc)
+                .Select(p => new ShoppingParticipantDto(
+                    p.Id,
+                    p.DisplayName,
+                    p.Role,
+                    p.AuthUserId,
+                    p.JoinedAtUtc))
+                .ToList();
 
             return new ShoppingListSummaryDto(
                 list.Id,
@@ -41,7 +56,10 @@ public sealed class GetAllShoppingListsHandler(
                 progress.CompletionRatio,
                 progress.EstimatedTotal,
                 progress.PurchasedTotal,
-                items);
+                items,
+                list.OwnerName,
+                list.OwnerAuthUserId,
+                participants);
         }).ToList();
 
         return new GetAllShoppingListsResponse(summaries);

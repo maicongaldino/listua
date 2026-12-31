@@ -7,4 +7,5 @@ public sealed record AddItemRequest(
     string? Notes,
     decimal? EstimatedPrice,
     string? PhotoUrl,
-    string? Barcode);
+    string? Barcode,
+    string? AddedBy = null);

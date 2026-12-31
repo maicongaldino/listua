@@ -22,7 +22,9 @@ public sealed class AddShoppingItemHandler(IShoppingListRepository repository)
             command.Notes,
             price,
             command.PhotoUrl,
-            command.Barcode);
+            command.Barcode,
+            command.AddedBy,
+            command.AddedByAuthUserId);
 
         await repository.UpdateAsync(list, cancellationToken);
 

@@ -13,7 +13,12 @@ public sealed class CreateShoppingListHandler(IShoppingListRepository repository
         CancellationToken cancellationToken = default)
     {
         var budget = command.BudgetAmount.HasValue ? Money.Create(command.BudgetAmount.Value) : (Money?)null;
-        var list = new ShoppingList(command.Title, command.Category, budget, command.OwnerName);
+        var list = new ShoppingList(
+            command.Title,
+            command.Category,
+            budget,
+            command.OwnerName,
+            command.OwnerAuthUserId);
 
         await repository.AddAsync(list, cancellationToken);
 
