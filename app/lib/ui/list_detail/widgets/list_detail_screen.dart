@@ -439,20 +439,23 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                           separatorBuilder: (_, _) => const SizedBox(height: 10),
                           itemBuilder: (context, index) {
                             final item = filteredItems[index];
-                            return AtlanticEntrance(
-                              index: index,
-                              reducedMotion: widget.viewModel.reducedMotion,
-                              child: _PlanningItemRow(
-                                item: item,
+                            return KeyedSubtree(
+                              key: ValueKey(item.id),
+                              child: AtlanticEntrance(
+                                index: index,
                                 reducedMotion: widget.viewModel.reducedMotion,
-                                isUpdating: widget.viewModel.isUpdatingItem(item.id),
-                                isRemoving: widget.viewModel.isRemovingItem(item.id),
-                                onToggle: () {
-                                  HapticFeedback.lightImpact();
-                                  widget.viewModel.toggleItemNow(item.id);
-                                },
-                                onEdit: () => _openEditSheet(item),
-                                onRemove: () => _removeWithUndo(item),
+                                child: _PlanningItemRow(
+                                  item: item,
+                                  reducedMotion: widget.viewModel.reducedMotion,
+                                  isUpdating: widget.viewModel.isUpdatingItem(item.id),
+                                  isRemoving: widget.viewModel.isRemovingItem(item.id),
+                                  onToggle: () {
+                                    HapticFeedback.lightImpact();
+                                    widget.viewModel.toggleItemNow(item.id);
+                                  },
+                                  onEdit: () => _openEditSheet(item),
+                                  onRemove: () => _removeWithUndo(item),
+                                ),
                               ),
                             );
                           },
@@ -494,33 +497,73 @@ class _PlanningItemRow extends StatelessWidget {
     return Semantics(
       checked: item.isPurchased,
       label: '${item.name}, ${item.quantityLabel}, ${item.isPurchased ? "Comprado" : "Pendente"}',
-      child: AnimatedContainer(
+      child: AnimatedOpacity(
         duration: dur,
-        decoration: BoxDecoration(
-          color: item.isPurchased ? p.surface.withValues(alpha: 0.7) : p.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: item.isPurchased ? p.progress : p.borderSubtle),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onToggle,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                AnimatedContainer(
-                  duration: dur,
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: item.isPurchased ? p.progress : Colors.transparent,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: item.isPurchased ? p.progress : p.primary, width: 2),
+        curve: Curves.easeOutCubic,
+        opacity: item.isPurchased ? 0.78 : 1.0,
+        child: AnimatedContainer(
+          duration: dur,
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: item.isPurchased ? p.progress.withValues(alpha: 0.08) : p.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: item.isPurchased ? p.progress.withValues(alpha: 0.55) : p.borderSubtle,
+              width: item.isPurchased ? 1.3 : 1.0,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onToggle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  AnimatedScale(
+                    duration: dur,
+                    curve: Curves.easeOutBack,
+                    scale: item.isPurchased ? 1.06 : 1.0,
+                    child: AnimatedContainer(
+                      duration: dur,
+                      curve: Curves.easeOutCubic,
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: item.isPurchased ? p.progress : Colors.transparent,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: item.isPurchased ? p.progress : p.primary,
+                          width: 2,
+                        ),
+                        boxShadow: item.isPurchased
+                            ? [
+                                BoxShadow(
+                                  color: p.progress.withValues(alpha: 0.35),
+                                  blurRadius: 10,
+                                  spreadRadius: 1,
+                                ),
+                              ]
+                            : const [],
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: dur,
+                        switchInCurve: Curves.easeOutBack,
+                        switchOutCurve: Curves.easeIn,
+                        transitionBuilder: (child, anim) => ScaleTransition(
+                          scale: anim,
+                          child: FadeTransition(opacity: anim, child: child),
+                        ),
+                        child: item.isPurchased
+                            ? Icon(
+                                Icons.check_rounded,
+                                key: const ValueKey('checked'),
+                                size: 18,
+                                color: p.onPrimary,
+                              )
+                            : const SizedBox.shrink(key: ValueKey('unchecked')),
+                      ),
+                    ),
                   ),
-                  child: item.isPurchased
-                      ? Icon(Icons.check_rounded, size: 18, color: p.onPrimary)
-                      : null,
-                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -581,6 +624,7 @@ class _PlanningItemRow extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
