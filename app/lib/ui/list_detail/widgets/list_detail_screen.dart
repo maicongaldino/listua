@@ -39,13 +39,18 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
   }
 
   void _openAddSheet() {
-    AddItemSheet.show(context, onSubmit: widget.viewModel.addItem.execute);
+    AddItemSheet.show(
+      context,
+      onSubmit: widget.viewModel.addItem.execute,
+      onUploadPhoto: widget.viewModel.uploadItemPhoto,
+    );
   }
 
   void _openEditSheet(ShoppingItem item) {
     AddItemSheet.show(
       context,
       initialItem: item,
+      onUploadPhoto: widget.viewModel.uploadItemPhoto,
       onSubmit: (payload) {
         HapticFeedback.lightImpact();
         widget.viewModel.updateItem.execute(
@@ -56,6 +61,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
             unit: payload.unit,
             notes: payload.notes,
             estimatedPrice: payload.estimatedPrice,
+            photoUrl: payload.photoUrl,
           ),
         );
         ScaffoldMessenger.of(context)
@@ -796,6 +802,19 @@ class _PlanningItemRow extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(width: 12),
+                if (item.photoUrl != null && item.photoUrl!.isNotEmpty) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      item.photoUrl!,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

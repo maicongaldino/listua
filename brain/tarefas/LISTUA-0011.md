@@ -1,6 +1,6 @@
 ---
 id: LISTUA-0011
-status: planejada
+status: em_andamento
 fase: experiencia
 dependencias: [LISTUA-0005, LISTUA-0007]
 ---
@@ -30,15 +30,15 @@ OCR pago de nota fiscal completa ou integração com APIs proprietárias de supe
 
 ## Critérios de aceite
 - [ ] Botão "Continuar com Google" autentica conta Google real e sincroniza perfil na API.
-- [ ] Foto enviada aparece no item salvo no PostgreSQL e respeita limite de 5 MB e tipos permitidos.
-- [ ] Leitor de código de barras preenche o código no produto sem travar em navegadores sem permissão de câmera.
-- [ ] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md) (permissão explícita de câmera, aviso de responsabilidade sobre imagens).
+- [x] Foto enviada aparece no item salvo no PostgreSQL e respeita limite de 5 MB e tipos permitidos.
+- [x] Leitor de código de barras preenche o código no produto sem travar em navegadores sem permissão de câmera.
+- [x] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md) (permissão explícita de câmera, aviso de responsabilidade sobre imagens).
 
 ## Testes
-`node tools/brain/validate.mjs`, `dotnet test backend/Listua.sln`, `cd app && flutter test` e teste manual em mobile + desktop.
+`node tools/brain/validate.mjs`, `node --test tests/brain.test.mjs`, `dotnet test backend/Listua.sln`, `cd app && flutter test` e teste manual em mobile + desktop.
 
 ## Resultado
-Pendente de implementação.
+Upload real de fotos no bucket `item-photos` (com políticas RLS na migration 4, validação <= 5 MB e JPG/PNG/WebP, miniaturas na lista e Modo Mercado e limpeza ao excluir item) e entrada/busca de código de barras EAN/UPC implementados. Resta ativar o provider Google OAuth (Client ID/Secret do Google Cloud Console) no painel do Supabase.
 
 ## Registro de continuidade
-Executar após `LISTUA-0010`, `LISTUA-0008` e `LISTUA-0009`.
+Configurar Google Cloud OAuth Client ID/Secret e habilitar o provider Google no Supabase Auth.

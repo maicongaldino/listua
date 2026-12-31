@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,9 +8,11 @@ import 'package:http/testing.dart';
 import 'package:listua_app/data/repositories/auth/auth_repository_remote.dart';
 import 'package:listua_app/data/repositories/preferences/preferences_repository.dart';
 import 'package:listua_app/data/repositories/shopping_list/shopping_list_repository_remote.dart';
+import 'package:listua_app/data/services/barcode_lookup_service.dart';
 import 'package:listua_app/data/services/listua_api_client.dart';
 import 'package:listua_app/data/services/local_storage_service.dart';
 import 'package:listua_app/data/services/supabase_realtime_service.dart';
+import 'package:listua_app/data/services/supabase_storage_service.dart';
 import 'package:listua_app/utils/result.dart';
 
 void main() {
@@ -372,6 +375,72 @@ void main() {
       await prefs2.hydrate();
       expect(prefs2.preferences.themeMode, ThemeMode.light);
       expect(prefs2.preferences.reducedMotion, isTrue);
+    });
+
+    test('SupabaseStorageService valida tamanho/tipo e envia foto para item-photos', () async {
+      String? uploadedPath;
+      final mockHttp = MockClient((request) async {
+        uploadedPath = request.url.path;
+        return http.Response('{"Key":"item-photos/u1/foto.jpg"}', 200);
+      });
+
+      final service = SupabaseStorageService(
+        supabaseUrl: 'https://proj.supabase.co',
+        supabaseAnonKey: 'anon-123',
+        tokenProvider: () => 'jwt-token',
+        userIdProvider: () => 'user-42',
+        httpClient: mockHttp,
+      );
+
+      // Rejeita formato inválido
+      final invalidMime = await service.uploadItemPhoto(
+        bytes: Uint8List.fromList([1, 2, 3]),
+        fileName: 'doc.pdf',
+        mimeType: 'application/pdf',
+      );
+      expect(invalidMime, isA<Error<String>>());
+
+      // Rejeita arquivo > 5 MB
+      final tooLarge = await service.uploadItemPhoto(
+        bytes: Uint8List(SupabaseStorageService.maxBytes + 1),
+        fileName: 'grande.jpg',
+        mimeType: 'image/jpeg',
+      );
+      expect(tooLarge, isA<Error<String>>());
+
+      // Envia JPG válido
+      final ok = await service.uploadItemPhoto(
+        bytes: Uint8List.fromList([255, 216, 255]),
+        fileName: 'azeite.jpg',
+        mimeType: 'image/jpeg',
+      );
+      expect(ok, isA<Ok<String>>());
+      expect(uploadedPath, startsWith('/storage/v1/object/item-photos/user-42/'));
+      expect(
+        (ok as Ok<String>).value,
+        startsWith('https://proj.supabase.co/storage/v1/object/public/item-photos/user-42/'),
+      );
+    });
+
+    test('BarcodeLookupService valida EAN-13 e consulta nome do produto', () async {
+      final mockHttp = MockClient((request) async {
+        if (request.url.path.contains('7891000100103')) {
+          return http.Response(
+            jsonEncode({
+              'product': {'product_name_pt': 'Leite Condensado Moça', 'brands': 'Nestlé'},
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      });
+
+      final service = BarcodeLookupService(httpClient: mockHttp);
+      expect(BarcodeLookupService.isValidCode('7891000100103'), isTrue);
+      expect(BarcodeLookupService.isValidCode('123'), isFalse);
+
+      final name = await service.lookupProductName('7891000100103');
+      expect(name, 'Leite Condensado Moça (Nestlé)');
     });
   });
 }

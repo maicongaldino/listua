@@ -305,6 +305,19 @@ class MarketScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 14),
+                                  if (item.photoUrl != null && item.photoUrl!.isNotEmpty) ...[
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Image.network(
+                                        item.photoUrl!,
+                                        width: 42,
+                                        height: 42,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                  ],
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,

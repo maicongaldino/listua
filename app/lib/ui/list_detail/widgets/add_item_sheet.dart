@@ -1,18 +1,32 @@
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../../data/services/barcode_lookup_service.dart';
 import '../../../domain/models/shopping_models.dart';
+import '../../../utils/result.dart';
 import '../../core/themes/atlantic_colors.dart';
 import '../../list_detail/view_models/list_detail_viewmodel.dart';
+
+typedef PhotoUploadCallback =
+    Future<Result<String>> Function({
+      required Uint8List bytes,
+      required String fileName,
+      String? mimeType,
+    });
 
 class AddItemSheet extends StatefulWidget {
   const AddItemSheet({
     super.key,
     required this.onSubmit,
+    this.onUploadPhoto,
     this.initialItem,
     this.isDialog = false,
   });
 
   final ValueChanged<AddItemPayload> onSubmit;
+  final PhotoUploadCallback? onUploadPhoto;
   final ShoppingItem? initialItem;
   final bool isDialog;
 
@@ -20,6 +34,7 @@ class AddItemSheet extends StatefulWidget {
   static Future<void> show(
     BuildContext context, {
     required ValueChanged<AddItemPayload> onSubmit,
+    PhotoUploadCallback? onUploadPhoto,
     ShoppingItem? initialItem,
   }) {
     final isWide = MediaQuery.sizeOf(context).width >= 640;
@@ -52,6 +67,7 @@ class AddItemSheet extends StatefulWidget {
                 borderRadius: BorderRadius.circular(27),
                 child: AddItemSheet(
                   onSubmit: onSubmit,
+                  onUploadPhoto: onUploadPhoto,
                   initialItem: initialItem,
                   isDialog: true,
                 ),
@@ -72,6 +88,7 @@ class AddItemSheet extends StatefulWidget {
       clipBehavior: Clip.antiAlias,
       builder: (_) => AddItemSheet(
         onSubmit: onSubmit,
+        onUploadPhoto: onUploadPhoto,
         initialItem: initialItem,
         isDialog: false,
       ),
@@ -85,13 +102,21 @@ class AddItemSheet extends StatefulWidget {
 class _AddItemSheetState extends State<AddItemSheet> {
   static const _quickUnits = ['un', 'kg', 'g', 'L', 'ml', 'pct', 'cx', 'dz'];
 
+  final _imagePicker = ImagePicker();
+  final _barcodeLookup = BarcodeLookupService();
+
   late final TextEditingController _nameCtrl;
   late final TextEditingController _qtyCtrl;
   late final TextEditingController _notesCtrl;
   late final TextEditingController _priceCtrl;
+  late final TextEditingController _barcodeCtrl;
   late String _selectedUnit;
+  String? _photoUrl;
   String? _nameError;
   String? _inlineNotice;
+  bool _showBarcodePanel = false;
+  bool _isUploadingPhoto = false;
+  bool _isLookingUpBarcode = false;
 
   bool get _isEditing => widget.initialItem != null;
 
@@ -112,6 +137,9 @@ class _AddItemSheetState extends State<AddItemSheet> {
     _priceCtrl = TextEditingController(
       text: item?.estimatedPrice != null ? item!.estimatedPrice!.toStringAsFixed(2) : '',
     );
+    _barcodeCtrl = TextEditingController(text: item?.barcode ?? '');
+    _photoUrl = item?.photoUrl;
+    _showBarcodePanel = (item?.barcode?.isNotEmpty ?? false);
   }
 
   @override
@@ -120,6 +148,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
     _qtyCtrl.dispose();
     _notesCtrl.dispose();
     _priceCtrl.dispose();
+    _barcodeCtrl.dispose();
     super.dispose();
   }
 
@@ -146,12 +175,98 @@ class _AddItemSheetState extends State<AddItemSheet> {
     });
   }
 
+  Future<void> _pickAndUploadPhoto() async {
+    final uploader = widget.onUploadPhoto;
+    if (uploader == null) {
+      setState(() {
+        _inlineNotice = 'Upload de foto requer conexão com o servidor.';
+      });
+      return;
+    }
+
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 82,
+      );
+      if (picked == null || !mounted) return;
+
+      setState(() {
+        _isUploadingPhoto = true;
+        _inlineNotice = null;
+      });
+
+      final bytes = await picked.readAsBytes();
+      final res = await uploader(
+        bytes: bytes,
+        fileName: picked.name,
+        mimeType: picked.mimeType,
+      );
+      if (!mounted) return;
+
+      switch (res) {
+        case Ok(:final value):
+          setState(() {
+            _photoUrl = value;
+            _inlineNotice = 'Foto enviada! Lembre-se: você é responsável pela imagem anexada.';
+          });
+        case Error(:final error):
+          setState(() {
+            _inlineNotice = error.toString().replaceFirst('Exception: ', '');
+          });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _inlineNotice = 'Não foi possível selecionar a imagem. Verifique as permissões do aparelho.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isUploadingPhoto = false);
+      }
+    }
+  }
+
+  Future<void> _lookupBarcode() async {
+    final raw = _barcodeCtrl.text.trim();
+    if (!BarcodeLookupService.isValidCode(raw)) {
+      setState(() {
+        _inlineNotice = 'Informe um código EAN/UPC válido (8 a 14 dígitos).';
+      });
+      return;
+    }
+
+    setState(() {
+      _isLookingUpBarcode = true;
+      _inlineNotice = null;
+    });
+
+    final suggested = await _barcodeLookup.lookupProductName(raw);
+    if (!mounted) return;
+
+    setState(() {
+      _isLookingUpBarcode = false;
+      if (suggested != null) {
+        if (_nameCtrl.text.trim().isEmpty) {
+          _nameCtrl.text = suggested;
+        }
+        _inlineNotice = 'Produto identificado: $suggested';
+      } else {
+        _inlineNotice = 'Código salvo no produto (não encontrado no catálogo público).';
+      }
+    });
+  }
+
   void _submit() {
+    if (_isUploadingPhoto) return;
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
       setState(() => _nameError = 'Digite o nome do produto para adicionar.');
       return;
     }
+
+    final barcode = BarcodeLookupService.sanitize(_barcodeCtrl.text);
 
     widget.onSubmit(
       AddItemPayload(
@@ -160,6 +275,8 @@ class _AddItemSheetState extends State<AddItemSheet> {
         unit: _selectedUnit,
         notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
         estimatedPrice: _currentPrice,
+        photoUrl: _photoUrl,
+        barcode: barcode.isEmpty ? null : barcode,
       ),
     );
     Navigator.of(context).pop();
@@ -397,12 +514,10 @@ class _AddItemSheetState extends State<AddItemSheet> {
                     Expanded(
                       child: _FutureToolButton(
                         icon: Icons.qr_code_scanner_rounded,
-                        label: 'Código',
+                        label: _barcodeCtrl.text.trim().isNotEmpty ? 'Código salvo' : 'Código',
+                        isActive: _showBarcodePanel || _barcodeCtrl.text.trim().isNotEmpty,
                         onTap: () {
-                          setState(() {
-                            _inlineNotice =
-                                'Leitura de código de barras preparada para a próxima versão.';
-                          });
+                          setState(() => _showBarcodePanel = !_showBarcodePanel);
                         },
                       ),
                     ),
@@ -410,17 +525,123 @@ class _AddItemSheetState extends State<AddItemSheet> {
                     Expanded(
                       child: _FutureToolButton(
                         icon: Icons.photo_camera_outlined,
-                        label: 'Foto / Preço',
-                        onTap: () {
-                          setState(() {
-                            _inlineNotice =
-                                'Captura de foto e preço preparada para a próxima versão.';
-                          });
-                        },
+                        label: _isUploadingPhoto
+                            ? 'Enviando...'
+                            : (_photoUrl != null ? 'Trocar foto' : 'Foto'),
+                        isActive: _photoUrl != null,
+                        isLoading: _isUploadingPhoto,
+                        onTap: _isUploadingPhoto ? null : _pickAndUploadPhoto,
                       ),
                     ),
                   ],
                 ),
+                if (_showBarcodePanel) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: p.canvas.withValues(alpha: isDark ? 0.45 : 0.55),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: p.borderSubtle),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _barcodeCtrl,
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => setState(() {}),
+                                decoration: const InputDecoration(
+                                  isDense: true,
+                                  labelText: 'Código de barras (EAN / UPC)',
+                                  hintText: 'Ex.: 7891000100103',
+                                  prefixIcon: Icon(Icons.qr_code_rounded, size: 19),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton.tonal(
+                              onPressed: _isLookingUpBarcode ? null : _lookupBarcode,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 44),
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                              ),
+                              child: _isLookingUpBarcode
+                                  ? SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: p.primary,
+                                      ),
+                                    )
+                                  : const Text('Buscar'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (_photoUrl != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: p.canvas.withValues(alpha: isDark ? 0.45 : 0.55),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: p.primary.withValues(alpha: 0.35)),
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            _photoUrl!,
+                            width: 52,
+                            height: 52,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              width: 52,
+                              height: 52,
+                              color: p.surfaceElevated,
+                              child: Icon(Icons.image_outlined, color: p.textSecondary),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Foto anexada',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: p.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Salva no Storage (máx. 5 MB).',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Remover foto',
+                          onPressed: () => setState(() => _photoUrl = null),
+                          icon: Icon(Icons.delete_outline_rounded, color: p.danger, size: 20),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (_inlineNotice != null) ...[
                   const SizedBox(height: 12),
                   Semantics(
@@ -570,11 +791,19 @@ class _StepIconButton extends StatelessWidget {
 }
 
 class _FutureToolButton extends StatelessWidget {
-  const _FutureToolButton({required this.icon, required this.label, required this.onTap});
+  const _FutureToolButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.isActive = false,
+    this.isLoading = false,
+  });
 
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool isActive;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -585,14 +814,23 @@ class _FutureToolButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: p.surfaceElevated.withValues(alpha: 0.7),
+          color: isActive
+              ? p.primary.withValues(alpha: 0.14)
+              : p.surfaceElevated.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: p.borderSubtle),
+          border: Border.all(color: isActive ? p.primary : p.borderSubtle),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 17, color: p.textSecondary),
+            if (isLoading)
+              SizedBox(
+                width: 15,
+                height: 15,
+                child: CircularProgressIndicator(strokeWidth: 2, color: p.primary),
+              )
+            else
+              Icon(icon, size: 17, color: isActive ? p.primary : p.textSecondary),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -601,7 +839,7 @@ class _FutureToolButton extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: p.textSecondary,
+                  color: isActive ? p.primary : p.textSecondary,
                 ),
               ),
             ),

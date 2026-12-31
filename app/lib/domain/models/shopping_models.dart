@@ -39,6 +39,8 @@ class ShoppingItem {
     required this.unit,
     this.notes,
     this.estimatedPrice,
+    this.photoUrl,
+    this.barcode,
     this.icon = Icons.shopping_bag_outlined,
     this.isPurchased = false,
     this.purchasedBy,
@@ -52,6 +54,8 @@ class ShoppingItem {
   final String unit;
   final String? notes;
   final double? estimatedPrice;
+  final String? photoUrl;
+  final String? barcode;
   final IconData icon;
   final bool isPurchased;
   final String? purchasedBy;
@@ -71,6 +75,8 @@ class ShoppingItem {
     String? unit,
     String? notes,
     double? estimatedPrice,
+    String? photoUrl,
+    String? barcode,
     bool? isPurchased,
     String? purchasedBy,
   }) {
@@ -81,6 +87,8 @@ class ShoppingItem {
       unit: unit ?? this.unit,
       notes: notes ?? this.notes,
       estimatedPrice: estimatedPrice ?? this.estimatedPrice,
+      photoUrl: photoUrl ?? this.photoUrl,
+      barcode: barcode ?? this.barcode,
       icon: icon,
       isPurchased: isPurchased ?? this.isPurchased,
       purchasedBy: purchasedBy,

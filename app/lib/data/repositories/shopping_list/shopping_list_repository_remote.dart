@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -6,6 +7,7 @@ import '../../../domain/models/shopping_models.dart';
 import '../../../utils/result.dart';
 import '../../services/listua_api_client.dart';
 import '../../services/supabase_realtime_service.dart';
+import '../../services/supabase_storage_service.dart';
 import 'shopping_list_repository.dart';
 
 /// Implementação remota de [ShoppingListRepository] conectada à `Listua.API`
@@ -14,10 +16,12 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   ShoppingListRepositoryRemote({
     required ListuaApiClient apiClient,
     SupabaseRealtimeService? realtimeService,
+    SupabaseStorageService? storageService,
     this.actorNameProvider,
     this.currentAuthUserIdProvider,
   }) : _api = apiClient,
        _realtime = realtimeService,
+       _storage = storageService,
        _lists = <ShoppingList>[],
        _suggestions = const <ProductSuggestion>[],
        _history = <HistoryEntry>[],
@@ -38,6 +42,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
   final ListuaApiClient _api;
   final SupabaseRealtimeService? _realtime;
+  final SupabaseStorageService? _storage;
   final String? Function()? actorNameProvider;
   final String? Function()? currentAuthUserIdProvider;
   final StreamController<InListItemNotice> _noticeController =
@@ -332,6 +337,8 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
       unit: (json['unit'] as String?) ?? 'un',
       notes: json['notes'] as String?,
       estimatedPrice: (json['estimatedPrice'] as num?)?.toDouble(),
+      photoUrl: json['photoUrl'] as String?,
+      barcode: json['barcode'] as String?,
       isPurchased: (json['isPurchased'] as bool?) ?? false,
       purchasedBy: json['purchasedBy'] as String?,
       addedBy: json['addedBy'] as String?,
@@ -390,6 +397,19 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   }
 
   @override
+  Future<Result<String>> uploadItemPhoto({
+    required Uint8List bytes,
+    required String fileName,
+    String? mimeType,
+  }) async {
+    final storage = _storage;
+    if (storage == null) {
+      return Result.error(Exception('Storage não configurado neste ambiente.'));
+    }
+    return storage.uploadItemPhoto(bytes: bytes, fileName: fileName, mimeType: mimeType);
+  }
+
+  @override
   Future<Result<ShoppingItem>> addItem({
     required String listId,
     required String name,
@@ -397,6 +417,8 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     String unit = 'un',
     String? notes,
     double? estimatedPrice,
+    String? photoUrl,
+    String? barcode,
     IconData icon = Icons.shopping_bag_outlined,
   }) async {
     final trimmed = name.trim();
@@ -414,6 +436,8 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
         unit: unit,
         notes: notes,
         estimatedPrice: estimatedPrice,
+        photoUrl: photoUrl,
+        barcode: barcode,
         addedBy: actor,
       );
 
@@ -427,6 +451,8 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
             unit: unit,
             notes: notes,
             estimatedPrice: estimatedPrice,
+            photoUrl: photoUrl,
+            barcode: barcode,
             icon: icon,
           );
           _lists = _lists.map((list) {
@@ -450,8 +476,12 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   Future<Result<void>> removeItem({required String listId, required String itemId}) async {
     _markMutationStart();
     final previous = _lists;
+    String? removedPhotoUrl;
     _lists = _lists.map((list) {
       if (list.id != listId) return list;
+      for (final i in list.items) {
+        if (i.id == itemId) removedPhotoUrl = i.photoUrl;
+      }
       return list.copyWith(
         items: list.items.where((i) => i.id != itemId).toList(),
         recentActivity: 'Você removeu um item',
@@ -465,6 +495,9 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
         _lists = previous;
         notifyListeners();
         return Result.error(error);
+      }
+      if (removedPhotoUrl != null && removedPhotoUrl!.isNotEmpty) {
+        unawaited(_storage?.deleteItemPhoto(removedPhotoUrl!));
       }
       return const Result.ok(null);
     } finally {
@@ -542,6 +575,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     String unit = 'un',
     String? notes,
     double? estimatedPrice,
+    String? photoUrl,
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return Result.error(Exception('Informe o nome do produto.'));
@@ -554,6 +588,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
       unit: unit,
       notes: notes,
       estimatedPrice: estimatedPrice,
+      photoUrl: photoUrl,
     );
 
     return switch (res) {
@@ -569,6 +604,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
               unit: unit,
               notes: notes,
               estimatedPrice: estimatedPrice,
+              photoUrl: photoUrl,
             );
             return updated!;
           }).toList();
@@ -584,6 +620,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
                 unit: unit,
                 notes: notes,
                 estimatedPrice: estimatedPrice,
+                photoUrl: photoUrl,
               ),
         );
       }(),

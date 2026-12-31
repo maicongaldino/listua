@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
@@ -15,6 +16,8 @@ class AddItemPayload {
     this.unit = 'un',
     this.notes,
     this.estimatedPrice,
+    this.photoUrl,
+    this.barcode,
   });
 
   final String name;
@@ -22,6 +25,8 @@ class AddItemPayload {
   final String unit;
   final String? notes;
   final double? estimatedPrice;
+  final String? photoUrl;
+  final String? barcode;
 }
 
 class UpdateItemPayload {
@@ -32,6 +37,7 @@ class UpdateItemPayload {
     this.unit = 'un',
     this.notes,
     this.estimatedPrice,
+    this.photoUrl,
   });
 
   final String itemId;
@@ -40,6 +46,7 @@ class UpdateItemPayload {
   final String unit;
   final String? notes;
   final double? estimatedPrice;
+  final String? photoUrl;
 }
 
 class ListDetailViewModel extends ChangeNotifier {
@@ -103,6 +110,18 @@ class ListDetailViewModel extends ChangeNotifier {
   bool isUpdatingItem(String itemId) => _updatingItemIds.contains(itemId);
   bool isRemovingItem(String itemId) => _removingItemIds.contains(itemId);
 
+  Future<Result<String>> uploadItemPhoto({
+    required Uint8List bytes,
+    required String fileName,
+    String? mimeType,
+  }) {
+    return _shoppingListRepository.uploadItemPhoto(
+      bytes: bytes,
+      fileName: fileName,
+      mimeType: mimeType,
+    );
+  }
+
   Future<Result<ShoppingItem>> _addItem(AddItemPayload payload) {
     return _shoppingListRepository.addItem(
       listId: listId,
@@ -111,6 +130,8 @@ class ListDetailViewModel extends ChangeNotifier {
       unit: payload.unit,
       notes: payload.notes,
       estimatedPrice: payload.estimatedPrice,
+      photoUrl: payload.photoUrl,
+      barcode: payload.barcode,
     );
   }
 
@@ -126,6 +147,7 @@ class ListDetailViewModel extends ChangeNotifier {
         unit: payload.unit,
         notes: payload.notes,
         estimatedPrice: payload.estimatedPrice,
+        photoUrl: payload.photoUrl,
       );
     } finally {
       _updatingItemIds.remove(payload.itemId);

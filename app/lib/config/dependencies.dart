@@ -11,6 +11,7 @@ import '../data/services/listua_api_client.dart';
 import '../data/services/local_shopping_data_service.dart';
 import '../data/services/local_storage_service.dart';
 import '../data/services/supabase_realtime_service.dart';
+import '../data/services/supabase_storage_service.dart';
 import '../domain/models/user_profile.dart';
 import '../utils/web_browser_launcher.dart';
 import 'environment.dart';
@@ -70,6 +71,7 @@ class AppDependencies {
 
     final AuthRepository authRepository;
     SupabaseRealtimeService? realtimeService;
+    SupabaseStorageService? storageService;
     if (environment.isSupabaseConfigured) {
       remoteAuth = AuthRepositoryRemote(
         supabaseUrl: environment.supabaseUrl,
@@ -85,6 +87,12 @@ class AppDependencies {
         supabaseUrl: environment.supabaseUrl,
         supabaseAnonKey: environment.supabaseAnonKey,
       );
+      storageService = SupabaseStorageService(
+        supabaseUrl: environment.supabaseUrl,
+        supabaseAnonKey: environment.supabaseAnonKey,
+        tokenProvider: () => remoteAuth?.accessToken,
+        userIdProvider: () => remoteAuth?.currentUser?.id,
+      );
     } else {
       authRepository = AuthRepositoryLocal(initialUser: initialUser);
     }
@@ -92,6 +100,7 @@ class AppDependencies {
     final shoppingListRepository = ShoppingListRepositoryRemote(
       apiClient: apiClient,
       realtimeService: realtimeService,
+      storageService: storageService,
       actorNameProvider: () => authRepository.currentUser?.displayName,
       currentAuthUserIdProvider: () => authRepository.currentUser?.id,
     );

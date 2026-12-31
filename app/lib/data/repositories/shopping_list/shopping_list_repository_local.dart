@@ -83,6 +83,8 @@ class ShoppingListRepositoryLocal extends ShoppingListRepository {
     String unit = 'un',
     String? notes,
     double? estimatedPrice,
+    String? photoUrl,
+    String? barcode,
     IconData icon = Icons.shopping_bag_outlined,
   }) async {
     final trimmed = name.trim();
@@ -101,6 +103,8 @@ class ShoppingListRepositoryLocal extends ShoppingListRepository {
       unit: unit.trim().isEmpty ? 'un' : unit.trim(),
       notes: notes?.trim().isEmpty == true ? null : notes?.trim(),
       estimatedPrice: estimatedPrice,
+      photoUrl: photoUrl,
+      barcode: barcode,
       icon: icon,
     );
 
@@ -200,6 +204,7 @@ class ShoppingListRepositoryLocal extends ShoppingListRepository {
     String unit = 'un',
     String? notes,
     double? estimatedPrice,
+    String? photoUrl,
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return Result.error(Exception('Informe o nome do produto.'));
@@ -217,6 +222,7 @@ class ShoppingListRepositoryLocal extends ShoppingListRepository {
         unit: unit,
         notes: notes?.trim().isEmpty == true ? null : notes?.trim(),
         estimatedPrice: estimatedPrice,
+        photoUrl: photoUrl,
       );
       return updatedItem!;
     }).toList();
