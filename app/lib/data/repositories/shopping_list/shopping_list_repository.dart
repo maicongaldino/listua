@@ -10,6 +10,7 @@ abstract class ShoppingListRepository extends ChangeNotifier {
   List<HistoryEntry> get history;
   String get activeListId;
   ShoppingList get activeList;
+  bool get isLoading => false;
 
   void selectActiveList(String id);
 

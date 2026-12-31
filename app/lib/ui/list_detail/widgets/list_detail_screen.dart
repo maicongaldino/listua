@@ -97,6 +97,40 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
       );
   }
 
+  Future<void> _confirmDeleteList(ShoppingList list) async {
+    final p = context.atlantic;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text('Excluir "${list.title}"?'),
+        content: const Text(
+          'Esta ação remove a lista e todos os itens dela permanentemente do servidor.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: p.onPrimary),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Excluir lista'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    await widget.viewModel.deleteList.execute();
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('Lista "${list.title}" excluída.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.atlantic;
@@ -131,6 +165,19 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                 },
                 icon: const Icon(Icons.share_outlined),
               ),
+              IconButton(
+                tooltip: 'Excluir lista',
+                onPressed: widget.viewModel.isDeletingList
+                    ? null
+                    : () => _confirmDeleteList(list),
+                icon: widget.viewModel.isDeletingList
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: p.danger),
+                      )
+                    : Icon(Icons.delete_outline_rounded, color: p.danger),
+              ),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: FilledButton.tonalIcon(
@@ -147,6 +194,19 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                 ),
               ),
             ],
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: widget.viewModel.isAddingItem ? null : _openAddSheet,
+            backgroundColor: p.primary,
+            foregroundColor: p.onPrimary,
+            icon: widget.viewModel.isAddingItem
+                ? SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2.2, color: p.onPrimary),
+                  )
+                : const Icon(Icons.add_rounded),
+            label: Text(widget.viewModel.isAddingItem ? 'Adicionando...' : 'Novo produto'),
           ),
           body: Column(
             children: [
@@ -230,29 +290,41 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                         controller: _quickAddCtrl,
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => _quickAdd(),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: 'Adicionar item rápido...',
-                          prefixIcon: Icon(Icons.add_circle_outline_rounded),
+                          prefixIcon: widget.viewModel.isAddingItem
+                              ? Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: p.primary,
+                                    ),
+                                  ),
+                                )
+                              : const Icon(Icons.add_circle_outline_rounded),
+                          suffixIcon: IconButton(
+                            tooltip: 'Enviar item rápido',
+                            onPressed: widget.viewModel.isAddingItem ? null : _quickAdd,
+                            icon: Icon(Icons.send_rounded, size: 19, color: p.primary),
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
-                      tooltip: 'Adicionar com detalhes',
+                      tooltip: 'Adicionar produto completo',
                       style: IconButton.styleFrom(
-                        backgroundColor: p.primary,
-                        foregroundColor: p.onPrimary,
+                        backgroundColor: p.surfaceElevated,
+                        foregroundColor: p.primary,
+                        side: BorderSide(color: p.borderSubtle),
                         minimumSize: const Size(52, 52),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
-                      onPressed: () {
-                        if (_quickAddCtrl.text.trim().isNotEmpty) {
-                          _quickAdd();
-                        } else {
-                          _openAddSheet();
-                        }
-                      },
-                      icon: const Icon(Icons.tune_rounded),
+                      onPressed: widget.viewModel.isAddingItem ? null : _openAddSheet,
+                      icon: const Icon(Icons.add_shopping_cart_rounded),
                     ),
                   ],
                 ),
@@ -357,7 +429,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                         )
                       : ListView.separated(
                           key: ValueKey('filled-list-${_filter.name}'),
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 88),
                           itemCount: filteredItems.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 10),
                           itemBuilder: (context, index) {
@@ -368,6 +440,8 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                               child: _PlanningItemRow(
                                 item: item,
                                 reducedMotion: widget.viewModel.reducedMotion,
+                                isUpdating: widget.viewModel.isUpdatingItem(item.id),
+                                isRemoving: widget.viewModel.isRemovingItem(item.id),
                                 onToggle: () {
                                   HapticFeedback.lightImpact();
                                   widget.viewModel.toggleItem.execute(item.id);
@@ -392,6 +466,8 @@ class _PlanningItemRow extends StatelessWidget {
   const _PlanningItemRow({
     required this.item,
     required this.reducedMotion,
+    required this.isUpdating,
+    required this.isRemoving,
     required this.onToggle,
     required this.onEdit,
     required this.onRemove,
@@ -399,6 +475,8 @@ class _PlanningItemRow extends StatelessWidget {
 
   final ShoppingItem item;
   final bool reducedMotion;
+  final bool isUpdating;
+  final bool isRemoving;
   final VoidCallback onToggle;
   final VoidCallback onEdit;
   final VoidCallback onRemove;
@@ -474,13 +552,25 @@ class _PlanningItemRow extends StatelessWidget {
                   ),
                 IconButton(
                   tooltip: 'Editar ${item.name}',
-                  onPressed: onEdit,
-                  icon: Icon(Icons.edit_outlined, size: 19, color: p.textSecondary),
+                  onPressed: isUpdating || isRemoving ? null : onEdit,
+                  icon: isUpdating
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: p.primary),
+                        )
+                      : Icon(Icons.edit_outlined, size: 19, color: p.textSecondary),
                 ),
                 IconButton(
                   tooltip: 'Remover ${item.name}',
-                  onPressed: onRemove,
-                  icon: Icon(Icons.delete_outline_rounded, size: 20, color: p.textMuted),
+                  onPressed: isRemoving || isUpdating ? null : onRemove,
+                  icon: isRemoving
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: p.danger),
+                        )
+                      : Icon(Icons.delete_outline_rounded, size: 20, color: p.textMuted),
                 ),
               ],
             ),

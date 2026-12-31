@@ -51,6 +51,9 @@ class ListDetailViewModel extends ChangeNotifier {
     updateItem = Command1<ShoppingItem, UpdateItemPayload>(_updateItem);
     toggleItem = Command1<void, String>(_toggleItem);
     removeItem = Command1<void, String>(_removeItem);
+    deleteList = Command0<void>(_deleteList);
+    addItem.addListener(notifyListeners);
+    deleteList.addListener(notifyListeners);
     _shoppingListRepository.addListener(notifyListeners);
     _preferencesRepository.addListener(notifyListeners);
   }
@@ -63,6 +66,10 @@ class ListDetailViewModel extends ChangeNotifier {
   late final Command1<ShoppingItem, UpdateItemPayload> updateItem;
   late final Command1<void, String> toggleItem;
   late final Command1<void, String> removeItem;
+  late final Command0<void> deleteList;
+
+  final Set<String> _updatingItemIds = <String>{};
+  final Set<String> _removingItemIds = <String>{};
 
   ShoppingList get list => _shoppingListRepository.lists.firstWhere(
     (l) => l.id == listId,
@@ -70,6 +77,10 @@ class ListDetailViewModel extends ChangeNotifier {
   );
 
   bool get reducedMotion => _preferencesRepository.preferences.reducedMotion;
+  bool get isAddingItem => addItem.running;
+  bool get isDeletingList => deleteList.running;
+  bool isUpdatingItem(String itemId) => _updatingItemIds.contains(itemId);
+  bool isRemovingItem(String itemId) => _removingItemIds.contains(itemId);
 
   Future<Result<ShoppingItem>> _addItem(AddItemPayload payload) {
     return _shoppingListRepository.addItem(
@@ -82,34 +93,55 @@ class ListDetailViewModel extends ChangeNotifier {
     );
   }
 
-  Future<Result<ShoppingItem>> _updateItem(UpdateItemPayload payload) {
-    return _shoppingListRepository.updateItem(
-      listId: listId,
-      itemId: payload.itemId,
-      name: payload.name,
-      quantity: payload.quantity,
-      unit: payload.unit,
-      notes: payload.notes,
-      estimatedPrice: payload.estimatedPrice,
-    );
+  Future<Result<ShoppingItem>> _updateItem(UpdateItemPayload payload) async {
+    _updatingItemIds.add(payload.itemId);
+    notifyListeners();
+    try {
+      return await _shoppingListRepository.updateItem(
+        listId: listId,
+        itemId: payload.itemId,
+        name: payload.name,
+        quantity: payload.quantity,
+        unit: payload.unit,
+        notes: payload.notes,
+        estimatedPrice: payload.estimatedPrice,
+      );
+    } finally {
+      _updatingItemIds.remove(payload.itemId);
+      notifyListeners();
+    }
   }
 
   Future<Result<void>> _toggleItem(String itemId) {
     return _shoppingListRepository.toggleItem(listId: listId, itemId: itemId);
   }
 
-  Future<Result<void>> _removeItem(String itemId) {
-    return _shoppingListRepository.removeItem(listId: listId, itemId: itemId);
+  Future<Result<void>> _removeItem(String itemId) async {
+    _removingItemIds.add(itemId);
+    notifyListeners();
+    try {
+      return await _shoppingListRepository.removeItem(listId: listId, itemId: itemId);
+    } finally {
+      _removingItemIds.remove(itemId);
+      notifyListeners();
+    }
+  }
+
+  Future<Result<void>> _deleteList() {
+    return _shoppingListRepository.deleteList(listId);
   }
 
   @override
   void dispose() {
+    addItem.removeListener(notifyListeners);
+    deleteList.removeListener(notifyListeners);
     _shoppingListRepository.removeListener(notifyListeners);
     _preferencesRepository.removeListener(notifyListeners);
     addItem.dispose();
     updateItem.dispose();
     toggleItem.dispose();
     removeItem.dispose();
+    deleteList.dispose();
     super.dispose();
   }
 }

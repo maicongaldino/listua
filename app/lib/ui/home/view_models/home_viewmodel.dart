@@ -31,7 +31,10 @@ class HomeViewModel extends ChangeNotifier {
        _preferencesRepository = preferencesRepository {
     addSuggestion = Command1<ShoppingItem, ProductSuggestion>(_addSuggestion);
     createList = Command1<ShoppingList, CreateListPayload>(_createList);
+    deleteList = Command1<void, String>(_deleteList);
     joinByShareCode = Command1<ShoppingList, String>(_joinByShareCode);
+    createList.addListener(notifyListeners);
+    joinByShareCode.addListener(notifyListeners);
     _authRepository.addListener(notifyListeners);
     _shoppingListRepository.addListener(notifyListeners);
     _preferencesRepository.addListener(notifyListeners);
@@ -43,7 +46,10 @@ class HomeViewModel extends ChangeNotifier {
 
   late final Command1<ShoppingItem, ProductSuggestion> addSuggestion;
   late final Command1<ShoppingList, CreateListPayload> createList;
+  late final Command1<void, String> deleteList;
   late final Command1<ShoppingList, String> joinByShareCode;
+
+  final Set<String> _deletingListIds = <String>{};
 
   String get userDisplayName => _authRepository.currentUser?.displayName ?? 'Você';
 
@@ -56,6 +62,10 @@ class HomeViewModel extends ChangeNotifier {
   List<ProductSuggestion> get suggestions => _shoppingListRepository.suggestions;
   ShoppingList get activeList => _shoppingListRepository.activeList;
   bool get reducedMotion => _preferencesRepository.preferences.reducedMotion;
+  bool get isLoadingLists => _shoppingListRepository.isLoading;
+  bool get isCreatingList => createList.running;
+  bool get isJoiningList => joinByShareCode.running;
+  bool isDeletingList(String listId) => _deletingListIds.contains(listId);
 
   void selectList(String id) => _shoppingListRepository.selectActiveList(id);
 
@@ -78,17 +88,31 @@ class HomeViewModel extends ChangeNotifier {
     );
   }
 
+  Future<Result<void>> _deleteList(String listId) async {
+    _deletingListIds.add(listId);
+    notifyListeners();
+    try {
+      return await _shoppingListRepository.deleteList(listId);
+    } finally {
+      _deletingListIds.remove(listId);
+      notifyListeners();
+    }
+  }
+
   Future<Result<ShoppingList>> _joinByShareCode(String code) {
     return _shoppingListRepository.joinByShareCode(code);
   }
 
   @override
   void dispose() {
+    createList.removeListener(notifyListeners);
+    joinByShareCode.removeListener(notifyListeners);
     _authRepository.removeListener(notifyListeners);
     _shoppingListRepository.removeListener(notifyListeners);
     _preferencesRepository.removeListener(notifyListeners);
     addSuggestion.dispose();
     createList.dispose();
+    deleteList.dispose();
     joinByShareCode.dispose();
     super.dispose();
   }

@@ -42,6 +42,11 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   final List<ProductSuggestion> _suggestions;
   final List<HistoryEntry> _history;
   String _activeListId;
+  bool _isLoading = false;
+  bool _hasLoadedOnce = false;
+
+  @override
+  bool get isLoading => _isLoading && !_hasLoadedOnce;
 
   /// Inicia a conexão WebSocket do Supabase Realtime.
   void startRealtime({String? accessToken}) {
@@ -94,11 +99,19 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
   /// Sincroniza a lista de compras diretamente do backend ASP.NET Core.
   Future<Result<List<ShoppingList>>> refresh() async {
-    final res = await _api.getAllLists();
-    return switch (res) {
-      Ok(:final value) => _applyRemoteLists(value),
-      Error(:final error) => Result.error(error),
-    };
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final res = await _api.getAllLists();
+      return switch (res) {
+        Ok(:final value) => _applyRemoteLists(value),
+        Error(:final error) => Result.error(error),
+      };
+    } finally {
+      _isLoading = false;
+      _hasLoadedOnce = true;
+      notifyListeners();
+    }
   }
 
   Result<List<ShoppingList>> _applyRemoteLists(Map<String, dynamic> payload) {

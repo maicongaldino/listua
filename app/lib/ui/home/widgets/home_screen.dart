@@ -146,16 +146,52 @@ class HomeScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         minimumSize: const Size(44, 40),
                       ),
-                      onPressed: () => _openCreateListSheet(context),
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Nova lista'),
+                      onPressed: viewModel.isCreatingList
+                          ? null
+                          : () => _openCreateListSheet(context),
+                      icon: viewModel.isCreatingList
+                          ? SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: p.primary),
+                            )
+                          : const Icon(Icons.add_rounded, size: 18),
+                      label: Text(viewModel.isCreatingList ? 'Criando...' : 'Nova lista'),
                     ),
                   ],
                 ),
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            if (activeLists.isEmpty && plannedLists.isEmpty)
+            if (viewModel.isLoadingLists && activeLists.isEmpty && plannedLists.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverToBoxAdapter(
+                  child: Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: p.borderSubtle),
+                    ),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CircularProgressIndicator(strokeWidth: 2.6, color: p.primary),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Carregando suas listas...',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else if (activeLists.isEmpty && plannedLists.isEmpty)
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 sliver: SliverToBoxAdapter(
@@ -210,6 +246,7 @@ class HomeScreen extends StatelessWidget {
                     return _ActiveListCard(
                       list: list,
                       reducedMotion: viewModel.reducedMotion,
+                      isDeleting: viewModel.isDeletingList(list.id),
                       onTap: () {
                         viewModel.selectList(list.id);
                         onOpenList(list);
@@ -218,6 +255,7 @@ class HomeScreen extends StatelessWidget {
                         viewModel.selectList(list.id);
                         onContinueMarket(list);
                       },
+                      onDelete: () => _confirmDeleteList(context, list),
                     );
                   },
                 ),
@@ -276,6 +314,29 @@ class HomeScreen extends StatelessWidget {
                                       style: Theme.of(context).textTheme.bodySmall,
                                       overflow: TextOverflow.ellipsis,
                                     ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Excluir ${list.title}',
+                                    visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                    onPressed: viewModel.isDeletingList(list.id)
+                                        ? null
+                                        : () => _confirmDeleteList(context, list),
+                                    icon: viewModel.isDeletingList(list.id)
+                                        ? SizedBox(
+                                            width: 14,
+                                            height: 14,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: p.danger,
+                                            ),
+                                          )
+                                        : Icon(
+                                            Icons.delete_outline_rounded,
+                                            size: 18,
+                                            color: p.textMuted,
+                                          ),
                                   ),
                                 ],
                               ),
@@ -383,20 +444,56 @@ class HomeScreen extends StatelessWidget {
       },
     );
   }
+
+  Future<void> _confirmDeleteList(BuildContext context, ShoppingList list) async {
+    final p = context.atlantic;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text('Excluir "${list.title}"?'),
+        content: const Text(
+          'Esta ação remove a lista e todos os itens dela permanentemente do servidor.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: p.danger, foregroundColor: p.onPrimary),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Excluir lista'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    await viewModel.deleteList.execute(list.id);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('Lista "${list.title}" excluída.')));
+    }
+  }
 }
 
 class _ActiveListCard extends StatelessWidget {
   const _ActiveListCard({
     required this.list,
     required this.reducedMotion,
+    required this.isDeleting,
     required this.onTap,
     required this.onContinue,
+    required this.onDelete,
   });
 
   final ShoppingList list;
   final bool reducedMotion;
+  final bool isDeleting;
   final VoidCallback onTap;
   final VoidCallback onContinue;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -456,6 +553,18 @@ class _ActiveListCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Excluir ${list.title}',
+                  onPressed: isDeleting ? null : onDelete,
+                  icon: isDeleting
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: p.danger),
+                        )
+                      : Icon(Icons.delete_outline_rounded, size: 20, color: p.textMuted),
+                ),
               ],
             ),
             const SizedBox(height: 16),
