@@ -305,19 +305,75 @@
     .guest-actions-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 6px;
+      gap: 8px;
+      margin-top: 12px;
       align-items: center;
     }
-    .guest-link-btn {
-      background: none;
-      border: none;
+    .guest-action-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--elevated-solid);
+      color: var(--text);
       font: inherit;
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .guest-action-pill:hover {
+      border-color: var(--primary);
+    }
+    .guest-more-menu {
+      display: none;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 16px;
+      background: var(--elevated-solid);
+      border: 1px solid var(--border);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .guest-more-menu.open {
+      display: flex;
+    }
+    .quick-add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: stretch;
+    }
+    .quick-add-row .input {
+      flex: 1;
+      min-width: 0;
+    }
+    .quick-add-plus {
+      width: 48px;
+      min-width: 48px;
       padding: 0;
-      text-decoration: underline;
+      font-size: 1.3rem;
+      line-height: 1;
+    }
+    .detail-trigger-btn {
+      width: 100%;
+      min-height: 40px;
+      margin-bottom: 14px;
+      border-radius: 12px;
+      border: 1px dashed rgba(120, 184, 245, 0.35);
+      background: rgba(120, 184, 245, 0.06);
+      color: var(--primary);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
     @media (max-width: 520px) {
       .market-header {
@@ -350,8 +406,8 @@
         <span class="wordmark">Listua</span>
       </a>
       <nav class="nav-links" aria-label="Navegação">
-        <a href="/">Início</a>
-        <a href="/privacidade/">Privacidade</a>
+        <a class="hide-mobile" href="/">Início</a>
+        <a class="hide-mobile" href="/privacidade/">Privacidade</a>
         <button id="font-toggle" class="font-toggle-btn" type="button" title="Aumentar tamanho das letras" aria-label="Alternar letras maiores">A+</button>
         <button id="theme-toggle" class="theme-btn" type="button" aria-label="Alternar tema"></button>
       </nav>
@@ -424,14 +480,8 @@
             <span>MODO MERCADO • AO VIVO</span>
           </div>
           <h2 id="board-title" class="wordmark" style="margin:5px 0 0; font-size:1.5rem; line-height:1.2;">Lista</h2>
-          <p id="board-summary" class="tabular" style="margin:4px 0 0; font-size:0.84rem; color:var(--text-secondary);"></p>
-          <div class="guest-actions-bar">
-            <span id="board-actor" style="font-size:0.78rem; color:var(--text-secondary);"></span>
-            <button id="change-name-btn" type="button" class="guest-link-btn" style="color:var(--primary);">Trocar apelido</button>
-            <button id="share-invite-btn" type="button" class="guest-link-btn" style="color:var(--progress);">Copiar convite</button>
-            <a id="migrate-account-btn" class="guest-link-btn" style="color:var(--primary);" href="https://app.listua.app">Entrar com conta</a>
-            <button id="leave-guest-btn" type="button" class="guest-link-btn" style="color:#f87171;">Sair da lista</button>
-          </div>
+          <p id="board-summary" class="tabular" style="margin:4px 0 0; font-size:0.86rem; color:var(--text-secondary);"></p>
+          <p id="board-actor" style="margin:3px 0 0; font-size:0.78rem; color:var(--text-secondary);"></p>
         </div>
 
         <div class="market-ring" aria-label="Progresso da compra">
@@ -454,14 +504,28 @@
           <span>Compra 100% concluída! Todos os itens estão na cesta.</span>
         </div>
 
-        <div id="board-participants" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;"></div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <div id="board-participants" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button id="share-invite-btn" type="button" class="guest-action-pill" style="color:var(--progress); border-color:rgba(98,214,184,0.35);">Compartilhar</button>
+            <button id="toggle-more-btn" type="button" class="guest-action-pill" aria-expanded="false">Opções ▾</button>
+          </div>
+        </div>
 
-        <form id="quick-add-form" style="display:flex; gap:8px; margin-bottom:12px;">
+        <div id="guest-more-menu" class="guest-more-menu" style="margin-top:0; margin-bottom:12px;">
+          <button id="change-name-btn" type="button" class="guest-action-pill">Trocar apelido</button>
+          <a id="migrate-account-btn" class="guest-action-pill" style="color:var(--primary);" href="https://app.listua.app">Entrar com conta</a>
+          <button id="leave-guest-btn" type="button" class="guest-action-pill" style="color:#f87171; border-color:rgba(248,113,113,0.35);">Sair da lista</button>
+        </div>
+
+        <form id="quick-add-form" class="quick-add-row">
           <label for="quick-add-input" class="skip-link">Adicionar produto</label>
           <input id="quick-add-input" class="input" type="text" placeholder="Adicionar item rápido..." />
-          <button id="quick-add-btn" type="submit" class="btn btn-primary" aria-label="Adicionar produto">+</button>
-          <button id="open-detail-modal-btn" type="button" class="btn btn-secondary" style="white-space:nowrap; padding:0 14px;" title="Adicionar com quantidade, unidade e preço">+ Detalhes</button>
+          <button id="quick-add-btn" type="submit" class="btn btn-primary quick-add-plus" aria-label="Adicionar produto">+</button>
         </form>
+        <button id="open-detail-modal-btn" type="button" class="detail-trigger-btn">
+          <span>＋ Adicionar com quantidade, unidade e preço</span>
+        </button>
 
         <div class="market-filter-bar" role="tablist" aria-label="Filtrar itens">
           <button type="button" class="market-filter-btn active" data-filter="all" id="filter-all">Todos (0)</button>
@@ -701,7 +765,8 @@
         const ringOffset = ringCircumference * (1 - pct / 100);
 
         document.getElementById('board-title').textContent = currentList.title || 'Lista';
-        document.getElementById('board-summary').textContent = pending.length + ' pendentes • ' + formatCurrency(purchasedTotal) + ' na cesta';
+        const pendingWord = pending.length === 1 ? 'pendente' : 'pendentes';
+        document.getElementById('board-summary').textContent = pending.length + ' ' + pendingWord + ' • ' + formatCurrency(purchasedTotal) + ' na cesta';
         document.getElementById('board-pct').textContent = pct + '%';
         document.getElementById('ring-progress').style.strokeDashoffset = String(ringOffset);
 
@@ -882,6 +947,14 @@
           pollHandle = setInterval(function () { pollList(false); }, 3000);
         }
       }
+
+      document.getElementById('toggle-more-btn').addEventListener('click', function () {
+        const menu = document.getElementById('guest-more-menu');
+        const btn = document.getElementById('toggle-more-btn');
+        const isOpen = menu.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(isOpen));
+        btn.textContent = isOpen ? 'Opções ▴' : 'Opções ▾';
+      });
 
       document.getElementById('change-name-btn').addEventListener('click', function () {
         document.getElementById('guest-name').value = guestName;
