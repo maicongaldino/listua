@@ -22,7 +22,7 @@ class HistoryScreen extends StatelessWidget {
 
         return ListView.separated(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-          itemCount: entries.length + 1,
+          itemCount: entries.isEmpty ? 2 : entries.length + 1,
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             if (index == 0) {
@@ -40,6 +40,33 @@ class HistoryScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
+              );
+            }
+
+            if (entries.isEmpty) {
+              return Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: p.borderSubtle),
+                ),
+                child: Column(
+                  children: [
+                    Icon(Icons.history_rounded, size: 36, color: p.primary),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Nenhuma compra finalizada ainda',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Quando você concluir uma lista no Modo Mercado, ela ficará salva aqui para duplicar quando quiser.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
               );
             }
 

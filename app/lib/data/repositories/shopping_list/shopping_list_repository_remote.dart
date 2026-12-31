@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/shopping_models.dart';
 import '../../../utils/result.dart';
 import '../../services/listua_api_client.dart';
-import '../../services/local_shopping_data_service.dart';
 import '../../services/supabase_realtime_service.dart';
 import 'shopping_list_repository.dart';
 
@@ -15,14 +14,13 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   ShoppingListRepositoryRemote({
     required ListuaApiClient apiClient,
     SupabaseRealtimeService? realtimeService,
-    LocalShoppingDataService fallbackService = const LocalShoppingDataService(),
     this.actorNameProvider,
   }) : _api = apiClient,
        _realtime = realtimeService,
-       _lists = List.of(fallbackService.getInitialLists()),
-       _suggestions = List.of(fallbackService.getSuggestions()),
-       _history = List.of(fallbackService.getHistory()),
-       _activeListId = fallbackService.getInitialLists().first.id {
+       _lists = <ShoppingList>[],
+       _suggestions = const <ProductSuggestion>[],
+       _history = <HistoryEntry>[],
+       _activeListId = '' {
     if (_realtime != null) {
       _realtimeSub = _realtime.events.listen((_) {
         _debounceTimer?.cancel();
@@ -70,9 +68,22 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   @override
   String get activeListId => _activeListId;
 
+  static const _emptyListPlaceholder = ShoppingList(
+    id: '',
+    title: 'Nenhuma lista ativa',
+    category: 'Mercado',
+    icon: Icons.shopping_cart_outlined,
+    shareCode: '',
+    recentActivity: '',
+    collaborators: [],
+    items: [],
+  );
+
   @override
-  ShoppingList get activeList =>
-      _lists.firstWhere((l) => l.id == _activeListId, orElse: () => _lists.first);
+  ShoppingList get activeList {
+    if (_lists.isEmpty) return _emptyListPlaceholder;
+    return _lists.firstWhere((l) => l.id == _activeListId, orElse: () => _lists.first);
+  }
 
   @override
   void selectActiveList(String id) {
@@ -92,18 +103,14 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
   Result<List<ShoppingList>> _applyRemoteLists(Map<String, dynamic> payload) {
     final rawLists = (payload['lists'] as List<dynamic>?) ?? const [];
-    if (rawLists.isEmpty) {
-      return Result.ok(lists);
-    }
-
     final parsed = rawLists.whereType<Map<String, dynamic>>().map(_mapList).toList();
-    if (parsed.isNotEmpty) {
-      _lists = parsed;
-      if (!_lists.any((l) => l.id == _activeListId)) {
-        _activeListId = _lists.first.id;
-      }
-      notifyListeners();
+    _lists = parsed;
+    if (_lists.isEmpty) {
+      _activeListId = '';
+    } else if (!_lists.any((l) => l.id == _activeListId)) {
+      _activeListId = _lists.first.id;
     }
+    notifyListeners();
     return Result.ok(lists);
   }
 
@@ -273,6 +280,7 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
     return switch (res) {
       Ok(:final value) => () {
+        final actor = actorNameProvider?.call() ?? 'Você';
         final created = ShoppingList(
           id: (value['id'] ?? DateTime.now().microsecondsSinceEpoch).toString(),
           title: (value['title'] as String?) ?? trimmed,
@@ -282,7 +290,9 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
           budget: budget,
           isPlanned: isPlanned,
           recentActivity: 'Criada agora',
-          collaborators: const [Collaborator(name: 'Você', initials: 'VC', isShoppingNow: true)],
+          collaborators: [
+            Collaborator(name: actor, initials: _initials(actor), isShoppingNow: true),
+          ],
           items: const [],
         );
         _lists = [created, ..._lists];

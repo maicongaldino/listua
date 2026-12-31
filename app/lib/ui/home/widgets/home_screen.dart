@@ -155,139 +155,187 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverList.separated(
-                itemCount: activeLists.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, index) {
-                  final list = activeLists[index];
-                  return _ActiveListCard(
-                    list: list,
-                    reducedMotion: viewModel.reducedMotion,
-                    onTap: () {
-                      viewModel.selectList(list.id);
-                      onOpenList(list);
-                    },
-                    onContinue: () {
-                      viewModel.selectList(list.id);
-                      onContinueMarket(list);
-                    },
-                  );
-                },
-              ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 28)),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverToBoxAdapter(
-                child: Text('Próximas compras', style: Theme.of(context).textTheme.titleLarge),
-              ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 138,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: plannedLists.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+            if (activeLists.isEmpty && plannedLists.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverToBoxAdapter(
+                  child: Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: p.borderSubtle),
+                    ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: p.primary.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(Icons.shopping_basket_outlined, color: p.primary, size: 26),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Nenhuma lista ainda',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Crie sua primeira lista de compras para planejar em casa e acompanhar no Modo Mercado.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: () => _openCreateListSheet(context),
+                          icon: const Icon(Icons.add_rounded, size: 20),
+                          label: const Text('Criar primeira lista'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverList.separated(
+                  itemCount: activeLists.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
-                    final list = plannedLists[index];
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(20),
+                    final list = activeLists[index];
+                    return _ActiveListCard(
+                      list: list,
+                      reducedMotion: viewModel.reducedMotion,
                       onTap: () {
                         viewModel.selectList(list.id);
                         onOpenList(list);
                       },
-                      child: Container(
-                        width: 210,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: p.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: p.borderSubtle),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: p.surfaceElevated,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Icon(list.icon, size: 20, color: p.primary),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    list.category,
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  list.title,
-                                  style: Theme.of(context).textTheme.titleMedium,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                Text(
-                                  '${list.totalItems} itens planejados',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
+                      onContinue: () {
+                        viewModel.selectList(list.id);
+                        onContinueMarket(list);
+                      },
                     );
                   },
                 ),
               ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 28)),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverToBoxAdapter(
-                child: Text('Sugestões para você', style: Theme.of(context).textTheme.titleLarge),
+            if (plannedLists.isNotEmpty) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: 28)),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverToBoxAdapter(
+                  child: Text('Próximas compras', style: Theme.of(context).textTheme.titleLarge),
+                ),
               ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-              sliver: SliverList.separated(
-                itemCount: viewModel.suggestions.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final suggestion = viewModel.suggestions[index];
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: p.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: p.borderSubtle),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 138,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: plannedLists.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      final list = plannedLists[index];
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () {
+                          viewModel.selectList(list.id);
+                          onOpenList(list);
+                        },
+                        child: Container(
+                          width: 210,
+                          padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: p.surfaceElevated,
-                            borderRadius: BorderRadius.circular(12),
+                            color: p.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: p.borderSubtle),
                           ),
-                          child: Icon(suggestion.icon, color: p.primarySoft),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: p.surfaceElevated,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Icon(list.icon, size: 20, color: p.primary),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      list.category,
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    list.title,
+                                    style: Theme.of(context).textTheme.titleMedium,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(
+                                    '${list.totalItems} itens planejados',
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+            if (viewModel.suggestions.isNotEmpty) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: 28)),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverToBoxAdapter(
+                  child: Text('Sugestões para você', style: Theme.of(context).textTheme.titleLarge),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                sliver: SliverList.separated(
+                  itemCount: viewModel.suggestions.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final suggestion = viewModel.suggestions[index];
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: p.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: p.borderSubtle),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: p.surfaceElevated,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(suggestion.icon, color: p.primarySoft),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -328,6 +376,8 @@ class HomeScreen extends StatelessWidget {
                 },
               ),
             ),
+            ],
+            const SliverToBoxAdapter(child: SizedBox(height: 28)),
           ],
         );
       },

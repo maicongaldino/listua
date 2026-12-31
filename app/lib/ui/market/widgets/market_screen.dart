@@ -22,6 +22,35 @@ class MarketScreen extends StatelessWidget {
       listenable: viewModel,
       builder: (context, _) {
         final list = viewModel.activeList;
+        if (list.id.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: p.borderSubtle),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.storefront_outlined, size: 40, color: p.primary),
+                    const SizedBox(height: 12),
+                    Text('Nenhuma lista ativa', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Crie ou selecione uma lista na aba Listas para iniciar o Modo Mercado.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
         final ordered = viewModel.orderedItems;
         final dur = AtlanticMotion.duration(
           context,
