@@ -23,13 +23,17 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
        _activeListId = '' {
     if (_realtime != null) {
       _realtimeSub = _realtime.events.listen((_) {
+        if (_shouldIgnoreSelfEcho()) return;
         _debounceTimer?.cancel();
-        _debounceTimer = Timer(const Duration(milliseconds: 250), () {
+        _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+          if (_shouldIgnoreSelfEcho()) return;
           refresh();
         });
       });
     }
   }
+
+  static const _selfEchoWindow = Duration(milliseconds: 1800);
 
   final ListuaApiClient _api;
   final SupabaseRealtimeService? _realtime;
@@ -37,6 +41,26 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
   StreamSubscription<RealtimeChangeEvent>? _realtimeSub;
   Timer? _debounceTimer;
+  int _inFlightMutations = 0;
+  DateTime? _lastLocalMutationAt;
+  final Set<String> _togglingItemIds = <String>{};
+
+  bool _shouldIgnoreSelfEcho() {
+    if (_inFlightMutations > 0) return true;
+    final last = _lastLocalMutationAt;
+    if (last == null) return false;
+    return DateTime.now().difference(last) < _selfEchoWindow;
+  }
+
+  void _markMutationStart() {
+    _inFlightMutations++;
+    _lastLocalMutationAt = DateTime.now();
+  }
+
+  void _markMutationEnd() {
+    if (_inFlightMutations > 0) _inFlightMutations--;
+    _lastLocalMutationAt = DateTime.now();
+  }
 
   List<ShoppingList> _lists;
   final List<ProductSuggestion> _suggestions;
@@ -176,6 +200,12 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
 
   @override
   Future<Result<void>> toggleItem({required String listId, required String itemId}) async {
+    if (_togglingItemIds.contains(itemId)) {
+      return const Result.ok(null);
+    }
+    _togglingItemIds.add(itemId);
+    _markMutationStart();
+
     final previous = _lists;
     final actor = actorNameProvider?.call() ?? 'Você';
 
@@ -195,13 +225,18 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     }).toList();
     notifyListeners();
 
-    final res = await _api.toggleItem(listId: listId, itemId: itemId, actorName: actor);
-    if (res case Error(:final error)) {
-      _lists = previous;
-      notifyListeners();
-      return Result.error(error);
+    try {
+      final res = await _api.toggleItem(listId: listId, itemId: itemId, actorName: actor);
+      if (res case Error(:final error)) {
+        _lists = previous;
+        notifyListeners();
+        return Result.error(error);
+      }
+      return const Result.ok(null);
+    } finally {
+      _togglingItemIds.remove(itemId);
+      _markMutationEnd();
     }
-    return const Result.ok(null);
   }
 
   @override
@@ -219,42 +254,49 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
       return Result.error(Exception('Informe o nome do produto.'));
     }
 
-    final res = await _api.addItem(
-      listId: listId,
-      name: trimmed,
-      quantity: quantity,
-      unit: unit,
-      notes: notes,
-      estimatedPrice: estimatedPrice,
-    );
+    _markMutationStart();
+    try {
+      final res = await _api.addItem(
+        listId: listId,
+        name: trimmed,
+        quantity: quantity,
+        unit: unit,
+        notes: notes,
+        estimatedPrice: estimatedPrice,
+      );
 
-    return switch (res) {
-      Ok(:final value) => () {
-        final created = ShoppingItem(
-          id: (value['itemId'] ?? value['id'] ?? DateTime.now().microsecondsSinceEpoch).toString(),
-          name: trimmed,
-          quantity: quantity,
-          unit: unit,
-          notes: notes,
-          estimatedPrice: estimatedPrice,
-          icon: icon,
-        );
-        _lists = _lists.map((list) {
-          if (list.id != listId) return list;
-          return list.copyWith(
-            items: [created, ...list.items],
-            recentActivity: 'Você adicionou $trimmed agora',
+      return switch (res) {
+        Ok(:final value) => () {
+          final created = ShoppingItem(
+            id: (value['itemId'] ?? value['id'] ?? DateTime.now().microsecondsSinceEpoch)
+                .toString(),
+            name: trimmed,
+            quantity: quantity,
+            unit: unit,
+            notes: notes,
+            estimatedPrice: estimatedPrice,
+            icon: icon,
           );
-        }).toList();
-        notifyListeners();
-        return Result.ok(created);
-      }(),
-      Error(:final error) => Result.error(error),
-    };
+          _lists = _lists.map((list) {
+            if (list.id != listId) return list;
+            return list.copyWith(
+              items: [created, ...list.items],
+              recentActivity: 'Você adicionou $trimmed agora',
+            );
+          }).toList();
+          notifyListeners();
+          return Result.ok(created);
+        }(),
+        Error(:final error) => Result.error(error),
+      };
+    } finally {
+      _markMutationEnd();
+    }
   }
 
   @override
   Future<Result<void>> removeItem({required String listId, required String itemId}) async {
+    _markMutationStart();
     final previous = _lists;
     _lists = _lists.map((list) {
       if (list.id != listId) return list;
@@ -265,13 +307,17 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     }).toList();
     notifyListeners();
 
-    final res = await _api.removeItem(listId: listId, itemId: itemId);
-    if (res case Error(:final error)) {
-      _lists = previous;
-      notifyListeners();
-      return Result.error(error);
+    try {
+      final res = await _api.removeItem(listId: listId, itemId: itemId);
+      if (res case Error(:final error)) {
+        _lists = previous;
+        notifyListeners();
+        return Result.error(error);
+      }
+      return const Result.ok(null);
+    } finally {
+      _markMutationEnd();
     }
-    return const Result.ok(null);
   }
 
   @override

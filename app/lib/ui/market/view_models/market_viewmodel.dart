@@ -39,6 +39,9 @@ class MarketViewModel extends ChangeNotifier {
     return _shoppingListRepository.toggleItem(listId: activeList.id, itemId: itemId);
   }
 
+  /// Permite marcar vários itens em sequência sem travar outros itens enquanto a API responde.
+  Future<Result<void>> toggleItemNow(String itemId) => _toggleItem(itemId);
+
   Future<Result<HistoryEntry>> _completeList() {
     return _shoppingListRepository.completeList(activeList.id);
   }

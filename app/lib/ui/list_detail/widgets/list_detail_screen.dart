@@ -449,7 +449,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                                 isRemoving: widget.viewModel.isRemovingItem(item.id),
                                 onToggle: () {
                                   HapticFeedback.lightImpact();
-                                  widget.viewModel.toggleItem.execute(item.id);
+                                  widget.viewModel.toggleItemNow(item.id);
                                 },
                                 onEdit: () => _openEditSheet(item),
                                 onRemove: () => _removeWithUndo(item),

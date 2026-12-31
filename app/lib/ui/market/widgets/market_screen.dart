@@ -238,7 +238,7 @@ class MarketScreen extends StatelessWidget {
                               } else {
                                 HapticFeedback.lightImpact();
                               }
-                              viewModel.toggleItem.execute(item.id);
+                              viewModel.toggleItemNow(item.id);
                               if (willBePurchased) {
                                 ScaffoldMessenger.of(context)
                                   ..hideCurrentSnackBar()

@@ -116,6 +116,9 @@ class ListDetailViewModel extends ChangeNotifier {
     return _shoppingListRepository.toggleItem(listId: listId, itemId: itemId);
   }
 
+  /// Permite marcar vários itens em sequência sem fila global, com proteção por item no repositório.
+  Future<Result<void>> toggleItemNow(String itemId) => _toggleItem(itemId);
+
   Future<Result<void>> _removeItem(String itemId) async {
     _removingItemIds.add(itemId);
     notifyListeners();
