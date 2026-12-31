@@ -28,7 +28,7 @@ void main() {
 
     expect(find.byType(AtlanticAppleNavBar), findsOneWidget);
     expect(find.byType(AtlanticGlassSideRail), findsNothing);
-    expect(find.text('Olá, Maicon'), findsOneWidget);
+    expect(find.textContaining(', Maicon'), findsOneWidget);
     expect(find.text('Suas listas'), findsOneWidget);
 
     // Modo Mercado (com LivePulseDot contínuo)
@@ -43,9 +43,11 @@ void main() {
     await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
     expect(find.text('Tema Escuro (Atlântico)'), findsOneWidget);
-    expect(find.text('Privacidade & Legal (LGPD)'), findsOneWidget);
+    expect(find.text('Letras maiores (leitura confortável)'), findsOneWidget);
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Privacidade & Legal (LGPD)'), 200);
+    expect(find.text('Privacidade & Legal (LGPD)'), findsOneWidget);
   });
 
   testWidgets(

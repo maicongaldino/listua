@@ -195,21 +195,25 @@ class UserPreferences {
     this.themeMode = ThemeMode.dark,
     this.reducedMotion = false,
     this.notificationsEnabled = true,
+    this.largeText = false,
   });
 
   final ThemeMode themeMode;
   final bool reducedMotion;
   final bool notificationsEnabled;
+  final bool largeText;
 
   UserPreferences copyWith({
     ThemeMode? themeMode,
     bool? reducedMotion,
     bool? notificationsEnabled,
+    bool? largeText,
   }) {
     return UserPreferences(
       themeMode: themeMode ?? this.themeMode,
       reducedMotion: reducedMotion ?? this.reducedMotion,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      largeText: largeText ?? this.largeText,
     );
   }
 }

@@ -11,6 +11,7 @@ abstract class PreferencesRepository extends ChangeNotifier {
   void setThemeMode(ThemeMode mode);
   void setReducedMotion(bool value);
   void setNotificationsEnabled(bool value);
+  void setLargeText(bool value);
 }
 
 class PreferencesRepositoryLocal extends PreferencesRepository {
@@ -19,6 +20,7 @@ class PreferencesRepositoryLocal extends PreferencesRepository {
   static const _keyTheme = 'listua_pref_theme';
   static const _keyReducedMotion = 'listua_pref_reduced_motion';
   static const _keyNotifications = 'listua_pref_notifications';
+  static const _keyLargeText = 'listua_pref_large_text';
 
   final LocalStorageService? _storage;
   UserPreferences _preferences = const UserPreferences();
@@ -34,6 +36,7 @@ class PreferencesRepositoryLocal extends PreferencesRepository {
     final savedTheme = await storage.readString(_keyTheme);
     final savedReduced = await storage.readBool(_keyReducedMotion);
     final savedNotif = await storage.readBool(_keyNotifications);
+    final savedLargeText = await storage.readBool(_keyLargeText);
 
     _preferences = _preferences.copyWith(
       themeMode: savedTheme == 'light'
@@ -41,6 +44,7 @@ class PreferencesRepositoryLocal extends PreferencesRepository {
           : (savedTheme == 'dark' ? ThemeMode.dark : _preferences.themeMode),
       reducedMotion: savedReduced ?? _preferences.reducedMotion,
       notificationsEnabled: savedNotif ?? _preferences.notificationsEnabled,
+      largeText: savedLargeText ?? _preferences.largeText,
     );
     notifyListeners();
   }
@@ -63,6 +67,13 @@ class PreferencesRepositoryLocal extends PreferencesRepository {
   void setNotificationsEnabled(bool value) {
     _preferences = _preferences.copyWith(notificationsEnabled: value);
     _storage?.writeBool(_keyNotifications, value);
+    notifyListeners();
+  }
+
+  @override
+  void setLargeText(bool value) {
+    _preferences = _preferences.copyWith(largeText: value);
+    _storage?.writeBool(_keyLargeText, value);
     notifyListeners();
   }
 }

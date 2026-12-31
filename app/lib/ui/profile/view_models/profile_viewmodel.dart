@@ -46,6 +46,8 @@ class ProfileViewModel extends ChangeNotifier {
 
   void toggleNotifications(bool enabled) => _preferencesRepository.setNotificationsEnabled(enabled);
 
+  void toggleLargeText(bool enabled) => _preferencesRepository.setLargeText(enabled);
+
   Future<Result<AuthUser>> _updateProfile(UpdateProfilePayload payload) {
     return _authRepository.updateProfile(
       displayName: payload.displayName,

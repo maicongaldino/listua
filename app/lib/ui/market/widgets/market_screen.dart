@@ -250,6 +250,35 @@ class MarketScreen extends StatelessWidget {
                     )
                   : const SizedBox.shrink(key: ValueKey('market-celebration-empty')),
             ),
+            if (list.purchasedItems == 0 && list.totalItems > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: p.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: p.primary.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.touch_app_outlined, size: 18, color: p.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Toque em qualquer produto abaixo quando colocar no carrinho.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),

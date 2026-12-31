@@ -82,6 +82,13 @@ class HomeScreen extends StatelessWidget {
     ).whenComplete(codeCtrl.dispose);
   }
 
+  static String _timeGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Bom dia';
+    if (hour < 18) return 'Boa tarde';
+    return 'Boa noite';
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.atlantic;
@@ -101,12 +108,12 @@ class HomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Olá, ${viewModel.userDisplayName}',
+                      '${_timeGreeting()}, ${viewModel.userDisplayName}',
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Planeje em casa ou siga direto para o Modo Mercado.',
+                      'Toque em uma lista para ver os itens ou entre no Modo Mercado.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
@@ -125,12 +132,18 @@ class HomeScreen extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Entrar por código',
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: p.primary,
+                        side: BorderSide(color: p.borderSubtle),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        minimumSize: const Size(44, 40),
+                      ),
                       onPressed: () => _openJoinByCodeDialog(context),
-                      icon: Icon(Icons.link_rounded, color: p.primary),
+                      icon: const Icon(Icons.vpn_key_outlined, size: 16),
+                      label: const Text('Código'),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 8),
                     FilledButton.tonalIcon(
                       style: FilledButton.styleFrom(
                         backgroundColor: p.surfaceElevated,

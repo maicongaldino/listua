@@ -91,6 +91,18 @@ class _ListuaAppState extends State<ListuaApp> {
           theme: AtlanticTheme.light(),
           darkTheme: AtlanticTheme.dark(),
           routerConfig: _router,
+          builder: (context, child) {
+            if (!prefs.largeText || child == null) {
+              return child ?? const SizedBox.shrink();
+            }
+            final mq = MediaQuery.of(context);
+            final currentScale = mq.textScaler.scale(1.0);
+            final targetScale = currentScale < 1.18 ? 1.18 : currentScale;
+            return MediaQuery(
+              data: mq.copyWith(textScaler: TextScaler.linear(targetScale)),
+              child: child,
+            );
+          },
         );
       },
     );

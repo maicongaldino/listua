@@ -154,6 +154,13 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   Divider(height: 1, color: p.borderSubtle),
                   SwitchListTile(
+                    title: const Text('Letras maiores (leitura confortável)'),
+                    subtitle: const Text('Aumenta os textos para facilitar a leitura no mercado'),
+                    value: prefs.largeText,
+                    onChanged: viewModel.toggleLargeText,
+                  ),
+                  Divider(height: 1, color: p.borderSubtle),
+                  SwitchListTile(
                     title: const Text('Movimento reduzido'),
                     subtitle: const Text('Diminui transições e animações do app'),
                     value: prefs.reducedMotion,

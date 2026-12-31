@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../domain/models/shopping_models.dart';
+import '../../../utils/web_browser_launcher.dart';
 import '../../core/themes/atlantic_colors.dart';
 
 class ShareListSheet extends StatelessWidget {
@@ -200,16 +201,24 @@ class ShareListSheet extends StatelessWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: () {
-                    Clipboard.setData(
-                      ClipboardData(text: 'Vem comprar comigo no Listua: $inviteUrl'),
-                    );
+                    final message =
+                        'Oi! Vem ajudar nas compras da lista "${list.title}" no Listua (não precisa criar conta): $inviteUrl';
+                    Clipboard.setData(ClipboardData(text: message));
+                    if (kIsWeb) {
+                      final waUri = Uri.parse(
+                        'https://wa.me/?text=${Uri.encodeComponent(message)}',
+                      );
+                      launchExternalUrl(waUri);
+                    }
                     Navigator.of(context).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Mensagem pronta para WhatsApp copiada!')),
+                      const SnackBar(
+                        content: Text('Abrindo WhatsApp (mensagem também copiada)!'),
+                      ),
                     );
                   },
-                  icon: const Icon(Icons.share_rounded),
-                  label: const Text('Compartilhar pelo WhatsApp'),
+                  icon: const Icon(Icons.chat_rounded),
+                  label: const Text('Enviar pelo WhatsApp'),
                 ),
               ),
               if (list.collaborators.isNotEmpty) ...[
