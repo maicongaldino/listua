@@ -549,7 +549,51 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _confirmPasswordCtrl,
+          obscureText: _obscureConfirmPassword,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => submitSignUp(),
+          decoration: InputDecoration(
+            labelText: 'Confirme sua senha',
+            hintText: 'Digite a senha novamente',
+            prefixIcon: const Icon(Icons.verified_user_outlined, size: 20),
+            suffixIcon: IconButton(
+              onPressed: () =>
+                  setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+              icon: Icon(
+                _obscureConfirmPassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+              tooltip: _obscureConfirmPassword ? 'Mostrar confirmação' : 'Ocultar confirmação',
+            ),
+          ),
+        ),
+        if (confirmPwd.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                passwordsMatch ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                size: 15,
+                color: passwordsMatch ? p.progress : p.danger,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                passwordsMatch ? 'As senhas coincidem' : 'As senhas não coincidem',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: passwordsMatch ? p.progress : p.danger,
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -601,50 +645,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _confirmPasswordCtrl,
-          obscureText: _obscureConfirmPassword,
-          textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => submitSignUp(),
-          decoration: InputDecoration(
-            labelText: 'Confirme sua senha',
-            hintText: 'Digite a senha novamente',
-            prefixIcon: const Icon(Icons.verified_user_outlined, size: 20),
-            suffixIcon: IconButton(
-              onPressed: () =>
-                  setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
-              icon: Icon(
-                _obscureConfirmPassword
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-              ),
-              tooltip: _obscureConfirmPassword ? 'Mostrar confirmação' : 'Ocultar confirmação',
-            ),
-          ),
-        ),
-        if (confirmPwd.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Icon(
-                passwordsMatch ? Icons.check_circle_rounded : Icons.error_outline_rounded,
-                size: 15,
-                color: passwordsMatch ? p.progress : p.danger,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                passwordsMatch ? 'As senhas coincidem' : 'As senhas não coincidem',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: passwordsMatch ? p.progress : p.danger,
-                ),
-              ),
-            ],
-          ),
-        ],
         const SizedBox(height: 20),
         _buildPrimaryActionButton(
           loading: vm.signUp.running,
