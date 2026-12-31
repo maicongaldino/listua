@@ -26,6 +26,7 @@ class MarketViewModel extends ChangeNotifier {
 
   ShoppingList get activeList => _shoppingListRepository.activeList;
   bool get reducedMotion => _preferencesRepository.preferences.reducedMotion;
+  int get pendingOfflineCount => _shoppingListRepository.pendingOfflineCount;
 
   List<ShoppingItem> get pendingItems => activeList.items.where((i) => !i.isPurchased).toList();
 

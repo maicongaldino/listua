@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/themes/atlantic_motion.dart';
+import '../../core/ui/atlantic_budget_bar.dart';
 import '../../core/ui/atlantic_entrance.dart';
 import '../../core/ui/atlantic_progress_ring.dart';
 import '../../core/ui/live_pulse_dot.dart';
+import '../../core/ui/photo_zoom_dialog.dart';
 import '../view_models/market_viewmodel.dart';
 
 class MarketScreen extends StatelessWidget {
@@ -73,49 +75,84 @@ class MarketScreen extends StatelessWidget {
                 ),
                 border: Border(bottom: BorderSide(color: p.borderSubtle)),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            LivePulseDot(size: 7, reducedMotion: viewModel.reducedMotion),
-                            const SizedBox(width: 6),
-                            Text(
-                              'MODO MERCADO',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.0,
-                                color: p.progress,
+                            Row(
+                              children: [
+                                LivePulseDot(size: 7, reducedMotion: viewModel.reducedMotion),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'MODO MERCADO',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.0,
+                                    color: p.progress,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Semantics(
+                              header: true,
+                              child: Text(list.title, style: Theme.of(context).textTheme.titleLarge),
+                            ),
+                            const SizedBox(height: 4),
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                '${viewModel.pendingItems.length} pendentes • R\$ ${list.purchasedTotal.toStringAsFixed(2)} na cesta',
+                                style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Semantics(
-                          header: true,
-                          child: Text(list.title, style: Theme.of(context).textTheme.titleLarge),
-                        ),
-                        const SizedBox(height: 4),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            '${viewModel.pendingItems.length} pendentes • R\$ ${list.purchasedTotal.toStringAsFixed(2)} na cesta',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
+                      ),
+                      const SizedBox(width: 12),
+                      AtlanticProgressRing(
+                        progress: list.progress,
+                        size: 64,
+                        reducedMotion: viewModel.reducedMotion,
+                      ),
+                    ],
+                  ),
+                  if (list.budget != null && list.budget! > 0) ...[
+                    const SizedBox(height: 12),
+                    AtlanticBudgetBar(
+                      spent: list.purchasedTotal,
+                      budget: list.budget!,
+                      reducedMotion: viewModel.reducedMotion,
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  AtlanticProgressRing(
-                    progress: list.progress,
-                    size: 64,
-                    reducedMotion: viewModel.reducedMotion,
-                  ),
+                  ],
+                  if (viewModel.pendingOfflineCount > 0) ...[
+                    const SizedBox(height: 10),
+                    Semantics(
+                      liveRegion: true,
+                      child: Row(
+                        children: [
+                          Icon(Icons.cloud_off_rounded, size: 14, color: p.primary),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${viewModel.pendingOfflineCount} ${viewModel.pendingOfflineCount == 1 ? 'marcação salva offline' : 'marcações salvas offline'} • sincroniza ao reconectar',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: p.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -306,14 +343,21 @@ class MarketScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 14),
                                   if (item.photoUrl != null && item.photoUrl!.isNotEmpty) ...[
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(10),
-                                      child: Image.network(
-                                        item.photoUrl!,
-                                        width: 42,
-                                        height: 42,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                                    GestureDetector(
+                                      onTap: () => showPhotoZoomDialog(
+                                        context,
+                                        photoUrl: item.photoUrl!,
+                                        title: item.name,
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Image.network(
+                                          item.photoUrl!,
+                                          width: 42,
+                                          height: 42,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 12),

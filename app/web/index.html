@@ -93,9 +93,56 @@
     @media (prefers-reduced-motion: reduce) {
       .splash-bar-fill { animation: none; width: 65%; }
     }
+
+    #listua-install-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: min(calc(100vw - 28px), 420px);
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(19, 39, 58, 0.96);
+      border: 1px solid rgba(120, 184, 245, 0.35);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 9500;
+    }
+    #listua-install-banner.visible {
+      display: flex;
+    }
+    .install-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .install-btn-primary {
+      background: #78B8F5;
+      color: #081523;
+    }
+    .install-btn-ghost {
+      background: transparent;
+      color: #A9BAC9;
+      padding: 6px;
+    }
   </style>
 </head>
 <body>
+  <div id="listua-install-banner" role="dialog" aria-label="Instalar aplicativo Listua">
+    <div style="flex:1; min-width:0;">
+      <div style="font-size:13px; font-weight:800; color:#EDF3F7;">Instalar Listua</div>
+      <div style="font-size:11.5px; color:#A9BAC9;">Acesso rápido em tela cheia no mercado.</div>
+    </div>
+    <button id="listua-install-accept" type="button" class="install-btn install-btn-primary">Instalar</button>
+    <button id="listua-install-dismiss" type="button" class="install-btn install-btn-ghost" aria-label="Dispensar">✕</button>
+  </div>
+
   <div id="listua-splash" role="status" aria-live="polite" aria-label="Carregando Listua">
     <div class="splash-mark">
       <svg width="38" height="38" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -118,6 +165,45 @@
       splash.style.opacity = '0';
       setTimeout(function () { splash.remove(); }, 280);
     });
+
+    (function () {
+      let deferredPrompt = null;
+      const dismissKey = 'listua_pwa_install_dismissed';
+      const banner = document.getElementById('listua-install-banner');
+      const acceptBtn = document.getElementById('listua-install-accept');
+      const dismissBtn = document.getElementById('listua-install-dismiss');
+
+      window.addEventListener('beforeinstallprompt', function (ev) {
+        ev.preventDefault();
+        try {
+          if (localStorage.getItem(dismissKey) === '1') return;
+        } catch (_) {}
+        deferredPrompt = ev;
+        if (banner) banner.classList.add('visible');
+      });
+
+      if (acceptBtn) {
+        acceptBtn.addEventListener('click', async function () {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          try { await deferredPrompt.userChoice; } catch (_) {}
+          deferredPrompt = null;
+          if (banner) banner.classList.remove('visible');
+        });
+      }
+
+      if (dismissBtn) {
+        dismissBtn.addEventListener('click', function () {
+          try { localStorage.setItem(dismissKey, '1'); } catch (_) {}
+          if (banner) banner.classList.remove('visible');
+        });
+      }
+
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        if (banner) banner.classList.remove('visible');
+      });
+    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

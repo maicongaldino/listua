@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/shopping_models.dart';
 import '../../../utils/result.dart';
 import '../../services/listua_api_client.dart';
+import '../../services/local_storage_service.dart';
+import '../../services/offline_toggle_queue.dart';
 import '../../services/supabase_realtime_service.dart';
 import '../../services/supabase_storage_service.dart';
 import 'shopping_list_repository.dart';
@@ -17,11 +19,13 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     required ListuaApiClient apiClient,
     SupabaseRealtimeService? realtimeService,
     SupabaseStorageService? storageService,
+    LocalStorageService? localStorage,
     this.actorNameProvider,
     this.currentAuthUserIdProvider,
   }) : _api = apiClient,
        _realtime = realtimeService,
        _storage = storageService,
+       _offlineQueue = OfflineToggleQueue(storage: localStorage),
        _lists = <ShoppingList>[],
        _suggestions = const <ProductSuggestion>[],
        _history = <HistoryEntry>[],
@@ -38,10 +42,14 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   final ListuaApiClient _api;
   final SupabaseRealtimeService? _realtime;
   final SupabaseStorageService? _storage;
+  final OfflineToggleQueue _offlineQueue;
   final String? Function()? actorNameProvider;
   final String? Function()? currentAuthUserIdProvider;
   final StreamController<InListItemNotice> _noticeController =
       StreamController<InListItemNotice>.broadcast();
+
+  @override
+  int get pendingOfflineCount => _offlineQueue.pendingCount;
 
   @override
   Stream<InListItemNotice> get itemNotices => _noticeController.stream;
@@ -144,10 +152,18 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
   }
 
   /// Sincroniza listas (e opcionalmente histórico) diretamente do backend ASP.NET Core.
+  /// Antes de buscar, tenta reenviar eventuais marcações feitas offline.
   Future<Result<List<ShoppingList>>> refresh({bool includeHistory = true}) async {
     _isLoading = true;
     notifyListeners();
     try {
+      await _offlineQueue.flush(
+        (action) => _api.toggleItem(
+          listId: action.listId,
+          itemId: action.itemId,
+          actorName: action.actorName,
+        ),
+      );
       final Result<Map<String, dynamic>> listsRes;
       if (includeHistory) {
         final results = await Future.wait([_api.getAllLists(), _api.getHistory()]);
@@ -399,6 +415,13 @@ class ShoppingListRepositoryRemote extends ShoppingListRepository {
     try {
       final res = await _api.toggleItem(listId: listId, itemId: itemId, actorName: actor);
       if (res case Error(:final error)) {
+        if (OfflineToggleQueue.isNetworkError(error)) {
+          await _offlineQueue.enqueue(
+            OfflineToggleAction(listId: listId, itemId: itemId, actorName: actor),
+          );
+          notifyListeners();
+          return const Result.ok(null);
+        }
         _lists = previous;
         notifyListeners();
         return Result.error(error);

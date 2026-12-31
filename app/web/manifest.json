@@ -1,13 +1,28 @@
 {
+    "id": "/",
     "name": "Listua — Sua lista, feita junto.",
     "short_name": "Listua",
-    "start_url": ".",
+    "start_url": "/",
+    "scope": "/",
     "display": "standalone",
     "background_color": "#0B1B2B",
     "theme_color": "#0B1B2B",
     "description": "Aplicativo de compras colaborativas em tempo real para famílias e grupos.",
     "orientation": "any",
+    "categories": ["shopping", "lifestyle", "productivity"],
     "prefer_related_applications": false,
+    "shortcuts": [
+        {
+            "name": "Minhas Listas",
+            "short_name": "Listas",
+            "url": "/listas"
+        },
+        {
+            "name": "Modo Mercado",
+            "short_name": "Mercado",
+            "url": "/mercado"
+        }
+    ],
     "icons": [
         {
             "src": "icons/Icon-192.png",

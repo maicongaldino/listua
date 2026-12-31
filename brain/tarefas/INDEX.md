@@ -12,5 +12,5 @@
 - [LISTUA-0010](LISTUA-0010.md) — Isolamento Multiusuário de Listas, Participantes e Segurança RLS (`implementada`)
 - [LISTUA-0011](LISTUA-0011.md) — Login com Google OAuth, Upload de Foto (Storage) e Leitor de Código de Barras (`implementada`)
 - [LISTUA-0012](LISTUA-0012.md) — Convidado Web Avançado (+ Detalhes, Lightbox, Migrar Conta) e Site Institucional (OG WhatsApp + Código) (`implementada`)
-- [LISTUA-0013](LISTUA-0013.md) — App PWA: Indicador de Orçamento, Zoom de Foto e Busca Rápida em Listas (`planejada`)
-- [LISTUA-0014](LISTUA-0014.md) — App PWA: Fila Offline Resiliente de Checks e Experiência Nativa PWA (Manifest + Install Banner) (`planejada`)
+- [LISTUA-0013](LISTUA-0013.md) — App PWA: Indicador de Orçamento, Zoom de Foto e Busca Rápida em Listas (`implementada`)
+- [LISTUA-0014](LISTUA-0014.md) — App PWA: Fila Offline Resiliente de Checks e Experiência Nativa PWA (Manifest + Install Banner) (`implementada`)

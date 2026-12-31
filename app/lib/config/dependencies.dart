@@ -101,6 +101,7 @@ class AppDependencies {
       apiClient: apiClient,
       realtimeService: realtimeService,
       storageService: storageService,
+      localStorage: storage,
       actorNameProvider: () => authRepository.currentUser?.displayName,
       currentAuthUserIdProvider: () => authRepository.currentUser?.id,
     );

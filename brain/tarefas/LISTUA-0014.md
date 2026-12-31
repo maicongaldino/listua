@@ -1,6 +1,6 @@
 ---
 id: LISTUA-0014
-status: planejada
+status: implementada
 fase: confiabilidade
 dependencias: [LISTUA-0008, LISTUA-0013]
 ---
@@ -23,17 +23,17 @@ Especificação completa em [experiencia-avancada/INDEX.md](../features/experien
 Sincronização CRDT completa de edição de texto offline.
 
 ## Critérios de aceite
-- [ ] Se a API estiver inacessível (erro de rede), o check é mantido localmente na fila persistida e reenviado automaticamente no próximo `refresh()`.
-- [ ] Erros de permissão (`HTTP 403`) não ficam presos em retry infinito e fazem rollback limpo.
-- [ ] `app/web/manifest.json` reflete o branding **Listua** e tema Atlântico.
-- [ ] Banner de instalação PWA aparece apenas quando o navegador suporta instalação e pode ser dispensado.
-- [ ] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md).
+- [x] Se a API estiver inacessível (erro de rede), o check é mantido localmente na fila persistida e reenviado automaticamente no próximo `refresh()`.
+- [x] Erros de permissão (`HTTP 403`) não ficam presos em retry infinito e fazem rollback limpo.
+- [x] `app/web/manifest.json` reflete o branding **Listua** e tema Atlântico.
+- [x] Banner de instalação PWA aparece apenas quando o navegador suporta instalação e pode ser dispensado.
+- [x] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md).
 
 ## Testes
 `node tools/brain/validate.mjs`, `node --test tests/brain.test.mjs` e `cd app && flutter analyze && flutter test`.
 
 ## Resultado
-Pendente de implementação.
+Implementado em `OfflineToggleQueue`, `ShoppingListRepositoryRemote`, `MarketScreen`, `app/web/manifest.json` e `app/web/index.html`.
 
 ## Registro de continuidade
-Executar no Lote C após `LISTUA-0013`.
+Todos os lotes (`LISTUA-0012`, `LISTUA-0013` e `LISTUA-0014`) implementados e integrados em `develop`.

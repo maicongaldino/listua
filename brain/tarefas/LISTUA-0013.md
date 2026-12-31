@@ -1,6 +1,6 @@
 ---
 id: LISTUA-0013
-status: planejada
+status: implementada
 fase: experiencia
 dependencias: [LISTUA-0008, LISTUA-0011]
 ---
@@ -24,16 +24,16 @@ Especificação completa em [experiencia-avancada/INDEX.md](../features/experien
 Gráficos históricos de orçamento mensal.
 
 ## Critérios de aceite
-- [ ] Listas com `budget` definido exibem barra de consumo em tempo real em `ListDetailScreen` e `MarketScreen`.
-- [ ] Tocar na miniatura da foto abre o modal de zoom sem marcar/desmarcar o item acidentalmente.
-- [ ] Busca rápida filtra itens instantaneamente sem lag e permite limpar com 1 toque.
-- [ ] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md).
+- [x] Listas com `budget` definido exibem barra de consumo em tempo real em `ListDetailScreen` e `MarketScreen`.
+- [x] Tocar na miniatura da foto abre o modal de zoom sem marcar/desmarcar o item acidentalmente.
+- [x] Busca rápida filtra itens instantaneamente sem lag e permite limpar com 1 toque.
+- [x] Conformidade verificada com os [17 pontos obrigatórios](../produto/conformidade-e-lgpd.md).
 
 ## Testes
 `node tools/brain/validate.mjs`, `node --test tests/brain.test.mjs` e `cd app && flutter analyze && flutter test`.
 
 ## Resultado
-Pendente de implementação.
+Implementado em `AtlanticBudgetBar`, `showPhotoZoomDialog`, `ListDetailScreen` e `MarketScreen`.
 
 ## Registro de continuidade
-Executar no Lote B após `LISTUA-0012`.
+Prosseguir para `LISTUA-0014` (Lote C).

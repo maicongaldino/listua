@@ -442,5 +442,76 @@ void main() {
       final name = await service.lookupProductName('7891000100103');
       expect(name, 'Leite Condensado Moça (Nestlé)');
     });
+
+    test(
+      'ShoppingListRepositoryRemote enfileira toggle offline e sincroniza automaticamente ao reconectar',
+      () async {
+        final storage = InMemoryStorageService();
+        var isOffline = false;
+        var toggleRequestsSent = 0;
+
+        final mockHttp = MockClient((request) async {
+          if (request.url.path == '/api/v1/lists' && request.method == 'GET') {
+            return http.Response(
+              jsonEncode({
+                'lists': [
+                  {
+                    'id': 'list-off',
+                    'title': 'Supermercado',
+                    'category': 'Mercado',
+                    'ownerName': 'Maicon',
+                    'shareCode': 'LST-OFF123',
+                    'isCompleted': false,
+                    'items': [
+                      {
+                        'id': 'item-off-1',
+                        'name': 'Arroz',
+                        'quantity': 1,
+                        'unit': 'kg',
+                        'isPurchased': false,
+                      },
+                    ],
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          if (request.url.path == '/api/v1/history' && request.method == 'GET') {
+            return http.Response(jsonEncode({'entries': []}), 200);
+          }
+          if (request.url.path == '/api/v1/lists/list-off/items/item-off-1/toggle') {
+            if (isOffline) {
+              throw http.ClientException('Sem conexão de rede');
+            }
+            toggleRequestsSent++;
+            return http.Response(jsonEncode({'found': true, 'isPurchased': true}), 200);
+          }
+          return http.Response('not found', 404);
+        });
+
+        final apiClient = ListuaApiClient(
+          baseUrl: 'https://api.listua.app',
+          httpClient: mockHttp,
+          tokenProvider: () => 'jwt-token',
+        );
+
+        final repo = ShoppingListRepositoryRemote(apiClient: apiClient, localStorage: storage);
+        await repo.refresh();
+
+        // Simula queda total de rede no mercado
+        isOffline = true;
+        final offRes = await repo.toggleItem(listId: 'list-off', itemId: 'item-off-1');
+        expect(offRes, isA<Ok<void>>());
+        expect(repo.lists.first.items.first.isPurchased, isTrue);
+        expect(repo.pendingOfflineCount, 1);
+
+        // Internet volta -> refresh() reenvia a fila offline automaticamente
+        isOffline = false;
+        await repo.refresh(includeHistory: false);
+        expect(toggleRequestsSent, 1);
+        expect(repo.pendingOfflineCount, 0);
+      },
+    );
   });
 }

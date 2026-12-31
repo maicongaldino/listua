@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import '../../../domain/models/shopping_models.dart';
 import '../../core/themes/atlantic_colors.dart';
 import '../../core/themes/atlantic_motion.dart';
+import '../../core/ui/atlantic_budget_bar.dart';
 import '../../core/ui/atlantic_entrance.dart';
+import '../../core/ui/photo_zoom_dialog.dart';
 import '../view_models/list_detail_viewmodel.dart';
 import 'add_item_sheet.dart';
 import 'share_list_sheet.dart';
@@ -23,11 +25,15 @@ enum _ItemFilter { all, pending, purchased }
 
 class _ListDetailScreenState extends State<ListDetailScreen> {
   final _quickAddCtrl = TextEditingController();
+  final _searchCtrl = TextEditingController();
   _ItemFilter _filter = _ItemFilter.all;
+  bool _showSearch = false;
+  String _searchQuery = '';
 
   @override
   void dispose() {
     _quickAddCtrl.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -295,19 +301,41 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
         final pct = (list.progress * 100).round();
         final pendingCount = list.items.where((i) => !i.isPurchased).length;
         final purchasedCount = list.items.where((i) => i.isPurchased).length;
+        final query = _searchQuery.trim().toLowerCase();
+        bool matchesSearch(ShoppingItem item) {
+          if (query.isEmpty) return true;
+          return item.name.toLowerCase().contains(query) ||
+              (item.notes?.toLowerCase().contains(query) ?? false);
+        }
+
         final filteredItems = switch (_filter) {
           _ItemFilter.all => [
-            ...list.items.where((i) => !i.isPurchased),
-            ...list.items.where((i) => i.isPurchased),
+            ...list.items.where((i) => !i.isPurchased && matchesSearch(i)),
+            ...list.items.where((i) => i.isPurchased && matchesSearch(i)),
           ],
-          _ItemFilter.pending => list.items.where((i) => !i.isPurchased).toList(),
-          _ItemFilter.purchased => list.items.where((i) => i.isPurchased).toList(),
+          _ItemFilter.pending =>
+            list.items.where((i) => !i.isPurchased && matchesSearch(i)).toList(),
+          _ItemFilter.purchased =>
+            list.items.where((i) => i.isPurchased && matchesSearch(i)).toList(),
         };
 
         return Scaffold(
           appBar: AppBar(
             title: Text(list.title),
             actions: [
+              IconButton(
+                tooltip: _showSearch ? 'Fechar busca' : 'Buscar produto na lista',
+                onPressed: () {
+                  setState(() {
+                    _showSearch = !_showSearch;
+                    if (!_showSearch) {
+                      _searchCtrl.clear();
+                      _searchQuery = '';
+                    }
+                  });
+                },
+                icon: Icon(_showSearch ? Icons.search_off_rounded : Icons.search_rounded),
+              ),
               IconButton(
                 tooltip: 'Compartilhar lista',
                 onPressed: () => ShareListSheet.show(context, list: list),
@@ -498,20 +526,45 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                                 ),
                               ),
                             ),
-                            if (list.budget != null) ...[
-                              const SizedBox(width: 8),
-                              Text(
-                                'R\$ ${list.purchasedTotal.toStringAsFixed(0)} / R\$ ${list.budget!.toStringAsFixed(0)}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
                           ],
                         ),
+                        if (list.budget != null && list.budget! > 0) ...[
+                          const SizedBox(height: 12),
+                          AtlanticBudgetBar(
+                            spent: list.purchasedTotal,
+                            budget: list.budget!,
+                            reducedMotion: widget.viewModel.reducedMotion,
+                          ),
+                        ],
                       ],
                     ),
                   ),
                 ),
               ),
+              if (_showSearch)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: TextField(
+                    controller: _searchCtrl,
+                    autofocus: true,
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: 'Buscar produto ou observação...',
+                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Limpar busca',
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                 child: Row(
@@ -803,14 +856,21 @@ class _PlanningItemRow extends StatelessWidget {
                   ),
                 const SizedBox(width: 12),
                 if (item.photoUrl != null && item.photoUrl!.isNotEmpty) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.network(
-                      item.photoUrl!,
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  GestureDetector(
+                    onTap: () => showPhotoZoomDialog(
+                      context,
+                      photoUrl: item.photoUrl!,
+                      title: item.name,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        item.photoUrl!,
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
