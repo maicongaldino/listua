@@ -17,6 +17,6 @@
 - [Features](features/INDEX.md) — especificações de Listas, Modo Mercado, Colaboração, Histórico e Perfil.
 - [Padrões](padroes/INDEX.md) — convenções de C#, Flutter, Git, documentação e testes.
 - [Roadmap](roadmap/INDEX.md) — entregas MVP e pós-MVP.
-- [Tarefas](tarefas/INDEX.md) — rastreamento `LISTUA-0001`..`LISTUA-0005`.
+- [Tarefas](tarefas/INDEX.md) — rastreamento `LISTUA-0001`..`LISTUA-0011`.
 - [Templates](templates/INDEX.md) — modelos oficiais de ADR, tarefa e feature.
 - [Glossário](GLOSSARIO.md) e [Pendências](PENDENCIAS.md).

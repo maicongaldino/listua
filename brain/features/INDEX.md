@@ -8,3 +8,4 @@
 6. **Histórico**: compras finalizadas, datas, valores e duplicação de listas em 1 toque.
 7. **Perfil e Configurações**: usuário, tema Claro/Escuro, notificações, movimento reduzido e acessibilidade.
 8. **[Autenticação & Perfil Mínimo](autenticacao/INDEX.md)**: Google, Apple (iOS), E-mail com código OTP de 6 dígitos, convidado por link e edição de apelido/foto.
+9. **[Colaboração Real, Participantes, Histórico e Isolamento](colaboracao-e-pendencias/INDEX.md)**: convite real (Web + PWA), lista de participantes, notificação curta in-list ao adicionar produto, histórico no PostgreSQL, isolamento multiusuário RLS, Google OAuth, fotos e código de barras.
