@@ -85,28 +85,35 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
   void _removeWithUndo(ShoppingItem item) {
     HapticFeedback.lightImpact();
     widget.viewModel.removeItem.execute(item.id);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('"${item.name}" removido da lista'),
-          behavior: SnackBarBehavior.floating,
-          action: SnackBarAction(
-            label: 'Desfazer',
-            onPressed: () {
-              widget.viewModel.addItem.execute(
-                AddItemPayload(
-                  name: item.name,
-                  quantity: item.quantity,
-                  unit: item.unit,
-                  notes: item.notes,
-                  estimatedPrice: item.estimatedPrice,
-                ),
-              );
-            },
-          ),
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    final controller = messenger.showSnackBar(
+      SnackBar(
+        content: Text('"${item.name}" removido da lista'),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(milliseconds: 2800),
+        dismissDirection: DismissDirection.horizontal,
+        action: SnackBarAction(
+          label: 'Desfazer',
+          onPressed: () {
+            widget.viewModel.addItem.execute(
+              AddItemPayload(
+                name: item.name,
+                quantity: item.quantity,
+                unit: item.unit,
+                notes: item.notes,
+                estimatedPrice: item.estimatedPrice,
+                photoUrl: item.photoUrl,
+                barcode: item.barcode,
+              ),
+            );
+          },
         ),
-      );
+      ),
+    );
+    Future<void>.delayed(const Duration(milliseconds: 2800), () {
+      if (mounted) controller.close();
+    });
   }
 
   Future<void> _confirmDeleteList(ShoppingList list) async {
