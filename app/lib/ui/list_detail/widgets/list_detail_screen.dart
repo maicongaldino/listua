@@ -39,51 +39,34 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
   }
 
   void _openAddSheet() {
-    final p = context.atlantic;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => AddItemSheet(onSubmit: widget.viewModel.addItem.execute),
-    );
+    AddItemSheet.show(context, onSubmit: widget.viewModel.addItem.execute);
   }
 
   void _openEditSheet(ShoppingItem item) {
-    final p = context.atlantic;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => AddItemSheet(
-        initialItem: item,
-        onSubmit: (payload) {
-          HapticFeedback.lightImpact();
-          widget.viewModel.updateItem.execute(
-            UpdateItemPayload(
-              itemId: item.id,
-              name: payload.name,
-              quantity: payload.quantity,
-              unit: payload.unit,
-              notes: payload.notes,
-              estimatedPrice: payload.estimatedPrice,
+    AddItemSheet.show(
+      context,
+      initialItem: item,
+      onSubmit: (payload) {
+        HapticFeedback.lightImpact();
+        widget.viewModel.updateItem.execute(
+          UpdateItemPayload(
+            itemId: item.id,
+            name: payload.name,
+            quantity: payload.quantity,
+            unit: payload.unit,
+            notes: payload.notes,
+            estimatedPrice: payload.estimatedPrice,
+          ),
+        );
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('"${payload.name.trim()}" atualizado!'),
+              behavior: SnackBarBehavior.floating,
             ),
           );
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text('"${payload.name.trim()}" atualizado!'),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-        },
-      ),
+      },
     );
   }
 
