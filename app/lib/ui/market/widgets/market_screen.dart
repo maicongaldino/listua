@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -11,10 +13,36 @@ import '../../core/ui/photo_zoom_dialog.dart';
 import '../../list_detail/widgets/add_item_sheet.dart';
 import '../view_models/market_viewmodel.dart';
 
-class MarketScreen extends StatelessWidget {
+class MarketScreen extends StatefulWidget {
   const MarketScreen({super.key, required this.viewModel});
 
   final MarketViewModel viewModel;
+
+  @override
+  State<MarketScreen> createState() => _MarketScreenState();
+}
+
+class _MarketScreenState extends State<MarketScreen> {
+  Timer? _tipTimer;
+  bool _tipDismissed = false;
+
+  MarketViewModel get viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _tipTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted && !_tipDismissed) {
+        setState(() => _tipDismissed = true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _tipTimer?.cancel();
+    super.dispose();
+  }
 
   void _openAddItemSheet(BuildContext context) {
     AddItemSheet.show(
@@ -406,35 +434,54 @@ class MarketScreen extends StatelessWidget {
                     )
                   : const SizedBox.shrink(key: ValueKey('market-celebration-empty')),
             ),
-            if (list.purchasedItems == 0 && list.totalItems > 0)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: p.primary.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: p.primary.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.touch_app_outlined, size: 18, color: p.primary),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Toque em qualquer produto abaixo quando colocar no carrinho.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: p.textPrimary,
-                          ),
+            AnimatedSwitcher(
+              duration: dur,
+              switchInCurve: AtlanticMotion.easeOut,
+              transitionBuilder: (child, anim) => SizeTransition(
+                sizeFactor: anim,
+                axisAlignment: -1,
+                child: FadeTransition(opacity: anim, child: child),
+              ),
+              child: (!_tipDismissed && list.purchasedItems == 0 && list.totalItems > 0)
+                  ? Padding(
+                      key: const ValueKey('market-gentle-tip'),
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: p.primary.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: p.primary.withValues(alpha: 0.25)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.touch_app_outlined, size: 17, color: p.primary),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Toque em qualquer produto abaixo quando colocar no carrinho.',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: p.textPrimary,
+                                ),
+                              ),
+                            ),
+                            InkWell(
+                              onTap: () => setState(() => _tipDismissed = true),
+                              borderRadius: BorderRadius.circular(999),
+                              child: Padding(
+                                padding: const EdgeInsets.all(2),
+                                child: Icon(Icons.close_rounded, size: 16, color: p.textSecondary),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
+                    )
+                  : const SizedBox.shrink(key: ValueKey('market-gentle-tip-empty')),
+            ),
             Expanded(
               child: RefreshIndicator(
                 color: p.primary,

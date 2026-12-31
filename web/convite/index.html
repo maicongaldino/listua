@@ -673,6 +673,8 @@
       let knownItemIds = new Set();
       let pollHandle = null;
       let noticeTimeout = null;
+      let tipTimeout = null;
+      let tipDismissed = false;
       let inFlightMutations = 0;
       let lastLocalMutationAt = 0;
       const togglingIds = new Set();
@@ -750,7 +752,15 @@
         document.getElementById('ring-progress').style.strokeDashoffset = String(ringOffset);
 
         document.getElementById('market-celebration').classList.toggle('visible', rawItems.length > 0 && pending.length === 0);
-        document.getElementById('gentle-tip').classList.toggle('visible', rawItems.length > 0 && purchased.length === 0);
+        const tipEl = document.getElementById('gentle-tip');
+        const shouldShowTip = !tipDismissed && rawItems.length > 0 && purchased.length === 0;
+        tipEl.classList.toggle('visible', shouldShowTip);
+        if (shouldShowTip && !tipTimeout) {
+          tipTimeout = setTimeout(function () {
+            tipDismissed = true;
+            tipEl.classList.remove('visible');
+          }, 5000);
+        }
 
         renderParticipants('board-participants', currentList.participants);
 
