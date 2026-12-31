@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/preferences/preferences_repository.dart';
@@ -5,6 +7,7 @@ import '../../../data/repositories/shopping_list/shopping_list_repository.dart';
 import '../../../domain/models/shopping_models.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
+import '../../list_detail/view_models/list_detail_viewmodel.dart';
 
 class MarketViewModel extends ChangeNotifier {
   MarketViewModel({
@@ -25,8 +28,36 @@ class MarketViewModel extends ChangeNotifier {
   late final Command0<HistoryEntry> completeList;
 
   ShoppingList get activeList => _shoppingListRepository.activeList;
+  List<ShoppingList> get allLists => _shoppingListRepository.lists;
   bool get reducedMotion => _preferencesRepository.preferences.reducedMotion;
   int get pendingOfflineCount => _shoppingListRepository.pendingOfflineCount;
+
+  void selectList(String listId) => _shoppingListRepository.selectActiveList(listId);
+
+  Future<Result<ShoppingItem>> addItem(AddItemPayload payload) {
+    return _shoppingListRepository.addItem(
+      listId: activeList.id,
+      name: payload.name,
+      quantity: payload.quantity,
+      unit: payload.unit,
+      notes: payload.notes,
+      estimatedPrice: payload.estimatedPrice,
+      photoUrl: payload.photoUrl,
+      barcode: payload.barcode,
+    );
+  }
+
+  Future<Result<String>> uploadItemPhoto({
+    required Uint8List bytes,
+    required String fileName,
+    String? mimeType,
+  }) {
+    return _shoppingListRepository.uploadItemPhoto(
+      bytes: bytes,
+      fileName: fileName,
+      mimeType: mimeType,
+    );
+  }
 
   List<ShoppingItem> get pendingItems => activeList.items.where((i) => !i.isPurchased).toList();
 

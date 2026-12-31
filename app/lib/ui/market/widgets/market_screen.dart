@@ -8,12 +8,81 @@ import '../../core/ui/atlantic_entrance.dart';
 import '../../core/ui/atlantic_progress_ring.dart';
 import '../../core/ui/live_pulse_dot.dart';
 import '../../core/ui/photo_zoom_dialog.dart';
+import '../../list_detail/widgets/add_item_sheet.dart';
 import '../view_models/market_viewmodel.dart';
 
 class MarketScreen extends StatelessWidget {
   const MarketScreen({super.key, required this.viewModel});
 
   final MarketViewModel viewModel;
+
+  void _openAddItemSheet(BuildContext context) {
+    AddItemSheet.show(
+      context,
+      onUploadPhoto: viewModel.uploadItemPhoto,
+      onSubmit: (payload) async {
+        HapticFeedback.lightImpact();
+        await viewModel.addItem(payload);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('"${payload.name.trim()}" adicionado ao Modo Mercado!'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      },
+    );
+  }
+
+  void _openListSwitcher(BuildContext context) {
+    final p = context.atlantic;
+    final lists = viewModel.allLists;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Trocar lista no Modo Mercado', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              ...lists.map((l) {
+                final selected = l.id == viewModel.activeList.id;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(color: selected ? p.progress : p.borderSubtle),
+                    ),
+                    tileColor: selected ? p.progressSoft : p.surfaceElevated,
+                    leading: Icon(l.icon, color: selected ? p.progress : p.primary),
+                    title: Text(l.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text('${l.purchasedItems} de ${l.totalItems} comprados'),
+                    trailing: selected
+                        ? Icon(Icons.check_circle_rounded, color: p.progress)
+                        : null,
+                    onTap: () {
+                      viewModel.selectList(l.id);
+                      Navigator.of(sheetCtx).pop();
+                    },
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,23 +171,57 @@ class MarketScreen extends StatelessWidget {
                             const SizedBox(height: 4),
                             Semantics(
                               header: true,
-                              child: Text(list.title, style: Theme.of(context).textTheme.titleLarge),
+                              child: viewModel.allLists.length > 1
+                                  ? InkWell(
+                                      borderRadius: BorderRadius.circular(10),
+                                      onTap: () => _openListSwitcher(context),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              list.title,
+                                              style: Theme.of(context).textTheme.titleLarge,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            color: p.primary,
+                                            size: 22,
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : Text(list.title, style: Theme.of(context).textTheme.titleLarge),
                             ),
                             const SizedBox(height: 4),
                             Semantics(
                               liveRegion: true,
                               child: Text(
-                                '${viewModel.pendingItems.length} pendentes • R\$ ${list.purchasedTotal.toStringAsFixed(2)} na cesta',
+                                '${viewModel.pendingItems.length} ${viewModel.pendingItems.length == 1 ? 'pendente' : 'pendentes'} • R\$ ${list.purchasedTotal.toStringAsFixed(2)} na cesta',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 8),
+                      IconButton.filledTonal(
+                        tooltip: 'Adicionar item esquecido',
+                        style: IconButton.styleFrom(
+                          backgroundColor: p.primary.withValues(alpha: 0.16),
+                          foregroundColor: p.primary,
+                          minimumSize: const Size(42, 42),
+                        ),
+                        onPressed: () => _openAddItemSheet(context),
+                        icon: const Icon(Icons.add_rounded, size: 22),
+                      ),
+                      const SizedBox(width: 10),
                       AtlanticProgressRing(
                         progress: list.progress,
-                        size: 64,
+                        size: 60,
                         reducedMotion: viewModel.reducedMotion,
                       ),
                     ],

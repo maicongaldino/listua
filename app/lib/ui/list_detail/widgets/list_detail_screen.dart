@@ -660,46 +660,53 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
                     userPrefersReduced: widget.viewModel.reducedMotion,
                   ),
                   child: list.items.isEmpty
-                      ? Center(
+                      ? RefreshIndicator(
                           key: const ValueKey('empty-list'),
-                          child: Padding(
+                          color: p.primary,
+                          backgroundColor: p.surfaceElevated,
+                          onRefresh: widget.viewModel.refresh,
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.all(28),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 64,
-                                  height: 64,
-                                  decoration: BoxDecoration(
-                                    color: p.surfaceElevated,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(color: p.borderSubtle),
+                            children: [
+                              const SizedBox(height: 36),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 64,
+                                    height: 64,
+                                    decoration: BoxDecoration(
+                                      color: p.surfaceElevated,
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(color: p.borderSubtle),
+                                    ),
+                                    child: Icon(
+                                      Icons.shopping_basket_outlined,
+                                      size: 30,
+                                      color: p.primary,
+                                    ),
                                   ),
-                                  child: Icon(
-                                    Icons.shopping_basket_outlined,
-                                    size: 30,
-                                    color: p.primary,
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Sua lista está vazia',
+                                    style: Theme.of(context).textTheme.titleMedium,
                                   ),
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Sua lista está vazia',
-                                  style: Theme.of(context).textTheme.titleMedium,
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Adicione os primeiros produtos acima ou toque no botão abaixo para incluir quantidade e preço estimado.',
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                const SizedBox(height: 16),
-                                FilledButton.icon(
-                                  onPressed: _openAddSheet,
-                                  icon: const Icon(Icons.add_rounded, size: 18),
-                                  label: const Text('Adicionar primeiro item'),
-                                ),
-                              ],
-                            ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Adicione os primeiros produtos acima ou toque no botão abaixo para incluir quantidade e preço estimado.',
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  FilledButton.icon(
+                                    onPressed: _openAddSheet,
+                                    icon: const Icon(Icons.add_rounded, size: 18),
+                                    label: const Text('Adicionar primeiro item'),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         )
                       : filteredItems.isEmpty
