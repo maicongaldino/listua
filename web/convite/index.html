@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Convite de Lista — Listua</title>
   <meta name="description" content="Entre na lista compartilhada no Listua em Modo Mercado ao vivo, sem precisar criar conta." />
   <meta property="og:type" content="website" />
@@ -22,10 +22,62 @@
     html[data-large-text="true"] {
       font-size: 118%;
     }
-    .font-toggle-btn {
-      min-width: 38px;
-      height: 36px;
-      padding: 0 10px;
+
+    /* Quando entra na lista: modo tela cheia 100% igual ao Modo Mercado do app */
+    body.market-fullscreen .micro-header,
+    body.market-fullscreen .site-footer {
+      display: none !important;
+    }
+    body.market-fullscreen main.container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 !important;
+      min-height: 100dvh;
+    }
+    body.market-fullscreen #guest-board {
+      border-radius: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      padding: 0;
+      margin: 0;
+      min-height: 100dvh;
+      display: flex !important;
+      flex-direction: column;
+    }
+
+    .market-sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 14px;
+      background: linear-gradient(135deg, var(--elevated-solid) 0%, var(--surface) 60%, rgba(98, 214, 184, 0.14) 100%);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .market-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--progress);
+      text-transform: uppercase;
+    }
+    .market-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .market-icon-btn {
+      width: 38px;
+      height: 38px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--elevated-solid);
@@ -34,63 +86,25 @@
       font-size: 0.82rem;
       font-weight: 800;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    .font-toggle-btn.active {
+    .market-icon-btn.active {
       border-color: var(--primary);
       color: var(--primary);
       background: rgba(120, 184, 245, 0.16);
     }
-    .gentle-tip {
-      display: none;
-      margin-bottom: 12px;
-      padding: 11px 14px;
-      border-radius: 14px;
-      background: rgba(120, 184, 245, 0.11);
-      border: 1px solid rgba(120, 184, 245, 0.28);
-      color: var(--text);
-      font-size: 0.86rem;
-      font-weight: 600;
-    }
-    .gentle-tip.visible {
-      display: block;
-    }
-    .market-shell {
-      padding: 0;
-      overflow: hidden;
-    }
-    .market-top-bar {
-      height: 3.5px;
-      background: linear-gradient(90deg, var(--primary), var(--progress));
-    }
-    .market-header {
-      padding: 20px 22px 18px;
-      background: linear-gradient(135deg, var(--elevated-solid) 0%, var(--surface) 60%, rgba(98, 214, 184, 0.12) 100%);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .market-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.74rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: var(--progress);
-      text-transform: uppercase;
-    }
     .market-ring {
       position: relative;
-      width: 64px;
-      height: 64px;
+      width: 58px;
+      height: 58px;
       flex-shrink: 0;
     }
     .market-ring svg {
       transform: rotate(-90deg);
-      width: 64px;
-      height: 64px;
+      width: 58px;
+      height: 58px;
     }
     .market-ring-label {
       position: absolute;
@@ -98,35 +112,22 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.88rem;
+      font-size: 0.82rem;
       font-weight: 800;
       color: var(--text);
     }
-    .market-body {
-      padding: 16px 20px 22px;
+
+    .market-list-wrap {
+      flex: 1;
+      padding: 12px 14px calc(92px + env(safe-area-inset-bottom, 0px));
     }
-    .market-celebration {
-      display: none;
-      margin-bottom: 14px;
-      padding: 14px 16px;
-      border-radius: 18px;
-      background: rgba(98, 214, 184, 0.14);
-      border: 1px solid var(--progress);
-      color: var(--text);
-      font-weight: 700;
-      font-size: 0.92rem;
-      align-items: center;
-      gap: 10px;
-    }
-    .market-celebration.visible {
-      display: flex;
-    }
+
     .market-notice {
       display: none;
-      margin-bottom: 14px;
-      padding: 12px 14px;
+      margin-bottom: 10px;
+      padding: 11px 14px;
       border-radius: 14px;
-      background: rgba(120, 184, 245, 0.14);
+      background: rgba(120, 184, 245, 0.15);
       border: 1px solid rgba(120, 184, 245, 0.42);
       color: var(--text);
       font-size: 0.86rem;
@@ -138,32 +139,37 @@
     .market-notice.visible {
       display: flex;
     }
-    .market-filter-bar {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      padding: 4px;
-      margin-bottom: 14px;
-      border-radius: 14px;
-      background: var(--elevated-solid);
-      border: 1px solid var(--border);
-    }
-    .market-filter-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      font: inherit;
-      font-size: 0.8rem;
+    .market-celebration {
+      display: none;
+      margin-bottom: 12px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(98, 214, 184, 0.15);
+      border: 1px solid var(--progress);
+      color: var(--text);
       font-weight: 700;
-      padding: 8px 6px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: background 0.18s ease, color 0.18s ease;
+      font-size: 0.92rem;
+      align-items: center;
+      gap: 10px;
     }
-    .market-filter-btn.active {
-      background: var(--progress);
-      color: #061820;
+    .market-celebration.visible {
+      display: flex;
     }
+    .gentle-tip {
+      display: none;
+      margin-bottom: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(120, 184, 245, 0.10);
+      border: 1px solid rgba(120, 184, 245, 0.25);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .gentle-tip.visible {
+      display: block;
+    }
+
     .market-item-list {
       display: flex;
       flex-direction: column;
@@ -183,7 +189,7 @@
       text-align: left;
       cursor: pointer;
       font: inherit;
-      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
     }
     .market-item:active {
       transform: scale(0.985);
@@ -192,7 +198,7 @@
       background: rgba(98, 214, 184, 0.08);
       border-color: var(--progress);
       border-width: 1.5px;
-      opacity: 0.82;
+      opacity: 0.72;
     }
     .market-check {
       width: 34px;
@@ -212,7 +218,7 @@
       background: var(--progress);
       border-color: var(--progress);
       transform: scale(1.06);
-      box-shadow: 0 0 12px rgba(98, 214, 184, 0.38);
+      box-shadow: 0 0 12px rgba(98, 214, 184, 0.35);
     }
     .market-thumb {
       width: 42px;
@@ -227,7 +233,7 @@
       min-width: 0;
     }
     .market-item-name {
-      font-size: 1.04rem;
+      font-size: 1.06rem;
       font-weight: 700;
       line-height: 1.25;
       word-break: break-word;
@@ -242,7 +248,7 @@
       color: var(--text-secondary);
     }
     .market-item-price {
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       font-weight: 800;
       color: var(--text-secondary);
       flex-shrink: 0;
@@ -250,28 +256,70 @@
     .market-item.done .market-item-price {
       color: var(--progress);
     }
+
+    /* Botão flutuante "+ Produto" discreto e rente ao fundo */
+    .market-fab {
+      position: fixed;
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 45;
+      height: 52px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: none;
+      background: var(--primary);
+      color: #061820;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+    .market-fab:active {
+      transform: scale(0.96);
+    }
+
+    /* Modais & Bottom Sheets */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(5, 12, 20, 0.72);
       backdrop-filter: blur(6px);
       display: none;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
-      padding: 18px;
+      padding: 0;
       z-index: 90;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 18px;
+      }
     }
     .modal-backdrop.open {
       display: flex;
     }
     .modal-card {
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       background: var(--surface);
       border: 1px solid rgba(120, 184, 245, 0.28);
-      border-radius: 26px;
+      border-radius: 26px 26px 0 0;
       overflow: hidden;
-      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.48);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.52);
+    }
+    @media (min-width: 640px) {
+      .modal-card {
+        border-radius: 26px;
+      }
+    }
+    .modal-top-bar {
+      height: 3.5px;
+      background: linear-gradient(90deg, var(--primary), var(--progress));
     }
     .unit-grid {
       display: grid;
@@ -302,89 +350,22 @@
       border: 1px solid var(--border);
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
     }
-    .guest-actions-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-      align-items: center;
-    }
-    .guest-action-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
+    .menu-row {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 14px;
       border: 1px solid var(--border);
       background: var(--elevated-solid);
       color: var(--text);
       font: inherit;
-      font-size: 0.78rem;
+      font-size: 0.92rem;
       font-weight: 700;
-      cursor: pointer;
+      text-align: left;
       text-decoration: none;
-      transition: border-color 0.16s ease, background 0.16s ease;
-    }
-    .guest-action-pill:hover {
-      border-color: var(--primary);
-    }
-    .guest-more-menu {
-      display: none;
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 16px;
-      background: var(--elevated-solid);
-      border: 1px solid var(--border);
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .guest-more-menu.open {
-      display: flex;
-    }
-    .quick-add-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-      align-items: stretch;
-    }
-    .quick-add-row .input {
-      flex: 1;
-      min-width: 0;
-    }
-    .quick-add-plus {
-      width: 48px;
-      min-width: 48px;
-      padding: 0;
-      font-size: 1.3rem;
-      line-height: 1;
-    }
-    .detail-trigger-btn {
-      width: 100%;
-      min-height: 40px;
-      margin-bottom: 14px;
-      border-radius: 12px;
-      border: 1px dashed rgba(120, 184, 245, 0.35);
-      background: rgba(120, 184, 245, 0.06);
-      color: var(--primary);
-      font: inherit;
-      font-size: 0.84rem;
-      font-weight: 700;
       cursor: pointer;
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    @media (max-width: 520px) {
-      .market-header {
-        padding: 16px 16px 14px;
-      }
-      .market-body {
-        padding: 14px 14px 18px;
-      }
-      .market-item {
-        padding: 12px 14px;
-      }
+      justify-content: space-between;
     }
   </style>
 </head>
@@ -408,14 +389,13 @@
       <nav class="nav-links" aria-label="Navegação">
         <a class="hide-mobile" href="/">Início</a>
         <a class="hide-mobile" href="/privacidade/">Privacidade</a>
-        <button id="font-toggle" class="font-toggle-btn" type="button" title="Aumentar tamanho das letras" aria-label="Alternar letras maiores">A+</button>
         <button id="theme-toggle" class="theme-btn" type="button" aria-label="Alternar tema"></button>
       </nav>
     </div>
   </header>
 
   <main id="conteudo" class="container container-narrow">
-    <!-- Estado de carregamento inicial -->
+    <!-- Carregando -->
     <section id="invite-loading" class="card-hero" aria-live="polite">
       <span class="pill-live">
         <span class="live-dot" aria-hidden="true"></span>
@@ -425,7 +405,7 @@
       <p class="lead" style="margin:0;">Verificando código <strong id="loading-code" class="tabular" style="color:var(--primary);">...</strong> no servidor Listua.</p>
     </section>
 
-    <!-- Estado de convite não encontrado -->
+    <!-- Convite não encontrado -->
     <section id="invite-error" class="card-hero" style="display:none;" aria-live="assertive">
       <h1 class="wordmark" style="font-size:clamp(1.5rem,3.2vw,2rem); margin-top:0;">Convite não encontrado</h1>
       <p id="error-message" class="lead" style="margin-bottom:18px;">
@@ -437,7 +417,7 @@
       </div>
     </section>
 
-    <!-- Portão de entrada por apelido (LGPD — sem cadastro obrigatório) -->
+    <!-- Portão de entrada simples (só apelido -> entra direto no Modo Mercado tela cheia) -->
     <section id="invite-gate" class="card-hero" style="display:none;" aria-labelledby="invite-title">
       <span class="pill-live">
         <span class="live-dot" aria-hidden="true"></span>
@@ -463,127 +443,138 @@
       </form>
 
       <p style="margin-top:18px; font-size:0.8rem; color:var(--text-secondary);">
-        Ao entrar como convidado, usamos apenas o apelido escolhido para identificar quem marcou ou adicionou cada item. Leia nossa
-        <a href="/privacidade/" style="color:var(--primary); font-weight:700;">Política de Privacidade</a> e os
-        <a href="/termos/" style="color:var(--primary); font-weight:700;">Termos de Serviço</a>.
+        Usamos apenas seu apelido para mostrar quem marcou cada item.
+        <a href="/privacidade/" style="color:var(--primary); font-weight:700;">Privacidade</a> e
+        <a href="/termos/" style="color:var(--primary); font-weight:700;">Termos</a>.
       </p>
     </section>
 
-    <!-- Quadro colaborativo real em Modo Mercado Atlântico -->
-    <section id="guest-board" class="card-hero market-shell" style="display:none;" aria-live="polite">
-      <div class="market-top-bar" aria-hidden="true"></div>
-
-      <div class="market-header">
+    <!-- MODO MERCADO EM TELA CHEIA (idêntico ao app — foco 100% na lista!) -->
+    <section id="guest-board" style="display:none;" aria-live="polite">
+      <div class="market-sticky-header">
         <div style="min-width:0; flex:1;">
-          <div class="market-badge">
+          <div class="market-badge-row">
             <span class="live-dot" aria-hidden="true"></span>
-            <span>MODO MERCADO • AO VIVO</span>
+            <span>MODO MERCADO</span>
           </div>
-          <h2 id="board-title" class="wordmark" style="margin:5px 0 0; font-size:1.5rem; line-height:1.2;">Lista</h2>
-          <p id="board-summary" class="tabular" style="margin:4px 0 0; font-size:0.86rem; color:var(--text-secondary);"></p>
-          <p id="board-actor" style="margin:3px 0 0; font-size:0.78rem; color:var(--text-secondary);"></p>
+          <h2 id="board-title" class="wordmark" style="margin:3px 0 0; font-size:1.35rem; line-height:1.18; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Lista</h2>
+          <p id="board-summary" class="tabular" style="margin:3px 0 0; font-size:0.82rem; color:var(--text-secondary);"></p>
         </div>
 
-        <div class="market-ring" aria-label="Progresso da compra">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(120,184,245,0.18)" stroke-width="5.5"></circle>
-            <circle id="ring-progress" cx="32" cy="32" r="26" fill="none" stroke="var(--progress)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition:stroke-dashoffset 0.35s ease;"></circle>
-          </svg>
-          <span id="board-pct" class="market-ring-label tabular">0%</span>
+        <div class="market-header-right">
+          <button id="font-toggle" class="market-icon-btn" type="button" title="Letras maiores" aria-label="Alternar letras maiores">A+</button>
+          <button id="open-menu-btn" class="market-icon-btn" type="button" title="Opções da lista" aria-label="Opções da lista">⋮</button>
+          <div class="market-ring" aria-label="Progresso da compra">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(120,184,245,0.18)" stroke-width="5.5"></circle>
+              <circle id="ring-progress" cx="32" cy="32" r="26" fill="none" stroke="var(--progress)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition:stroke-dashoffset 0.35s ease;"></circle>
+            </svg>
+            <span id="board-pct" class="market-ring-label tabular">0%</span>
+          </div>
         </div>
       </div>
 
-      <div class="market-body">
+      <div class="market-list-wrap">
         <div id="live-notice" class="market-notice" role="status">
           <span id="live-notice-text"></span>
           <button id="live-notice-close" type="button" aria-label="Fechar aviso" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:1rem;padding:0 4px;">✕</button>
         </div>
 
         <div id="market-celebration" class="market-celebration" role="status">
-          <span aria-hidden="true" style="font-size:1.2rem;">🎉</span>
+          <span aria-hidden="true" style="font-size:1.25rem;">🎉</span>
           <span>Compra 100% concluída! Todos os itens estão na cesta.</span>
-        </div>
-
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-          <div id="board-participants" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <button id="share-invite-btn" type="button" class="guest-action-pill" style="color:var(--progress); border-color:rgba(98,214,184,0.35);">Compartilhar</button>
-            <button id="toggle-more-btn" type="button" class="guest-action-pill" aria-expanded="false">Opções ▾</button>
-          </div>
-        </div>
-
-        <div id="guest-more-menu" class="guest-more-menu" style="margin-top:0; margin-bottom:12px;">
-          <button id="change-name-btn" type="button" class="guest-action-pill">Trocar apelido</button>
-          <a id="migrate-account-btn" class="guest-action-pill" style="color:var(--primary);" href="https://app.listua.app">Entrar com conta</a>
-          <button id="leave-guest-btn" type="button" class="guest-action-pill" style="color:#f87171; border-color:rgba(248,113,113,0.35);">Sair da lista</button>
-        </div>
-
-        <form id="quick-add-form" class="quick-add-row">
-          <label for="quick-add-input" class="skip-link">Adicionar produto</label>
-          <input id="quick-add-input" class="input" type="text" placeholder="Adicionar item rápido..." />
-          <button id="quick-add-btn" type="submit" class="btn btn-primary quick-add-plus" aria-label="Adicionar produto">+</button>
-        </form>
-        <button id="open-detail-modal-btn" type="button" class="detail-trigger-btn">
-          <span>＋ Adicionar com quantidade, unidade e preço</span>
-        </button>
-
-        <div class="market-filter-bar" role="tablist" aria-label="Filtrar itens">
-          <button type="button" class="market-filter-btn active" data-filter="all" id="filter-all">Todos (0)</button>
-          <button type="button" class="market-filter-btn" data-filter="pending" id="filter-pending">Pendentes (0)</button>
-          <button type="button" class="market-filter-btn" data-filter="done" id="filter-done">Na cesta (0)</button>
         </div>
 
         <div id="gentle-tip" class="gentle-tip">👆 Toque em qualquer produto abaixo quando colocar no carrinho.</div>
 
         <div id="board-items" class="market-item-list"></div>
       </div>
+
+      <button id="open-detail-modal-btn" type="button" class="market-fab" aria-label="Adicionar produto">
+        <span style="font-size:1.25rem; line-height:1;">＋</span>
+        <span>Produto</span>
+      </button>
     </section>
   </main>
 
-  <!-- Modal + Detalhes para convidado -->
+  <!-- Menu de Opções & Participantes (só abre quando o convidado toca em ⋮) -->
+  <div id="menu-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Opções da lista">
+    <div class="modal-card">
+      <div class="modal-top-bar" aria-hidden="true"></div>
+      <div style="padding:18px 20px calc(22px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h3 class="wordmark" style="margin:0; font-size:1.15rem;">Opções da lista</h3>
+            <p id="menu-actor" style="margin:2px 0 0; font-size:0.8rem; color:var(--text-secondary);"></p>
+          </div>
+          <button id="close-menu-btn" type="button" aria-label="Fechar" style="background:none;border:none;color:var(--text-secondary);font-size:1.25rem;cursor:pointer;">✕</button>
+        </div>
+
+        <div style="font-size:0.76rem; font-weight:800; color:var(--text-secondary); letter-spacing:0.05em; text-transform:uppercase; margin-top:4px;">Participantes</div>
+        <div id="board-participants" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:4px;"></div>
+
+        <button id="share-invite-btn" type="button" class="menu-row" style="color:var(--progress); border-color:rgba(98,214,184,0.35);">
+          <span>Compartilhar link da lista</span>
+          <span>↗</span>
+        </button>
+        <button id="change-name-btn" type="button" class="menu-row">
+          <span>Trocar meu apelido</span>
+          <span>✎</span>
+        </button>
+        <a id="migrate-account-btn" class="menu-row" style="color:var(--primary);" href="https://app.listua.app">
+          <span>Entrar com minha conta Listua</span>
+          <span>→</span>
+        </a>
+        <button id="leave-guest-btn" type="button" class="menu-row" style="color:#f87171; border-color:rgba(248,113,113,0.35);">
+          <span>Sair da lista</span>
+          <span>⎋</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Adicionar Produto (abre ao tocar no botão flutuante + Produto) -->
   <div id="detail-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
     <div class="modal-card">
-      <div class="market-top-bar" aria-hidden="true"></div>
-      <form id="detail-add-form" style="padding:20px 22px 22px; display:flex; flex-direction:column; gap:12px;">
+      <div class="modal-top-bar" aria-hidden="true"></div>
+      <form id="detail-add-form" style="padding:18px 20px calc(22px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h3 id="detail-modal-title" class="wordmark" style="margin:0; font-size:1.25rem;">Adicionar produto</h3>
+          <h3 id="detail-modal-title" class="wordmark" style="margin:0; font-size:1.2rem;">Adicionar produto</h3>
           <button id="close-detail-modal-btn" type="button" aria-label="Fechar" style="background:none;border:none;color:var(--text-secondary);font-size:1.25rem;cursor:pointer;">✕</button>
         </div>
         <div>
           <label for="detail-name" style="font-size:0.8rem; font-weight:700; color:var(--text-secondary);">Nome do produto</label>
-          <input id="detail-name" class="input" type="text" required maxlength="100" placeholder="Ex.: Azeite extravirgem" style="margin-top:4px;" />
+          <input id="detail-name" class="input" type="text" required maxlength="100" placeholder="Ex.: Leite integral, Café" style="margin-top:4px; min-height:48px; font-size:1rem;" />
         </div>
         <div style="padding:12px; border-radius:14px; background:rgba(13,27,42,0.45); border:1px solid var(--border);">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <span style="font-size:0.8rem; font-weight:700; color:var(--text-secondary);">Quantidade</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              <button id="qty-minus" type="button" class="unit-pill" style="width:36px;">−</button>
+              <button id="qty-minus" type="button" class="unit-pill" style="width:38px;">−</button>
               <input id="detail-qty" class="input tabular" type="number" step="0.5" min="0.5" value="1" style="width:68px; text-align:center; padding:6px;" />
-              <button id="qty-plus" type="button" class="unit-pill" style="width:36px;">+</button>
+              <button id="qty-plus" type="button" class="unit-pill" style="width:38px;">+</button>
             </div>
           </div>
           <div id="detail-units" class="unit-grid"></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <div>
-            <label for="detail-price" style="font-size:0.8rem; font-weight:700; color:var(--text-secondary);">Preço estimado (R$)</label>
+            <label for="detail-price" style="font-size:0.8rem; font-weight:700; color:var(--text-secondary);">Preço (opcional)</label>
             <input id="detail-price" class="input tabular" type="text" inputmode="decimal" placeholder="0,00" style="margin-top:4px;" />
           </div>
           <div>
             <label for="detail-notes" style="font-size:0.8rem; font-weight:700; color:var(--text-secondary);">Observação</label>
-            <input id="detail-notes" class="input" type="text" maxlength="120" placeholder="Ex.: Marca preferida" style="margin-top:4px;" />
+            <input id="detail-notes" class="input" type="text" maxlength="120" placeholder="Ex.: Marca" style="margin-top:4px;" />
           </div>
         </div>
-        <div class="btn-row" style="margin-top:6px;">
-          <button id="detail-submit-btn" type="submit" class="btn btn-primary" style="flex:1;">Adicionar à lista</button>
-        </div>
+        <button id="detail-submit-btn" type="submit" class="btn btn-primary" style="width:100%; min-height:50px; margin-top:4px;">Adicionar à lista</button>
       </form>
     </div>
   </div>
 
   <!-- Lightbox de foto do produto -->
-  <div id="photo-lightbox" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Foto ampliada do produto">
-    <div style="position:relative; display:flex; flex-direction:column; align-items:center; gap:10px;">
+  <div id="photo-lightbox" class="modal-backdrop" style="align-items:center; padding:18px;" role="dialog" aria-modal="true" aria-label="Foto ampliada do produto">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
       <img id="lightbox-img" class="lightbox-img" src="" alt="Foto do produto" />
       <div style="display:flex; align-items:center; gap:12px;">
         <span id="lightbox-caption" style="color:var(--text); font-weight:700; font-size:0.95rem;"></span>
@@ -620,6 +611,7 @@
       document.getElementById('loading-code').textContent = safeCode || '(sem código)';
       document.getElementById('error-app-btn').setAttribute('href', appBaseUrl);
 
+      // Letras maiores (A+ / A−)
       const fontToggleBtn = document.getElementById('font-toggle');
       const largeTextKey = 'listua_guest_large_text';
       function applyLargeText(enabled) {
@@ -633,9 +625,7 @@
           fontToggleBtn.textContent = enabled ? 'A−' : 'A+';
         }
       }
-      try {
-        applyLargeText(localStorage.getItem(largeTextKey) === '1');
-      } catch (_) {}
+      try { applyLargeText(localStorage.getItem(largeTextKey) === '1'); } catch (_) {}
       if (fontToggleBtn) {
         fontToggleBtn.addEventListener('click', function () {
           const next = document.documentElement.getAttribute('data-large-text') !== 'true';
@@ -661,29 +651,19 @@
           return 'g-session';
         }
       }
-
       function readSavedGuestName() {
-        try {
-          return (localStorage.getItem(guestNameStorageKey) || '').trim();
-        } catch (_) {
-          return '';
-        }
+        try { return (localStorage.getItem(guestNameStorageKey) || '').trim(); } catch (_) { return ''; }
       }
-
       function saveGuestName(name) {
         try {
-          if (name) {
-            localStorage.setItem(guestNameStorageKey, name);
-          } else {
-            localStorage.removeItem(guestNameStorageKey);
-          }
+          if (name) localStorage.setItem(guestNameStorageKey, name);
+          else localStorage.removeItem(guestNameStorageKey);
         } catch (_) {}
       }
 
       const guestId = getOrCreateGuestId();
       let currentList = null;
       let guestName = '';
-      let activeFilter = 'all';
       let knownItemIds = new Set();
       let pollHandle = null;
       let noticeTimeout = null;
@@ -699,13 +679,11 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;');
       }
-
       function formatQty(it) {
         const q = Number(it.quantity || 1);
         const formatted = Math.round(q) === q ? String(q) : q.toFixed(1).replace('.', ',');
         return formatted + ' ' + (it.unit || 'un');
       }
-
       function formatCurrency(val) {
         return 'R$ ' + Number(val || 0).toFixed(2).replace('.', ',');
       }
@@ -715,11 +693,8 @@
         document.getElementById('live-notice-text').textContent = text;
         el.classList.add('visible');
         if (noticeTimeout) clearTimeout(noticeTimeout);
-        noticeTimeout = setTimeout(function () {
-          el.classList.remove('visible');
-        }, 4500);
+        noticeTimeout = setTimeout(function () { el.classList.remove('visible'); }, 3500);
       }
-
       document.getElementById('live-notice-close').addEventListener('click', function () {
         document.getElementById('live-notice').classList.remove('visible');
       });
@@ -728,10 +703,6 @@
         const el = document.getElementById(containerId);
         if (!el) return;
         const list = Array.isArray(participants) ? participants : [];
-        if (!list.length) {
-          el.innerHTML = '';
-          return;
-        }
         el.innerHTML = list.map(function (p) {
           const isOwner = p.role === 'owner';
           const badge = isOwner ? ' • Dono' : '';
@@ -743,6 +714,7 @@
       }
 
       function showError(msg) {
+        document.body.classList.remove('market-fullscreen');
         document.getElementById('invite-loading').style.display = 'none';
         document.getElementById('invite-gate').style.display = 'none';
         document.getElementById('guest-board').style.display = 'none';
@@ -770,42 +742,22 @@
         document.getElementById('board-pct').textContent = pct + '%';
         document.getElementById('ring-progress').style.strokeDashoffset = String(ringOffset);
 
-        const cel = document.getElementById('market-celebration');
-        if (rawItems.length > 0 && pending.length === 0) {
-          cel.classList.add('visible');
-        } else {
-          cel.classList.remove('visible');
-        }
-
-        const tip = document.getElementById('gentle-tip');
-        if (tip) {
-          tip.classList.toggle('visible', rawItems.length > 0 && purchased.length === 0);
-        }
-
-        document.getElementById('filter-all').textContent = 'Todos (' + rawItems.length + ')';
-        document.getElementById('filter-pending').textContent = 'Pendentes (' + pending.length + ')';
-        document.getElementById('filter-done').textContent = 'Na cesta (' + purchased.length + ')';
+        document.getElementById('market-celebration').classList.toggle('visible', rawItems.length > 0 && pending.length === 0);
+        document.getElementById('gentle-tip').classList.toggle('visible', rawItems.length > 0 && purchased.length === 0);
 
         renderParticipants('board-participants', currentList.participants);
 
-        const visibleItems = activeFilter === 'pending'
-          ? pending
-          : activeFilter === 'done'
-            ? purchased
-            : ordered;
-
         const container = document.getElementById('board-items');
-        if (!visibleItems.length) {
-          const emptyMsg = rawItems.length === 0
-            ? 'Nenhum item na lista ainda. Adicione o primeiro produto acima!'
-            : activeFilter === 'pending'
-              ? 'Nenhum item pendente — tudo na cesta!'
-              : 'Nenhum item marcado na cesta ainda.';
-          container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.9rem;text-align:center;padding:22px 0;">' + emptyMsg + '</p>';
+        if (!ordered.length) {
+          container.innerHTML = '<div style="text-align:center; padding:42px 16px; color:var(--text-secondary);">'
+            + '<div style="font-size:2rem; margin-bottom:8px;">🛒</div>'
+            + '<div style="font-weight:700; color:var(--text); margin-bottom:4px;">Lista ainda vazia</div>'
+            + '<div style="font-size:0.88rem;">Toque no botão <strong>＋ Produto</strong> abaixo para adicionar o primeiro item.</div>'
+            + '</div>';
           return;
         }
 
-        container.innerHTML = visibleItems.map(function (it) {
+        container.innerHTML = ordered.map(function (it) {
           const qtyText = formatQty(it);
           const metaParts = [qtyText];
           if (it.isPurchased) {
@@ -870,14 +822,11 @@
                 body: JSON.stringify({ actorName: guestName })
               });
               if (!resp.ok) throw new Error('HTTP ' + resp.status);
-              if (item.isPurchased) {
-                showNotice(item.name + ' na cesta!');
-              }
             } catch (_) {
               item.isPurchased = prevDone;
               item.purchasedBy = prevBy;
               renderBoard();
-              showNotice('Não foi possível atualizar o item agora. Tente novamente.');
+              showNotice('Não foi possível atualizar o item agora.');
             } finally {
               togglingIds.delete(id);
               inFlightMutations = Math.max(0, inFlightMutations - 1);
@@ -887,16 +836,6 @@
         });
       }
 
-      document.querySelectorAll('.market-filter-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          activeFilter = btn.getAttribute('data-filter') || 'all';
-          document.querySelectorAll('.market-filter-btn').forEach(function (b) {
-            b.classList.toggle('active', b === btn);
-          });
-          renderBoard();
-        });
-      });
-
       async function pollList(force) {
         if (!safeCode || !currentList) return;
         if (!force && document.hidden) return;
@@ -905,13 +844,10 @@
 
         try {
           const resp = await fetch(apiBaseUrl + '/api/v1/lists/invite/' + encodeURIComponent(safeCode));
-          if (!resp.ok) return;
-          if (inFlightMutations > 0) return;
-
+          if (!resp.ok || inFlightMutations > 0) return;
           const fresh = await resp.json();
           const freshItems = Array.isArray(fresh.items) ? fresh.items : [];
-          const hasMultipleParticipants = (fresh.participants || []).length > 1;
-          if (hasMultipleParticipants) {
+          if ((fresh.participants || []).length > 1) {
             freshItems.forEach(function (it) {
               if (!knownItemIds.has(it.id)) {
                 const author = it.addedBy || fresh.ownerName || 'Dono';
@@ -928,18 +864,17 @@
       }
 
       document.addEventListener('visibilitychange', function () {
-        if (!document.hidden && currentList && guestName) {
-          pollList(true);
-        }
+        if (!document.hidden && currentList && guestName) pollList(true);
       });
 
       function enterBoard(name) {
         guestName = name;
         saveGuestName(name);
+        document.body.classList.add('market-fullscreen');
         document.getElementById('invite-loading').style.display = 'none';
         document.getElementById('invite-gate').style.display = 'none';
-        document.getElementById('guest-board').style.display = 'block';
-        document.getElementById('board-actor').textContent = 'Você entrou como ' + guestName + ' • Código ' + (currentList.shareCode || safeCode);
+        document.getElementById('guest-board').style.display = 'flex';
+        document.getElementById('menu-actor').textContent = 'Você entrou como ' + guestName + ' • Código ' + (currentList.shareCode || safeCode);
         document.getElementById('migrate-account-btn').setAttribute('href', appBaseUrl + '/convite/' + encodeURIComponent(currentList.shareCode || safeCode));
         renderBoard();
 
@@ -948,15 +883,21 @@
         }
       }
 
-      document.getElementById('toggle-more-btn').addEventListener('click', function () {
-        const menu = document.getElementById('guest-more-menu');
-        const btn = document.getElementById('toggle-more-btn');
-        const isOpen = menu.classList.toggle('open');
-        btn.setAttribute('aria-expanded', String(isOpen));
-        btn.textContent = isOpen ? 'Opções ▴' : 'Opções ▾';
+      function closeMenu() { document.getElementById('menu-modal').classList.remove('open'); }
+      function closeDetailModal() { document.getElementById('detail-modal').classList.remove('open'); }
+      function closeLightbox() { document.getElementById('photo-lightbox').classList.remove('open'); }
+
+      document.getElementById('open-menu-btn').addEventListener('click', function () {
+        document.getElementById('menu-modal').classList.add('open');
+      });
+      document.getElementById('close-menu-btn').addEventListener('click', closeMenu);
+      document.getElementById('menu-modal').addEventListener('click', function (ev) {
+        if (ev.target === ev.currentTarget) closeMenu();
       });
 
       document.getElementById('change-name-btn').addEventListener('click', function () {
+        closeMenu();
+        document.body.classList.remove('market-fullscreen');
         document.getElementById('guest-name').value = guestName;
         document.getElementById('guest-board').style.display = 'none';
         document.getElementById('invite-gate').style.display = 'block';
@@ -964,27 +905,41 @@
       });
 
       document.getElementById('leave-guest-btn').addEventListener('click', function () {
+        closeMenu();
         saveGuestName('');
         guestName = '';
-        if (pollHandle) {
-          clearInterval(pollHandle);
-          pollHandle = null;
-        }
+        if (pollHandle) { clearInterval(pollHandle); pollHandle = null; }
+        document.body.classList.remove('market-fullscreen');
         document.getElementById('guest-name').value = '';
         document.getElementById('guest-board').style.display = 'none';
         document.getElementById('invite-gate').style.display = 'block';
       });
 
-      // Lightbox fechar
-      function closeLightbox() {
-        document.getElementById('photo-lightbox').classList.remove('open');
-      }
+      document.getElementById('share-invite-btn').addEventListener('click', async function () {
+        closeMenu();
+        const shareUrl = window.location.href;
+        try {
+          if (navigator.share) {
+            await navigator.share({
+              title: (currentList && currentList.title ? currentList.title + ' — ' : '') + 'Listua',
+              text: 'Entre na nossa lista de compras ao vivo no Listua:',
+              url: shareUrl
+            });
+            return;
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareUrl);
+            showNotice('Link do convite copiado!');
+          }
+        } catch (_) {}
+      });
+
       document.getElementById('close-lightbox-btn').addEventListener('click', closeLightbox);
       document.getElementById('photo-lightbox').addEventListener('click', function (ev) {
         if (ev.target === ev.currentTarget) closeLightbox();
       });
 
-      // Modal + Detalhes
+      // Modal + Produto
       const unitOptions = ['un', 'kg', 'g', 'L', 'ml', 'pct', 'cx', 'dz'];
       let selectedDetailUnit = 'un';
       const detailUnitsEl = document.getElementById('detail-units');
@@ -1001,11 +956,8 @@
       }
       renderDetailUnits();
 
-      function closeDetailModal() {
-        document.getElementById('detail-modal').classList.remove('open');
-      }
       document.getElementById('open-detail-modal-btn').addEventListener('click', function () {
-        document.getElementById('detail-name').value = document.getElementById('quick-add-input').value.trim();
+        document.getElementById('detail-name').value = '';
         document.getElementById('detail-qty').value = '1';
         document.getElementById('detail-price').value = '';
         document.getElementById('detail-notes').value = '';
@@ -1019,20 +971,15 @@
         if (ev.target === ev.currentTarget) closeDetailModal();
       });
       document.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Escape') {
-          closeDetailModal();
-          closeLightbox();
-        }
+        if (ev.key === 'Escape') { closeMenu(); closeDetailModal(); closeLightbox(); }
       });
       document.getElementById('qty-minus').addEventListener('click', function () {
         const el = document.getElementById('detail-qty');
-        const cur = Math.max(0.5, (parseFloat(el.value) || 1) - 1);
-        el.value = String(cur);
+        el.value = String(Math.max(0.5, (parseFloat(el.value) || 1) - 1));
       });
       document.getElementById('qty-plus').addEventListener('click', function () {
         const el = document.getElementById('detail-qty');
-        const cur = Math.min(999, (parseFloat(el.value) || 1) + 1);
-        el.value = String(cur);
+        el.value = String(Math.min(999, (parseFloat(el.value) || 1) + 1));
       });
 
       document.getElementById('detail-add-form').addEventListener('submit', async function (ev) {
@@ -1077,10 +1024,9 @@
           };
           knownItemIds.add(newItem.id);
           currentList.items = [newItem].concat(currentList.items || []);
-          document.getElementById('quick-add-input').value = '';
           closeDetailModal();
           renderBoard();
-          showNotice('"' + newItem.name + '" adicionado à lista!');
+          showNotice('"' + newItem.name + '" adicionado!');
         } catch (_) {
           showNotice('Não foi possível adicionar o produto agora.');
         } finally {
@@ -1089,24 +1035,6 @@
           inFlightMutations = Math.max(0, inFlightMutations - 1);
           lastLocalMutationAt = Date.now();
         }
-      });
-
-      document.getElementById('share-invite-btn').addEventListener('click', async function () {
-        const shareUrl = window.location.href;
-        try {
-          if (navigator.share) {
-            await navigator.share({
-              title: (currentList && currentList.title ? currentList.title + ' — ' : '') + 'Listua',
-              text: 'Entre na nossa lista de compras ao vivo no Listua:',
-              url: shareUrl
-            });
-            return;
-          }
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(shareUrl);
-            showNotice('Link do convite copiado!');
-          }
-        } catch (_) {}
       });
 
       async function loadInvite() {
@@ -1166,52 +1094,10 @@
           }
         } catch (_) {} finally {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Entrar no Modo Mercado';
+          submitBtn.textContent = 'Entrar na lista agora →';
         }
 
         enterBoard(val);
-      });
-
-      document.getElementById('quick-add-form').addEventListener('submit', async function (ev) {
-        ev.preventDefault();
-        const inp = document.getElementById('quick-add-input');
-        const btn = document.getElementById('quick-add-btn');
-        const name = (inp.value || '').trim();
-        if (!name || !currentList) return;
-
-        btn.disabled = true;
-        inFlightMutations += 1;
-        lastLocalMutationAt = Date.now();
-        try {
-          const resp = await fetch(apiBaseUrl + '/api/v1/lists/' + encodeURIComponent(currentList.id) + '/items', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Share-Code': currentList.shareCode || safeCode
-            },
-            body: JSON.stringify({ name: name, quantity: 1, unit: 'un', addedBy: guestName })
-          });
-          if (!resp.ok) throw new Error('HTTP ' + resp.status);
-          const created = await resp.json();
-          const newItem = {
-            id: created.itemId || String(Date.now()),
-            name: created.name || name,
-            quantity: created.quantity || 1,
-            unit: created.unit || 'un',
-            isPurchased: false,
-            addedBy: guestName
-          };
-          knownItemIds.add(newItem.id);
-          currentList.items = [newItem].concat(currentList.items || []);
-          inp.value = '';
-          renderBoard();
-        } catch (_) {
-          showNotice('Não foi possível adicionar o produto agora.');
-        } finally {
-          btn.disabled = false;
-          inFlightMutations = Math.max(0, inFlightMutations - 1);
-          lastLocalMutationAt = Date.now();
-        }
       });
 
       loadInvite();

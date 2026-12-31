@@ -156,18 +156,20 @@ class AtlanticAppleNavBar extends StatelessWidget {
         ? const Color(0xFF0F2235).withValues(alpha: 0.72)
         : const Color(0xFFE5ECF2).withValues(alpha: 0.78);
 
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomGap = bottomInset > 0 ? (bottomInset * 0.35).clamp(4.0, 12.0) : 6.0;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomGap),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(22),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
           child: Container(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
             decoration: BoxDecoration(
               color: glassBg,
-              borderRadius: BorderRadius.circular(26),
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(
                 color: isDark
                     ? p.primarySoft.withValues(alpha: 0.24)
@@ -176,9 +178,9 @@ class AtlanticAppleNavBar extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.10),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
+                  color: Colors.black.withValues(alpha: isDark ? 0.32 : 0.10),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),

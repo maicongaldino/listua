@@ -135,7 +135,7 @@ GoRouter buildListuaRouter({
                         maxWidth: isWide ? 880 : double.infinity,
                       ),
                       child: Padding(
-                        padding: EdgeInsets.only(bottom: isWide ? 16 : 76),
+                        padding: EdgeInsets.only(bottom: isWide ? 16 : 68),
                         child: navigationShell,
                       ),
                     ),
