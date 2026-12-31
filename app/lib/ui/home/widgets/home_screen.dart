@@ -21,26 +21,18 @@ class HomeScreen extends StatelessWidget {
   final ValueChanged<ShoppingList> onContinueMarket;
 
   void _openCreateListSheet(BuildContext context) {
-    final p = context.atlantic;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => CreateListSheet(
-        onSubmit: (payload) async {
-          await viewModel.createList.execute(payload);
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Lista "${payload.title}" criada!'),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        },
-      ),
+    CreateListSheet.show(
+      context,
+      onSubmit: (payload) async {
+        await viewModel.createList.execute(payload);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Lista "${payload.title}" criada!'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      },
     );
   }
 

@@ -142,7 +142,10 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
         final pendingCount = list.items.where((i) => !i.isPurchased).length;
         final purchasedCount = list.items.where((i) => i.isPurchased).length;
         final filteredItems = switch (_filter) {
-          _ItemFilter.all => list.items,
+          _ItemFilter.all => [
+            ...list.items.where((i) => !i.isPurchased),
+            ...list.items.where((i) => i.isPurchased),
+          ],
           _ItemFilter.pending => list.items.where((i) => !i.isPurchased).toList(),
           _ItemFilter.purchased => list.items.where((i) => i.isPurchased).toList(),
         };
@@ -153,16 +156,7 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
             actions: [
               IconButton(
                 tooltip: 'Compartilhar lista',
-                onPressed: () {
-                  showModalBottomSheet<void>(
-                    context: context,
-                    backgroundColor: p.surface,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                    ),
-                    builder: (_) => ShareListSheet(list: list),
-                  );
-                },
+                onPressed: () => ShareListSheet.show(context, list: list),
                 icon: const Icon(Icons.share_outlined),
               ),
               IconButton(
@@ -331,27 +325,38 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
               ),
               if (list.items.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: p.borderSubtle),
+                    ),
                     child: Row(
                       children: [
-                        ChoiceChip(
-                          label: Text('Todos (${list.totalItems})'),
+                        _FilterSegmentButton(
+                          label: 'Todos',
+                          count: list.totalItems,
                           selected: _filter == _ItemFilter.all,
-                          onSelected: (_) => setState(() => _filter = _ItemFilter.all),
+                          accent: p.primary,
+                          onTap: () => setState(() => _filter = _ItemFilter.all),
                         ),
-                        const SizedBox(width: 8),
-                        ChoiceChip(
-                          label: Text('Pendentes ($pendingCount)'),
+                        const SizedBox(width: 4),
+                        _FilterSegmentButton(
+                          label: 'Pendentes',
+                          count: pendingCount,
                           selected: _filter == _ItemFilter.pending,
-                          onSelected: (_) => setState(() => _filter = _ItemFilter.pending),
+                          accent: p.primary,
+                          onTap: () => setState(() => _filter = _ItemFilter.pending),
                         ),
-                        const SizedBox(width: 8),
-                        ChoiceChip(
-                          label: Text('Comprados ($purchasedCount)'),
+                        const SizedBox(width: 4),
+                        _FilterSegmentButton(
+                          label: 'Comprados',
+                          count: purchasedCount,
                           selected: _filter == _ItemFilter.purchased,
-                          onSelected: (_) => setState(() => _filter = _ItemFilter.purchased),
+                          accent: p.progress,
+                          onTap: () => setState(() => _filter = _ItemFilter.purchased),
                         ),
                       ],
                     ),
@@ -573,6 +578,52 @@ class _PlanningItemRow extends StatelessWidget {
                       : Icon(Icons.delete_outline_rounded, size: 20, color: p.textMuted),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterSegmentButton extends StatelessWidget {
+  const _FilterSegmentButton({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.atlantic;
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? accent : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            '$label ($count)',
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: selected ? p.onPrimary : p.textSecondary,
             ),
           ),
         ),

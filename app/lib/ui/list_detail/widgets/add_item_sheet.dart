@@ -83,7 +83,7 @@ class AddItemSheet extends StatefulWidget {
 }
 
 class _AddItemSheetState extends State<AddItemSheet> {
-  static const _quickUnits = ['un', 'kg', 'g', 'L', 'ml', 'pct', 'cx'];
+  static const _quickUnits = ['un', 'kg', 'g', 'L', 'ml', 'pct', 'cx', 'dz'];
 
   late final TextEditingController _nameCtrl;
   late final TextEditingController _qtyCtrl;
@@ -325,31 +325,27 @@ class _AddItemSheetState extends State<AddItemSheet> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: units.map((unit) {
-                          final selected = unit == _selectedUnit;
-                          return ChoiceChip(
-                            label: Text(unit),
-                            selected: selected,
-                            showCheckmark: false,
-                            visualDensity: VisualDensity.compact,
-                            selectedColor: p.primary.withValues(alpha: isDark ? 0.24 : 0.20),
-                            backgroundColor: p.surfaceElevated,
-                            side: BorderSide(
-                              color: selected ? p.primary : p.borderSubtle,
-                              width: selected ? 1.4 : 1,
-                            ),
-                            labelStyle: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                              color: selected ? p.primary : p.textSecondary,
-                            ),
-                            onSelected: (_) => setState(() => _selectedUnit = unit),
-                          );
-                        }).toList(),
-                      ),
+                      for (var row = 0; row < units.length; row += 4) ...[
+                        if (row > 0) const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            for (var col = 0; col < 4; col++) ...[
+                              if (col > 0) const SizedBox(width: 6),
+                              if (row + col < units.length)
+                                Expanded(
+                                  child: _UnitPill(
+                                    label: units[row + col],
+                                    selected: units[row + col] == _selectedUnit,
+                                    onTap: () =>
+                                        setState(() => _selectedUnit = units[row + col]),
+                                  ),
+                                )
+                              else
+                                const Expanded(child: SizedBox.shrink()),
+                            ],
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -498,6 +494,47 @@ class _AddItemSheetState extends State<AddItemSheet> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _UnitPill extends StatelessWidget {
+  const _UnitPill({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.atlantic;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? p.primary.withValues(alpha: isDark ? 0.24 : 0.18) : p.surfaceElevated,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? p.primary : p.borderSubtle,
+            width: selected ? 1.4 : 1,
+          ),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            color: selected ? p.primary : p.textSecondary,
+          ),
+        ),
+      ),
     );
   }
 }
