@@ -16,6 +16,7 @@ class ListuaLogo extends StatelessWidget {
       label: 'Listua',
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           CustomPaint(
             size: Size.square(size),
@@ -27,11 +28,12 @@ class ListuaLogo extends StatelessWidget {
             ),
           ),
           if (showWordmark) ...[
-            SizedBox(width: size * 0.28),
+            SizedBox(width: size * 0.22),
             Text(
               'Listua',
               style: TextStyle(
                 fontSize: size * 0.72,
+                height: 1.0,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.8,
                 color: p.textPrimary,
@@ -59,7 +61,13 @@ class _ListuaMarkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width / 64.0;
+    // Reenquadra o viewBox interno (8..56 = 48x48) para eliminar margem vazia nas bordas
+    // e garantir centralização óptica exata em telas como Login e AppBar.
+    const viewBoxOrigin = 8.0;
+    const viewBoxSpan = 48.0;
+    final s = size.width / viewBoxSpan;
+    canvas.save();
+    canvas.translate(-viewBoxOrigin * s, -viewBoxOrigin * s);
     final strokeWidth = 4.4 * s;
 
     final handlePaint = Paint()
@@ -103,6 +111,7 @@ class _ListuaMarkPainter extends CustomPainter {
 
     final dotPaint = Paint()..color = dotColor;
     canvas.drawCircle(Offset(41.5 * s, 40.2 * s), 4.5 * s, dotPaint);
+    canvas.restore();
   }
 
   @override
